@@ -3,6 +3,7 @@
 namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * La foto de perfil de la persona de la cuenta. Cada cuenta escribe solo la suya (el alcance
- * sale del token); reemplazarla borra el archivo anterior del disco privado. Se entrega por una
+ * sale del token); reemplazarla borra el archivo anterior del disco privado. Se guarda sin los metadatos de la cámara (ADR 0107). Se entrega por una
  * URL firmada de corta vida, nunca por una pública: la firma la emite solo el servidor a
  * quien ya tiene derecho a ver a esa persona.
  */
@@ -21,16 +22,21 @@ final class GestionarFotoDePerfil implements FotosDePerfil
     /** Vida de la URL firmada de la foto. */
     private const int URL_MINUTOS = 15;
 
-    public function __construct(private readonly AlmacenDeMedios $almacen) {}
+    public function __construct(private readonly AlmacenDeMedios $almacen, private readonly GuardarFotoSinMetadatos $guardar) {}
 
-    public function subir(int $usuarioId, UploadedFile $archivo): string
+    /** @return string|null la URL firmada, o `null` si el servidor no puede leer la foto: no cambia la que había. */
+    public function subir(int $usuarioId, UploadedFile $archivo): ?string
     {
         $usuario = SecUser::query()->findOrFail($usuarioId);
         $anterior = $usuario->foto_perfil_ref;
 
-        $ruta = $this->almacen->guardar($archivo, "perfiles/{$usuario->id}", derivados: false);
+        $foto = $this->guardar->ejecutar($archivo, "perfiles/{$usuario->id}", derivados: false);
 
-        $usuario->forceFill(['foto_perfil_ref' => $ruta])->save();
+        if ($foto === null) {
+            return null;
+        }
+
+        $usuario->forceFill(['foto_perfil_ref' => $foto->ruta])->save();
 
         $this->borrarArchivo($anterior);
 

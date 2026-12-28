@@ -15,7 +15,7 @@ use App\Dominios\Negociacion\Infraestructura\Broadcast\MensajeNuevo;
 use App\Dominios\Negociacion\Infraestructura\Broadcast\SolicitudCambio;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
-use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
@@ -33,7 +33,7 @@ use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
-use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Events\Dispatcher;
@@ -72,7 +72,7 @@ function evoMundo(): void
         'create_sol_solicitudes_servicio_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_flo_drones_table',
+        'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
         'create_sol_cliente_contactos_table',
         'create_neg_ofertas_table',
@@ -287,7 +287,7 @@ test('cancelar, finalizar y rescindir emiten solicitud.cambio', function () {
     evoMundo();
     $solicitud = evoAbierta();
     app(CerrarNegociacionPorCancelacion::class)->handle(new SolicitudCancelada($solicitud, 1, null, 'con_ofertas', 'administrador', 'Reclamo'));
-    app(AvisarFinalizacionPorCliente::class)->handle(new SolicitudFinalizadaPorCliente($solicitud, EVO_CLIENTE, 7, '10000.00'));
+    app(AvisarFinalizacion::class)->handle(new SolicitudFinalizada($solicitud, EVO_CLIENTE, 7, '10000.00', 'proveedor'));
     app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'cliente', 'No cumplió lo acordado con el lote'));
 
     expect(evoCambios('solicitud_cancelada'))->toHaveCount(1)
@@ -485,13 +485,21 @@ test('la contraparte de una rescisión no recibe el motivo en ningún aviso (dec
     expect($eventoRepublicada->parametros)->not->toHaveKey('motivo');
 });
 
-test('trabajo terminado avisa a las dos partes', function () {
+test('trabajo terminado avisa solo a la contraparte de quien finalizó y sincroniza a las dos partes', function (string $parte, array $avisados) {
     evoMundo();
     $solicitud = evoAbierta();
-    app(AvisarFinalizacionPorCliente::class)->handle(new SolicitudFinalizadaPorCliente($solicitud, EVO_CLIENTE, 7, '10000.00'));
+    app(AvisarFinalizacion::class)->handle(new SolicitudFinalizada($solicitud, EVO_CLIENTE, 7, '10000.00', $parte));
 
-    expect(evoUsuarios('solicitud_finalizada'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
-});
+    $aviso = Event::dispatched(AvisoDeNegociacion::class)->map(fn (array $llamada): AvisoDeNegociacion => $llamada[0])->firstWhere('tipo', 'solicitud_finalizada');
+
+    expect($aviso->usuarios)->toBe($avisados)
+        ->and($aviso->parametros['finalizada_por'])->toBe($parte)
+        ->and(evoUsuarios('solicitud_finalizada'))->toEqualCanonicalizing([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+})->with([
+    'finaliza el operador' => ['proveedor', [EVO_CLIENTE]],
+    'finaliza el cliente (1.0.2)' => ['cliente', [EVO_TITULAR_7, EVO_OPERADOR_7]],
+    'finaliza un administrador (ADR 0104)' => ['administrador', [EVO_CLIENTE, EVO_TITULAR_7, EVO_OPERADOR_7]],
+]);
 
 test('cambiar el precio propuesto avisa al cliente y a los proveedores con oferta', function () {
     evoMundo();

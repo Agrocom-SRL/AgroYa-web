@@ -44,7 +44,7 @@ return [
         'aviso_ya_ofertado' => 'Ya hiciste una oferta en esta solicitud: no puedes omitirla.',
         'negociacion_cerrada' => 'Tu negociación en esta solicitud ya terminó y no se puede abrir otra.',
         'equipo_no_disponible' => 'El equipo ya no está disponible para esas fechas. Elige otra oferta o espera a que se libere.',
-        'equipo_no_apto' => 'Necesitas un equipo apto (operador y dron aprobados, con documentos vigentes) para ofertar.',
+        'equipo_no_apto' => 'Todavía no puedes ofertar. :causa',
         'propia_cuenta' => 'No puedes ofertar sobre una solicitud de tu propia cuenta.',
         'precio_invalido' => 'Indica un precio por hectárea mayor que cero.',
         'precio_excede_maximo' => 'El precio por hectárea no puede ser mayor que :maximo.',
@@ -57,6 +57,7 @@ return [
         'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
         'estado_invalido' => 'La solicitud no está en un estado que permita esta acción.',
         'limite_fotos_del_chat' => 'El chat de un servicio admite hasta :maximo fotos. Ya se envió el máximo.',
+        'foto_ilegible' => 'No pudimos procesar esta foto. Súbela en JPG o PNG.',
         'evidencia_muy_grande' => 'La foto debe pesar menos de :maximo KB: comprímela antes de subirla.',
         'mensaje_invalido' => 'Escribe un mensaje de hasta :maximo caracteres.',
         'chat_cerrado' => 'El chat de este servicio ya se cerró: solo puedes leer los mensajes.',
@@ -79,7 +80,11 @@ return [
     // Líneas de sistema del chat (`neg_mensajes.tipo = sistema`), una por hecho de la solicitud.
     'chat_sistema' => [
         'solicitud_adjudicada' => 'La solicitud quedó adjudicada. Ya pueden coordinar por aquí.',
-        'servicio_finalizado' => 'El cliente finalizó el servicio. Precio final: :monto.',
+        'servicio_finalizado' => 'El operador finalizó el servicio. Precio final: :monto.',
+        // Solo desde las apps 1.0.2 (ADR 0102).
+        'servicio_finalizado_por_cliente' => 'El cliente finalizó el servicio. Precio final: :monto.',
+        // El operador no lo marcó y lo cerró el panel (ADR 0104).
+        'servicio_finalizado_por_administrador' => 'Un administrador finalizó el trabajo. Precio final: :monto.',
     ],
 
     // Intervención del administrador desde el panel (ficha de la solicitud).

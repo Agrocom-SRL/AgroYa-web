@@ -28,6 +28,12 @@ interface RegistroPorCelular
     public function marcarContactoVerificado(int $usuarioId, ContactoVerificado $contacto): void;
 
     /**
+     * Guarda la aceptación de los términos y la privacidad hecha en la casilla del registro (ADR 0108): la cuenta no la
+     * vuelve a ver. Sin versión de la app se anota la vigente.
+     */
+    public function aceptarDocumentosLegales(int $usuarioId, TipoCuenta $app, ?string $terminosVersion, ?string $privacidadVersion): void;
+
+    /**
      * Abre la sesión de la cuenta recién creada y devuelve el cuerpo igual al de `POST /api/auth/token`
      * (`token`, `token_type`, `usuario`, `rol`, `dispositivo`, `eliminacion`, `legal_pendiente`).
      * Con un único rol vivo no hace falta `$rol`; si la cuenta nace con varios, `$rol` (nombre) es con el que opera el dispositivo.

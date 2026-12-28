@@ -55,7 +55,7 @@ enum CategoriaDeAviso: string
             TipoNotificacion::ReclamoAbierto, TipoNotificacion::ReclamoResuelto, TipoNotificacion::ReclamoApelado,
             TipoNotificacion::ClienteConAviso, TipoNotificacion::PublicacionLimitada, TipoNotificacion::ReincidenciaAviso,
             TipoNotificacion::RestriccionPropuesta, TipoNotificacion::RestriccionAplicada, TipoNotificacion::RestriccionLevantada,
-            TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes,
+            TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes, TipoNotificacion::DronPrincipalCambiado,
             TipoNotificacion::CambioDeDatosAprobado, TipoNotificacion::CambioDeDatosRechazado => self::Cuenta,
             TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta,
             TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado => self::Soporte,

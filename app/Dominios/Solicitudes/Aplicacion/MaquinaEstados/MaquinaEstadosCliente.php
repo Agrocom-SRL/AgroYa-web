@@ -40,9 +40,9 @@ final class MaquinaEstadosCliente
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
      * @throws MotivoRequerido si rechazar, suspender o dar de baja llega sin motivo.
      */
-    public function destino(Cliente $cliente, AccionAprobacion $accion, ?string $motivo): EstadoAprobacion
+    public function destino(Cliente $cliente, AccionAprobacion $accion, ?string $motivo, bool $aprobacionTotal = false): EstadoAprobacion
     {
-        return DecisionDeAprobacion::validar($cliente->estado, $accion, $motivo);
+        return DecisionDeAprobacion::validar($cliente->estado, $accion, $motivo, $aprobacionTotal);
     }
 
     /** Escribe el estado que devolvió {@see destino()} y deja la fila de historial. Aprobar deja quién y cuándo. */

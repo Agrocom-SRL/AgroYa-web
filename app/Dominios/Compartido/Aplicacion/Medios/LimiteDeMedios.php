@@ -9,12 +9,12 @@ use App\Dominios\Compartido\Dominio\FormatosDeDocumento;
  * valida, y para las apps, que lo leen en `GET /api/medios/limites` y avisan antes de subir.
  *
  * El límite es POR ENTIDAD DUEÑA y por categoría (fotos de un dron, de un terreno, documentos en revisión de un
- * sujeto y fotos del chat de un servicio y capturas de un ticket de soporte), y `por_subida` acota cuántos archivos trae una sola
+ * sujeto y fotos del chat de un servicio, fotos del avance de un trabajo y capturas de un ticket de soporte), y `por_subida` acota cuántos archivos trae una sola
  * petición. Cada módulo cuenta lo suyo y rechaza con 422 y su propio mensaje.
  */
 final class LimiteDeMedios
 {
-    public const array CATEGORIAS = ['dron_fotos', 'terreno_fotos', 'documentos', 'servicio_chat', 'soporte_ticket'];
+    public const array CATEGORIAS = ['dron_fotos', 'terreno_fotos', 'documentos', 'servicio_chat', 'trabajo_avances', 'soporte_ticket'];
 
     public function porEntidad(string $categoria): int
     {
@@ -52,7 +52,7 @@ final class LimiteDeMedios
                 'formatos_documento' => FormatosDeDocumento::documentos(),
                 'una_por_peticion' => true,
             ],
-            // Fotos del dron y del terreno: los formatos de imagen y el tope de los documentos (ADR 0070, enmienda).
+            // Fotos del dron, del terreno y del avance del trabajo: los formatos de imagen y el tope de los documentos (ADR 0070, enmienda).
             'fotos_dron_y_terreno' => [
                 'peso_maximo_kb' => FormatosDeDocumento::maxKb(),
                 'formatos_imagen' => FormatosDeDocumento::imagenes(),

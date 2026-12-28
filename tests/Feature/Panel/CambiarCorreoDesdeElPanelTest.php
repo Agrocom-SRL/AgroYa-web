@@ -190,6 +190,10 @@ function cccSesionesAbiertas(int $usuarioId): int
     return DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuarioId)->whereNull('deleted_at')->count();
 }
 
+test('la cuenta que crea la oficina queda con su autor: por eso acepta los términos en su primer ingreso (ADR 0108)', function () {
+    expect((int) cccCuenta('sol_clientes', cccCliente())->created_by)->toBe(CCC_OFICINA);
+});
+
 test('la oficina carga el correo de un cliente: en minúsculas, sin verificar y con sus sesiones cerradas', function () {
     $clienteId = cccCliente();
     $cuenta = cccCuenta('sol_clientes', $clienteId);

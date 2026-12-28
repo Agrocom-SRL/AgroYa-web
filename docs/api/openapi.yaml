@@ -625,7 +625,7 @@ paths:
       tags:
         - Medios
       summary: 'Límites de archivos multimedia'
-      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
+      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio), `trabajo_avances` (fotos del avance de un trabajo) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
       operationId: verLimitesDeMedios
       responses:
         '200':
@@ -647,10 +647,11 @@ paths:
                       terreno_fotos: 10
                       documentos: 10
                       servicio_chat: 10
+                      trabajo_avances: 20
                       soporte_ticket: 5
                   peso_maximo_kb:
                     type: integer
-                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.'
+                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron, del terreno y del avance del trabajo usan `fotos_dron_y_terreno`.'
                     example: 300
                   formatos_imagen:
                     type: array
@@ -706,7 +707,7 @@ paths:
                       - una_por_peticion
                   fotos_dron_y_terreno:
                     type: object
-                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
+                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Guarda la foto sin EXIF, ubicación ni otros metadatos; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Una foto anterior a este cambio que no se pudo convertir trae `url_miniatura` y `url_media` en `null`.'
                     properties:
                       peso_maximo_kb:
                         type: integer
@@ -744,7 +745,7 @@ paths:
       tags:
         - Apps
       summary: 'Versión mínima y recomendada de la app'
-      description: 'Versión mínima (obligatoria) y recomendada (opcional) de la app y plataforma indicadas, y el enlace a su tienda. La app la consulta al abrir. Además, la app envía en cada petición las cabeceras `X-App` (`cliente` u `operador`), `X-App-Plataforma` (`android` o `ios`) y `X-App-Version` (`x.y.z`, con o sin `+build`): si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. Sin esas cabeceras no se comprueba nada. Solo lectura y sin token.'
+      description: 'Versión mínima (obligatoria) y recomendada (opcional) de la app y plataforma indicadas, y el enlace a su tienda. La app la consulta al abrir. Además, la app envía en cada petición las cabeceras `X-App` (`cliente` u `operador`), `X-App-Plataforma` (`android` o `ios`) y `X-App-Version` (`x.y.z`, con o sin `+build`): si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. Sin ninguna de esas cabeceras no se comprueba nada, salvo que el servidor tenga encendido el bloqueo de versiones viejas (ADR 0106): entonces el acceso y las rutas con token responden el mismo `426`, con `minima` y `url_tienda` en `null`. Solo lectura y sin token.'
       operationId: verVersionDeLaApp
       parameters:
         -
@@ -932,6 +933,67 @@ paths:
       security:
         -
           tokenDispositivo: []
+  '/api/proveedores/drones/{id}/principal':
+    put:
+      tags:
+        - Flota
+      summary: 'Marca un dron como principal'
+      description: 'El titular elige con cuál de sus drones aprobados oferta desde ahora; el anterior deja de ser el principal. Idempotente. Las ofertas enviadas y los trabajos en curso conservan el dron con el que nacieron (ADR 0105).'
+      operationId: marcarDronPrincipal
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El dron, ya principal.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dron:
+                    $ref: '#/components/schemas/Dron'
+                required:
+                  - dron
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no gestiona un proveedor.'
+        '404':
+          description: 'El dron no existe o no es de esta cuenta.'
+        '409':
+          description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador de la empresa. `operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: 'Solo un dron aprobado puede ser el principal.'
+                  codigo:
+                    type: string
+                    enum:
+                      - dron_no_aprobado
+                      - dron_en_otro_equipo
+                      - operador_no_disponible
+                    example: dron_no_aprobado
+                required:
+                  - message
+                  - codigo
+        '422':
+          description: 'La cuenta no es titular de un proveedor.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   '/api/proveedores/drones/{id}/reenviar':
     post:
       tags:
@@ -1105,7 +1167,7 @@ paths:
       tags:
         - Flota
       summary: 'Subir una foto del dron'
-      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.'
+      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora. Se guarda sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDeDron
       parameters:
         -
@@ -1146,7 +1208,7 @@ paths:
         '404':
           description: 'El dron no existe o es de otro proveedor.'
         '422':
-          description: 'Archivo inválido, de 300 KB o más, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).'
+          description: 'Archivo inválido, muy pesado o que el servidor no puede procesar, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).'
           content:
             application/json:
               schema:
@@ -1535,7 +1597,7 @@ paths:
                     nullable: true
                   solo_lectura:
                     type: boolean
-                    description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.'
+                    description: 'Verdadero si el chat no admite escribir: el trabajo terminó (`finalizada` o `calificada`, ADR 0102) o se rescindió, o hay un bloqueo entre las partes. El historial se sigue leyendo.'
                   cerrado_por_bloqueo:
                     type: boolean
                     description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.'
@@ -1573,7 +1635,7 @@ paths:
       tags:
         - Mensajes
       summary: 'Enviar un mensaje'
-      description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.'
+      description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.'
       operationId: enviarMensaje
       parameters:
         -
@@ -1624,7 +1686,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no usa el chat.'
+          description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no es de la cuenta.'
         '409':
@@ -1647,7 +1709,7 @@ paths:
       tags:
         - Mensajes
       summary: 'Enviar una foto'
-      description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.'
+      description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.'
       operationId: enviarFotoDeMensaje
       parameters:
         -
@@ -1702,7 +1764,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no usa el chat.'
+          description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no es de la cuenta.'
         '409':
@@ -1712,7 +1774,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '422':
-          description: 'Archivo inválido o de 300 KB o más, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).'
+          description: 'Archivo inválido, de 300 KB o más o que el servidor no puede procesar, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).'
           content:
             application/json:
               schema:
@@ -2329,7 +2391,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2646,7 +2708,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2697,7 +2759,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -3135,7 +3197,7 @@ paths:
                           example: 71
                         tipo:
                           type: string
-                          description: 'Tipo del aviso. Entre ellos, `reclamo_respondido` (soporte escribió en un reclamo; `recurso_tipo` solicitud, `recurso_id` la solicitud y `datos.reclamo_id`), `reporte_revisado` (soporte revisó un reporte del chat de quien lo lee; `recurso_tipo` solicitud, sin la resolución) y `solicitud_republicada` (el proveedor dio de baja su cuenta, rescindió el trabajo y el cliente ve republicada su solicitud; `recurso_id` sigue siendo la rescindida y `datos.solicitud_republicada_en` trae el id de la copia nueva, ya publicada).'
+                          description: 'Tipo del aviso. Entre ellos, `reclamo_respondido` (soporte escribió en un reclamo; `recurso_tipo` solicitud, `recurso_id` la solicitud y `datos.reclamo_id`), `reporte_revisado` (soporte revisó un reporte del chat de quien lo lee; `recurso_tipo` solicitud, sin la resolución), `dron_principal_cambiado` (el dron principal dejó de estar aprobado y el sistema puso otro; `recurso_tipo` dron, `recurso_id` el nuevo principal, ADR 0105) y `solicitud_republicada` (el proveedor dio de baja su cuenta, rescindió el trabajo y el cliente ve republicada su solicitud; `recurso_id` sigue siendo la rescindida y `datos.solicitud_republicada_en` trae el id de la copia nueva, ya publicada).'
                           example: sujeto_aprobado
                         titulo:
                           type: string
@@ -3665,11 +3727,11 @@ paths:
                   example: true
                 acepta_terminos_version:
                   type: string
-                  description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  description: 'Versión de los términos que la app mostró (`GET /api/legal/vigentes`) y la persona aceptó. Se guarda con la fecha; si no llega, se anota la vigente. Nunca rechaza el registro (ADR 0108).'
                   example: 2026-2
                 acepta_privacidad_version:
                   type: string
-                  description: 'Versión de la privacidad aceptada; debe ser la vigente.'
+                  description: 'Versión de la privacidad que la app mostró y la persona aceptó; igual que la de los términos.'
                   example: 2026-2
                 uuid_dispositivo:
                   type: string
@@ -3752,7 +3814,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo). `version_legal_desactualizada` ya no se responde aquí (ADR 0108); el esquema se conserva por las apps instaladas.'
           content:
             application/json:
               schema:
@@ -4129,8 +4191,8 @@ paths:
     post:
       tags:
         - Legal
-      summary: 'Retirada: no hace nada, responde la cuenta al día'
-      description: 'Retirada (2026-12-22): la aceptación de los documentos legales por cuenta ya no existe (no se exige al registrar ni se guarda). La ruta se conserva sin hacer nada, para que una app instalada que todavía la llame no reciba un error: siempre responde `200` con `legal_pendiente: null`. Límite de 10 por minuto.'
+      summary: 'Acepta los términos y la privacidad, una sola vez'
+      description: 'La cuenta que creó la oficina acepta en su primer ingreso las versiones vigentes de los términos y de la privacidad que la app le mostró (las de `legal_pendiente`). Se guarda la versión y la fecha, una sola vez: no se vuelve a pedir aunque los documentos cambien. Si la cuenta no debe nada, no hace nada y responde `200`. Si falta una versión o no es la vigente, `422` con `codigo: version_legal_desactualizada` y las vigentes: la app recarga los textos. Límite de 10 por minuto.'
       operationId: aceptarDocumentosLegales
       requestBody:
         content:
@@ -4140,16 +4202,16 @@ paths:
               properties:
                 terminos_version:
                   type: string
-                  description: 'Se ignora.'
+                  description: 'Versión de los términos que la app mostró.'
                   example: 2026-6
                 privacidad_version:
                   type: string
-                  description: 'Se ignora.'
+                  description: 'Versión de la política de privacidad que la app mostró.'
                   example: 2026-7
         required: false
       responses:
         '200':
-          description: 'Siempre: no hace nada.'
+          description: 'La cuenta quedó al día (o ya lo estaba).'
           content:
             application/json:
               schema:
@@ -4157,13 +4219,19 @@ paths:
                 properties:
                   legal_pendiente:
                     type: object
-                    description: 'Siempre `null`.'
+                    description: 'Siempre `null`: la cuenta no debe nada.'
                     nullable: true
                     example: null
                 required:
                   - legal_pendiente
         '401':
           description: 'Token ausente, revocado o caducado.'
+        '422':
+          description: 'Falta una versión o no es la vigente (`codigo: version_legal_desactualizada`, con los campos en `errors` y las `vigentes`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionLegalDesactualizada'
         '429':
           description: 'Más de 10 intentos por minuto; reintentar tras `Retry-After` segundos.'
       security:
@@ -4703,7 +4771,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Subir mi foto de perfil'
-      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado.'
+      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado. Se guarda sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDePerfil
       requestBody:
         content:
@@ -4734,7 +4802,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '422':
-          description: 'Archivo inválido o de 300 KB o más.'
+          description: 'Archivo inválido, de 300 KB o más, o que el servidor no puede procesar.'
           content:
             application/json:
               schema:
@@ -5438,6 +5506,216 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
+  '/api/solicitudes/{id}/avances':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Ver las fotos del avance'
+      description: 'Las fotos del avance del trabajo, la más reciente primero, sin paginar (hay un tope por trabajo). Las leen las dos partes, también después de terminar. El evento en vivo `solicitud.cambio` con `tipo` `avance_registrado` indica que hay que volver a leer.'
+      operationId: listarAvancesDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Las fotos del avance.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avances:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AvanceDelTrabajo'
+                  puede_subir:
+                    type: boolean
+                    description: 'Muestra «Subir foto»: la cuenta es del proveedor adjudicado, el trabajo está en curso y no se llegó al tope. Lo decide el servidor.'
+                  maximo:
+                    type: integer
+                    description: 'Tope de fotos por trabajo (`trabajo_avances` de `GET /api/medios/limites`).'
+                    example: 20
+                required:
+                  - avances
+                  - puede_subir
+                  - maximo
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        '404':
+          description: 'No existe o la cuenta no es parte del trabajo.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Trabajo
+      summary: 'Subir una foto del avance (operador)'
+      description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. El servidor guarda la foto sin EXIF, ubicación ni otros metadatos y con la orientación ya aplicada; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.'
+      operationId: subirAvanceDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                uuid_cliente:
+                  type: string
+                  format: uuid
+                archivo:
+                  type: string
+                  format: binary
+                comentario:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+              required:
+                - uuid_cliente
+                - archivo
+        required: true
+      responses:
+        '201':
+          description: 'Foto guardada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avance:
+                    $ref: '#/components/schemas/AvanceDelTrabajo'
+                required:
+                  - avance
+        '200':
+          description: 'Reintento: la foto ya existía.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avance:
+                    $ref: '#/components/schemas/AvanceDelTrabajo'
+                required:
+                  - avance
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'La cuenta no es de proveedor: el cliente solo las ve.'
+        '404':
+          description: 'No existe o el trabajo no es de la cuenta.'
+        '409':
+          description: '`estado_no_permite_avances`: el trabajo ya terminó, se rescindió o no está adjudicado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        '422':
+          description: 'Archivo inválido, muy pesado o que el servidor no puede procesar para quitarle los metadatos, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/avances/{avance}':
+    delete:
+      tags:
+        - Trabajo
+      summary: 'Quitar una foto del avance (operador)'
+      description: 'Quita una foto del avance que subió la propia cuenta y borra su archivo. Solo con el trabajo en curso: al terminar, las fotos quedan como están. No avisa al cliente.'
+      operationId: quitarAvanceDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: avance
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Foto quitada.'
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'La cuenta no es de proveedor.'
+        '404':
+          description: 'No existe, ya se quitó, la subió otra cuenta o el trabajo no es de la cuenta.'
+        '409':
+          description: '`estado_no_permite_avances`: el trabajo ya no está en curso.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/avances/{avance}/archivo':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Descargar una foto del avance'
+      description: 'El archivo de una foto del avance. No lleva token: la URL es firmada y de corta vida (15 minutos), y solo la entrega el listado a las dos partes del trabajo. Una firma inválida o vencida responde 403.'
+      operationId: descargarAvanceDelTrabajo
+      parameters:
+        -
+          name: avance
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          description: 'Tamaño: `miniatura` o `media` (derivados reducidos) u `original` (por omisión). Va dentro de la firma: usa la URL tal como la entrega el servidor. Si el derivado aún no se generó, se entrega el original.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+              - original
+        -
+          name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'La imagen.'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: 'Firma inválida o vencida.'
+        '404':
+          description: 'La foto ya no existe.'
   /api/cuenta/trabajos-en-curso/baja:
     get:
       tags:
@@ -5972,11 +6250,11 @@ paths:
                   example: true
                 acepta_terminos_version:
                   type: string
-                  description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  description: 'Versión de los términos que la app mostró (`GET /api/legal/vigentes`) y la persona aceptó. Se guarda con la fecha; si no llega, se anota la vigente. Nunca rechaza el registro (ADR 0108).'
                   example: 2026-2
                 acepta_privacidad_version:
                   type: string
-                  description: 'Versión de la privacidad aceptada; debe ser la vigente.'
+                  description: 'Versión de la privacidad que la app mostró y la persona aceptó; igual que la de los términos.'
                   example: 2026-2
                 uuid_dispositivo:
                   type: string
@@ -6052,7 +6330,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo). `version_legal_desactualizada` ya no se responde aquí (ADR 0108); el esquema se conserva por las apps instaladas.'
           content:
             application/json:
               schema:
@@ -6313,7 +6591,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'El terreno no existe o es de otro cliente.'
         '422':
@@ -6563,7 +6841,7 @@ paths:
         '401':
           description: 'Sin token de dispositivo.'
         '403':
-          description: 'La cuenta no puede gestionar solicitudes.'
+          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
         '409':
@@ -6645,7 +6923,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -6712,7 +6990,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.'
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -6838,7 +7116,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -6929,8 +7207,8 @@ paths:
     post:
       tags:
         - Solicitudes
-      summary: 'Finalizar el servicio (cliente)'
-      description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.'
+      summary: 'Marcar «Trabajo terminado» (operador)'
+      description: 'El operador marca «Trabajo terminado» (ADR 0102). Lo pide el proveedor adjudicado (titular u operador), con la misma regla de partes que `POST /api/solicitudes/{id}/rescindir`. Pasa de `adjudicada` o `en_ejecucion` a `finalizada`, sin exigir que se haya marcado «Trabajo iniciado». `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) y avisa a la contraparte de quien finalizó. Sin cuerpo: se envía vacío o `{}`. **Obsoleto:** el cliente de la solicitud todavía puede pedirlo, solo por compatibilidad con las apps 1.0.2 ya instaladas; una app nueva de cliente no debe usarlo y se retirará según el criterio del ADR 0102.'
       operationId: finalizarSolicitud
       parameters:
         -
@@ -6954,9 +7232,9 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de proveedor ni de cliente.'
         '404':
-          description: 'No existe o es de otro cliente.'
+          description: 'No existe o la cuenta no es parte del trabajo: no se confirma que existe (invariante 5).'
         '409':
           description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).'
           content:
@@ -7151,7 +7429,7 @@ paths:
       tags:
         - Terrenos
       summary: 'Subir una foto del terreno'
-      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.'
+      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado, sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDeTerreno
       parameters:
         -
@@ -7196,7 +7474,7 @@ paths:
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
-          description: 'Archivo inválido, de 300 KB o más, o el terreno ya tiene el máximo de fotos.'
+          description: 'Archivo inválido, muy pesado, que el servidor no puede procesar, o el terreno ya tiene el máximo de fotos.'
           content:
             application/json:
               schema:
@@ -7973,7 +8251,7 @@ paths:
         '404':
           description: 'El servicio indicado no es tuyo.'
         '422':
-          description: 'Datos inválidos, capturas de más o muy pesadas, o `app` que no es la de la cuenta.'
+          description: 'Datos inválidos, capturas de más, muy pesadas o que el servidor no puede procesar, o `app` que no es la de la cuenta.'
           content:
             application/json:
               schema:
@@ -9204,12 +9482,12 @@ components:
           example: /api/drones/fotos/5/archivo
         url_miniatura:
           type: string
-          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/drones/fotos/5/archivo?variante=miniatura'
         url_media:
           type: string
-          description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado medio para la vista previa. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/drones/fotos/5/archivo?variante=media'
       required:
@@ -9263,6 +9541,10 @@ components:
             - vendido_por_agrocom
             - externo
           example: externo
+        principal:
+          type: boolean
+          description: 'El dron con el que oferta por defecto la cuenta que consulta y el que ve el cliente (ADR 0105). A lo sumo uno; siempre está aprobado.'
+          example: true
       required:
         - id
         - dueno_proveedor_id
@@ -10423,11 +10705,11 @@ components:
     LegalPendiente:
       type: object
       title: 'Documentos legales pendientes de aceptar'
-      description: 'Solo los documentos que la cuenta todavía no aceptó en su versión vigente (ADR 0077). En la sesión (`/api/auth/token`, `/api/auth/sesion`, `/api/auth/renovar`) el campo `legal_pendiente` es este objeto o `null` si la cuenta está al día; la API siempre lo envía.'
+      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o una empresa y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
       properties:
         terminos:
           type: object
-          description: 'Presente solo si los términos están pendientes.'
+          description: 'Los términos vigentes.'
           properties:
             version:
               type: string
@@ -10435,13 +10717,13 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://agroya.com.bo/terminos'
+              example: 'https://app.agroya.com.bo/terminos'
           required:
             - version
             - url
         privacidad:
           type: object
-          description: 'Presente solo si la privacidad está pendiente.'
+          description: 'La política de privacidad vigente.'
           properties:
             version:
               type: string
@@ -10449,10 +10731,27 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://agroya.com.bo/privacidad'
+              example: 'https://app.agroya.com.bo/privacidad'
           required:
             - version
             - url
+    AceptacionPendiente:
+      type: object
+      title: 'Aceptación de los documentos legales pendiente'
+      description: 'Cuerpo del `403 aceptacion_pendiente` (ADR 0108): la cuenta la creó la oficina y todavía no aceptó los términos ni la privacidad.'
+      properties:
+        message:
+          type: string
+        codigo:
+          type: string
+          enum:
+            - aceptacion_pendiente
+        legal_pendiente:
+          $ref: '#/components/schemas/LegalPendiente'
+      required:
+        - message
+        - codigo
+        - legal_pendiente
     DatosPersonalesEditables:
       type: object
       title: 'Datos personales editables'
@@ -10635,7 +10934,7 @@ components:
           type: string
           format: uri
           description: 'Página pública del documento, sin sesión.'
-          example: 'https://agroya.com.bo/terminos'
+          example: 'https://app.agroya.com.bo/terminos'
       required:
         - version
         - vigente_desde
@@ -10660,7 +10959,7 @@ components:
     VersionLegalDesactualizada:
       type: object
       title: 'Versión legal desactualizada'
-      description: 'Respuesta 422 de un registro cuya versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.'
+      description: 'Respuesta 422 de `POST /api/cuenta/aceptaciones` cuando la versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.'
       properties:
         message:
           type: string
@@ -10672,7 +10971,7 @@ components:
           example: version_legal_desactualizada
         errors:
           type: object
-          description: 'El campo o los campos cuya versión no es la vigente (`acepta_terminos_version`, `acepta_privacidad_version`).'
+          description: 'El campo o los campos cuya versión no es la vigente (`terminos_version`, `privacidad_version`).'
           additionalProperties:
             type: array
             items:
@@ -10942,6 +11241,97 @@ components:
           required:
             - puede_publicar
             - recibe_solicitudes
+        requisitos:
+          type: array
+          description: 'Los documentos obligatorios de la cuenta con el estado de cada uno, para explicarle a la persona qué le falta (ADR 0103); vacío si no hay ficha. `aprobado` también si hay un reemplazo esperando revisión.'
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+                example: cedula_anverso
+              estado:
+                type: string
+                enum:
+                  - sin_subir
+                  - pendiente_verificacion
+                  - aprobado
+                  - rechazado
+                example: rechazado
+              motivo_rechazo:
+                type: string
+                description: 'Solo con `rechazado`: lo que escribió quien lo revisó; se puede mostrar.'
+                nullable: true
+                example: 'La foto está borrosa.'
+            required:
+              - codigo
+              - estado
+              - motivo_rechazo
+        drones:
+          type: array
+          description: 'Los drones de la cuenta de operador, sin los dados de baja; siempre vacío en una cuenta de cliente. `faltan_fotos` es solo un aviso: con el dron aprobado no impide ofertar (ADR 0103).'
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 7
+              nombre:
+                type: string
+                description: 'Marca y modelo.'
+                example: 'DJI Agras T40'
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobado
+                  - suspendido
+                  - rechazado
+                example: aprobado
+              fotos:
+                type: integer
+                description: 'Fotos aprobadas o en revisión; las rechazadas no cuentan.'
+                example: 0
+              faltan_fotos:
+                type: boolean
+                example: true
+              principal:
+                type: boolean
+                description: 'El dron con el que oferta por defecto; a lo sumo uno, siempre aprobado (ADR 0105). Se cambia con `PUT /api/proveedores/drones/{id}/principal`.'
+                example: true
+            required:
+              - id
+              - nombre
+              - estado
+              - fotos
+              - faltan_fotos
+              - principal
+        aptitud:
+          type: object
+          description: 'Si hoy hay un equipo apto para ofertar (la misma regla que responde `422 equipo_no_apto`) y, si no, por qué; `null` en una cuenta de cliente o sin ficha. No mira la espera ni las restricciones: esas van en `en_espera` y `permisos`.'
+          nullable: true
+          properties:
+            apto:
+              type: boolean
+              example: false
+            motivos:
+              type: array
+              description: 'Códigos estables, vacío si es apto.'
+              items:
+                type: string
+                enum:
+                  - proveedor_no_aprobado
+                  - operador_no_aprobado
+                  - dron_no_aprobado
+                  - documentos_operador_incompletos
+                  - sin_dron
+                  - sin_equipo
+                  - fuera_de_vigencia
+              example:
+                - dron_no_aprobado
+          required:
+            - apto
+            - motivos
         edicion:
           type: object
           description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.'
@@ -11162,6 +11552,62 @@ components:
         - name
         - username
         - persona_id
+    AvanceDelTrabajo:
+      type: object
+      title: 'Foto del avance de un trabajo'
+      description: 'Una foto que el operador subió para que el cliente vea cómo va el trabajo, con un comentario opcional. No lleva porcentaje, hectáreas ni ubicación.'
+      properties:
+        id:
+          type: integer
+          example: 31
+        uuid_cliente:
+          type: string
+          format: uuid
+        solicitud_id:
+          type: integer
+          example: 42
+        comentario:
+          type: string
+          nullable: true
+          maxLength: 280
+          example: 'Terminamos el lote norte.'
+        url:
+          type: string
+          description: 'URL firmada relativa de la foto a su tamaño, sin EXIF, ubicación ni otros metadatos, de corta vida (15 minutos): vuelve a listar para renovarla.'
+          example: '/api/solicitudes/avances/31/archivo?expires=1798500000&signature=abc'
+        url_miniatura:
+          type: string
+          description: 'Derivado chico para la lista. Si viene nulo, usa `url`.'
+          nullable: true
+        url_media:
+          type: string
+          description: 'Derivado medio para la vista previa. Nulo en el mismo caso que `url_miniatura`.'
+          nullable: true
+        bytes:
+          type: integer
+          description: 'Peso del archivo guardado, ya sin metadatos: puede ser distinto del que se subió.'
+          example: 184320
+        propio:
+          type: boolean
+          description: 'Verdadero si la subió la cuenta que consulta.'
+        puede_quitar:
+          type: boolean
+          description: 'Muestra «Quitar»: la foto es propia y el trabajo sigue en curso. Lo decide el servidor.'
+        creado_en:
+          type: string
+          format: date-time
+      required:
+        - id
+        - uuid_cliente
+        - solicitud_id
+        - comentario
+        - url
+        - url_miniatura
+        - url_media
+        - bytes
+        - propio
+        - puede_quitar
+        - creado_en
     OpcionDeCatalogo:
       type: object
       title: 'Opción de un catálogo'
@@ -11229,7 +11675,7 @@ components:
     ServicioDelProveedor:
       type: object
       title: 'Servicio del proveedor'
-      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).'
+      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del trabajo (hectáreas solicitadas y 100).'
       properties:
         id:
           type: integer
@@ -11287,6 +11733,24 @@ components:
         urgente:
           type: boolean
           example: false
+        limpieza:
+          type: string
+          description: 'Obstáculos del terreno que declaró el cliente (los nombres están en `GET /api/catalogos/productos`). Nulo si no lo declaró.'
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+          example: algunos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), separados pero cercanos (`separados`) o distantes entre sí (`distantes`). Nulo si el cliente no la declaró.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
+          example: continuos
         observaciones:
           type: string
           nullable: true
@@ -12404,12 +12868,12 @@ components:
           example: '/api/terrenos/fotos/5/archivo?expires=1764000000&signature=ab12'
         url_miniatura:
           type: string
-          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'
         url_media:
           type: string
-          description: 'Derivado medio, también firmado, para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado medio, también firmado, para la vista previa. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
       required:

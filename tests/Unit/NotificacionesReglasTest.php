@@ -155,6 +155,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'cuenta_en_espera' => ['motivo', 'alcance'],
         'cuenta_fuera_de_espera' => ['motivo', 'alcance'],
         'documentos_pendientes' => ['faltantes'],
+        'dron_principal_cambiado' => ['nuevo', 'anterior'],
         // Solicitudes de cambio de datos personales (ADR 0088).
         'cambio_de_datos_aprobado' => [],
         'cambio_de_datos_rechazado' => ['motivo'],
@@ -192,7 +193,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'solicitud_adjudicada' => ['referencia', 'proveedor', 'precio'],
         'solicitud_reabierta' => ['solicitud'],
         'ejecucion_iniciada' => ['solicitud'],
-        'avance_registrado' => ['solicitud', 'porcentaje'],
+        'avance_registrado' => ['referencia'],
         'solicitud_finalizada' => ['referencia', 'monto'],
         'mensaje_nuevo' => ['referencia'],
         'precio_final_confirmado' => ['solicitud', 'monto'],

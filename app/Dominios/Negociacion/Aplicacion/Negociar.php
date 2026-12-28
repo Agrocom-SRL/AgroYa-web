@@ -10,6 +10,8 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Flota\Contratos\DatosEquipoApto;
+use App\Dominios\Flota\Contratos\EquiposDeOfertas;
+use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
@@ -53,6 +55,8 @@ final class Negociar
         private readonly PasosDeSolicitud $solicitudes,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaEquipos $equipos,
+        private readonly EquiposDeOfertas $equiposDeOfertas,
+        private readonly FlotaDeLaCuenta $flota,
         private readonly MaquinaEstadosOferta $estados,
         private readonly ParametrosDeNegociacion $parametros,
         private readonly Avisador $avisos,
@@ -108,7 +112,7 @@ final class Negociar
                     throw NegociacionInvalida::dato('propia_cuenta');
                 }
 
-                $equipo = $this->equipoApto($proveedor->id, $datos['equipo_id'] ?? null);
+                $equipo = $this->equipoApto($usuarioId, $proveedor->id, $datos['equipo_id'] ?? null);
                 $numero = $this->numeroDeLaNuevaNegociacion($solicitudId, $proveedor->id);
                 $precio = $this->precioDeLaPrimera($solicitud, $datos);
 
@@ -247,9 +251,9 @@ final class Negociar
             $proveedor = $this->proveedores->proveedor($actual->proveedor_id);
             $equipo = $proveedor === null || ! $proveedor->estaAprobado() || $actual->equipo_id === null
                 ? null
-                : $this->equipoDeLaOferta($actual->proveedor_id, $actual->equipo_id);
+                : $this->equiposDeOfertas->disponible($actual->proveedor_id, $actual->equipo_id);
 
-            if ($equipo === null || $this->solicitudes->equipoOcupado($equipo->equipoId, $solicitud->ventanaDesde, $solicitud->ventanaHasta, $solicitud->id)) {
+            if ($equipo === null || $this->equipoOcupado($equipo->equipoId, $solicitud)) {
                 throw NegociacionInvalida::conflicto('equipo_no_disponible');
             }
 
@@ -505,9 +509,15 @@ final class Negociar
     }
 
     /** @throws NegociacionInvalida `equipo_no_apto` (422) si no hay un equipo apto. */
-    private function equipoApto(int $proveedorId, ?int $equipoId): DatosEquipoApto
+    private function equipoApto(int $usuarioId, int $proveedorId, ?int $equipoId): DatosEquipoApto
     {
         $aptos = $this->equipos->aptosDe($proveedorId);
+
+        // Sin elegir equipo se oferta con el de la propia cuenta, el de su dron principal (ADR 0105), antes que con el de otro operador.
+        if ($equipoId === null) {
+            $propios = $this->equipos->equiposDeCuenta($usuarioId);
+            usort($aptos, static fn (DatosEquipoApto $a, DatosEquipoApto $b): int => in_array($b->equipoId, $propios, true) <=> in_array($a->equipoId, $propios, true));
+        }
 
         foreach ($aptos as $equipo) {
             if ($equipoId === null || $equipo->equipoId === $equipoId) {
@@ -515,18 +525,20 @@ final class Negociar
             }
         }
 
-        throw NegociacionInvalida::dato('equipo_no_apto', 'equipo_id');
+        // El código no cambia; el texto dice la causa concreta (ADR 0103).
+        throw NegociacionInvalida::equipoNoApto($this->flota->motivosDeNoAptitud($proveedorId, $equipoId));
     }
 
-    private function equipoDeLaOferta(int $proveedorId, int $equipoId): ?DatosEquipoApto
+    /** El equipo está ocupado si su operador o su dron ya tienen un trabajo en esas fechas, aunque fuera con otro equipo (ADR 0105). */
+    private function equipoOcupado(int $equipoId, DatosSolicitudNegociable $solicitud): bool
     {
-        foreach ($this->equipos->aptosDe($proveedorId) as $equipo) {
-            if ($equipo->equipoId === $equipoId) {
-                return $equipo;
+        foreach ($this->equiposDeOfertas->conLosMismosIntegrantes($equipoId) as $id) {
+            if ($this->solicitudes->equipoOcupado($id, $solicitud->ventanaDesde, $solicitud->ventanaHasta, $solicitud->id)) {
+                return true;
             }
         }
 
-        return null;
+        return false;
     }
 
     /**

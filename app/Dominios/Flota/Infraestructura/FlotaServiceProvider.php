@@ -5,10 +5,14 @@ namespace App\Dominios\Flota\Infraestructura;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Flota\Aplicacion\AprobarDronesPendientesDeProveedor;
+use App\Dominios\Flota\Aplicacion\AprobarTodaLaFlotaDelOperador;
 use App\Dominios\Flota\Aplicacion\EliminacionDeFlota;
 use App\Dominios\Flota\Aplicacion\IncrementarCiclosBateriaDron;
 use App\Dominios\Flota\Contratos\AprobacionEnCascadaDeDrones;
+use App\Dominios\Flota\Contratos\AprobacionTotalDeFlota;
 use App\Dominios\Flota\Contratos\BandejaDeFotosDeDron;
+use App\Dominios\Flota\Contratos\EquiposDeOfertas;
+use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
@@ -41,6 +45,9 @@ final class FlotaServiceProvider extends ServiceProvider
         $this->app->bind(LecturaIntegrantesDeEquipo::class, LecturaIntegrantesDeEquipoEloquent::class);
         $this->app->bind(LecturaOperadoresDeEquipos::class, LecturaOperadoresDeEquiposEloquent::class);
         $this->app->bind(AprobacionEnCascadaDeDrones::class, AprobarDronesPendientesDeProveedor::class);
+        $this->app->bind(AprobacionTotalDeFlota::class, AprobarTodaLaFlotaDelOperador::class);
+        $this->app->bind(EquiposDeOfertas::class, EquiposDeOfertasEloquent::class);
+        $this->app->bind(FlotaDeLaCuenta::class, FlotaDeLaCuentaEloquent::class);
 
         // Eliminación de cuenta (ADR 0047): las fotos de los drones del proveedor se borran con sus derivados.
         $this->app->tag(EliminacionDeFlota::class, 'eliminacion.participantes');

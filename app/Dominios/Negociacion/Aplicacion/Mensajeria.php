@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
@@ -22,9 +23,8 @@ use Ramsey\Uuid\Uuid;
  * Chat sencillo entre el cliente y el proveedor adjudicado (`negociacion-contrato.md` §5): mensajes
  * de texto, fotos (con las reglas de las evidencias: peso máximo y disco privado) y eventos de
  * sistema que el servidor escribe al cambiar la solicitud.
- * Desde `adjudicada`; se escribe hasta el cierre del plazo de calificación (7 días
- * después de `finalizada`) o mientras haya un reclamo abierto, y después queda de solo
- * lectura. La consulta es incremental por cursor (el id del último mensaje recibido): el
+ * Desde `adjudicada`; se escribe hasta que el trabajo termina (`finalizada`, ADR 0102) o mientras
+ * haya un reclamo abierto, y después queda de solo lectura. La consulta es incremental por cursor (el id del último mensaje recibido): el
  * cliente sondea cada pocos segundos con el chat abierto; un canal en tiempo real
  * podría reemplazar el sondeo sin cambiar los recursos.
  */
@@ -49,6 +49,7 @@ final class Mensajeria
         private readonly Avisador $avisos,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GuardarFotoSinMetadatos $guardar,
         private readonly Bloqueos $bloqueos,
     ) {}
 
@@ -99,7 +100,7 @@ final class Mensajeria
 
     /**
      * Envía una foto al chat. Pesa menos de `medios.peso_maximo_kb`
-     * (la app la comprime antes) y se guarda en el disco privado. Idempotente por `uuid_cliente`.
+     * (la app la comprime antes) y se guarda en el disco privado, sin los metadatos de la cámara (ADR 0107). Idempotente por `uuid_cliente`.
      *
      * @return array{0: Mensaje, 1: bool} el mensaje y si se creó ahora.
      *
@@ -133,7 +134,7 @@ final class Mensajeria
             throw NegociacionInvalida::dato('limite_fotos_del_chat', 'archivo', ['maximo' => $this->limites->porEntidad('servicio_chat')]);
         }
 
-        $ruta = $this->almacen->guardar($archivo, "servicios/{$solicitudId}/chat", $uuidCliente);
+        $foto = $this->guardar->ejecutar($archivo, "servicios/{$solicitudId}/chat", $uuidCliente) ?? throw NegociacionInvalida::dato('foto_ilegible', 'archivo');
 
         try {
             $mensaje = Mensaje::query()->create([
@@ -143,9 +144,9 @@ final class Mensajeria
                 'autor_rol' => $lado,
                 'tipo' => 'foto',
                 'texto' => $pie,
-                'archivo' => $ruta,
-                'hash' => hash_file('sha256', $archivo->getRealPath()) ?: '',
-                'bytes' => (int) $archivo->getSize(),
+                'archivo' => $foto->ruta,
+                'hash' => $foto->hash,
+                'bytes' => $foto->bytes,
             ]);
         } catch (UniqueConstraintViolationException) {
             return [Mensaje::query()->where('uuid_cliente', $uuidCliente)->firstOrFail(), false];
@@ -206,6 +207,11 @@ final class Mensajeria
             $parametros['monto'] = MontoDelServicio::conFormato((string) $parametros['monto']);
         }
 
+        // La línea nombra a quien finalizó: el operador, un administrador (ADR 0104) o el cliente desde una app 1.0.2 (ADR 0102).
+        $clave = $evento === 'servicio_finalizado' && in_array($parametros['finalizada_por'] ?? null, ['cliente', 'administrador'], true)
+            ? "servicio_finalizado_por_{$parametros['finalizada_por']}"
+            : $evento;
+
         try {
             $mensaje = Mensaje::query()->create([
                 'uuid_cliente' => $uuid,
@@ -214,7 +220,7 @@ final class Mensajeria
                 'autor_rol' => 'sistema',
                 'tipo' => 'sistema',
                 'evento' => $evento,
-                'texto' => Texto::de("negociacion.chat_sistema.{$evento}", $parametros),
+                'texto' => Texto::de("negociacion.chat_sistema.{$clave}", $parametros),
             ]);
 
             $this->difundir($this->participantes->proveedorAdjudicado($solicitudId), $mensaje);
@@ -345,8 +351,6 @@ final class Mensajeria
 
         return match ($solicitud->estado) {
             'adjudicada', 'en_ejecucion', 'en_reclamo' => false,
-            'finalizada', 'calificada' => $solicitud->finalizadaEn === null
-                || Carbon::parse($solicitud->finalizadaEn)->addDays($this->parametros->plazoCalificacionDias())->lt(Carbon::now()),
             default => true,
         };
     }

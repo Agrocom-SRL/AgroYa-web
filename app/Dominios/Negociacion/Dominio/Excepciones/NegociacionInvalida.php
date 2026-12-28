@@ -52,4 +52,14 @@ final class NegociacionInvalida extends RuntimeException
     {
         return new self($codigo, 422, $campo, $parametros);
     }
+
+    /**
+     * `equipo_no_apto` (422) con la primera causa en el mensaje: es la que hay que resolver antes.
+     *
+     * @param  list<string>  $motivos  códigos de `FlotaDeLaCuenta::motivosDeNoAptitud()`.
+     */
+    public static function equipoNoApto(array $motivos): self
+    {
+        return self::dato('equipo_no_apto', 'equipo_id', ['causa' => Texto::de('flota.aptitud.cuenta.'.($motivos[0] ?? 'sin_equipo'))]);
+    }
 }

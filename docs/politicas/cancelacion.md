@@ -13,7 +13,7 @@
 | Momento | Efecto |
 |---|---|
 | Antes de adjudicar (`borrador`, `abierta`, `con_ofertas`) | Ninguno; las ofertas vigentes se cierran |
-| Adjudicada o en ejecución | No se cancela: la única salida es rescindir (ver «Rescisión»), o el cliente finaliza el servicio; si hay desacuerdo, se abre un reclamo. `POST /cancelar` responde 409 `usar_rescindir` |
+| Adjudicada o en ejecución | No se cancela: la única salida es rescindir (ver «Rescisión»), o el operador finaliza el trabajo (ADR 0102); si hay desacuerdo, se abre un reclamo. `POST /cancelar` responde 409 `usar_rescindir` |
 
 ## Cancelación del proveedor
 

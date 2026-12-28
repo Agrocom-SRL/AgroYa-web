@@ -31,6 +31,7 @@ function pvMundo(): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
+        'create_sec_usuarios_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_auxiliares_table',
@@ -182,7 +183,10 @@ test('el operador ve solo los drones de sus equipos y nunca los de otro proveedo
 
     expect(array_column($propios, 'modelo'))->toBe(['Agras T25'])
         ->and(array_column($delOtro, 'modelo'))->toBe(['Dron ajeno'])
-        ->and(array_column($titular, 'modelo'))->toBe(['Agras T40', 'Agras T25']);
+        ->and(array_column($titular, 'modelo'))->toBe(['Agras T40', 'Agras T25'])
+        // El principal es el dron del equipo de cada cuenta (ADR 0105).
+        ->and(array_column($propios, 'principal'))->toBe([true])
+        ->and(array_column($titular, 'principal'))->toBe([false, true]);
 });
 
 test('el permiso de ver lo tiene el operador y no el cliente', function () {

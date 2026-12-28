@@ -1,14 +1,14 @@
 # Política de mensajes y privacidad
 
-**Agrocom SRL · Vigente** · Decisión: ADR 0040, ADR 0041, ADR 0045, ADR 0046, ADR 0047, ADR 0052 · Especificación: `docs/especificacion/marketplace.md` §9.2
+**Agrocom SRL · Vigente** · Decisión: ADR 0040, ADR 0041, ADR 0045, ADR 0046, ADR 0047, ADR 0052, ADR 0104 · Especificación: `docs/especificacion/marketplace.md` §9.2
 
 ## Qué registra la plataforma del servicio
 
-Quién acordó qué, a qué precio y cómo terminó: la oferta aceptada, la conversación, el cierre por el cliente o la rescisión, las calificaciones y los reclamos. No hay seguimiento de la ejecución: la plataforma no recibe el avance, las fotos de avance, las hectáreas que el operador dice haber cubierto ni su ubicación (ADR 0052). Cómo trabaja, cuándo vuela y con qué condiciones lo acuerdan en persona el cliente y el operador.
+Quién acordó qué, a qué precio y cómo terminó: la oferta aceptada, la conversación, el cierre por el operador o la rescisión, las calificaciones y los reclamos. El operador puede subir, si quiere, fotos del avance con un comentario (ADR 0104). No hay otro seguimiento de la ejecución: la plataforma no recibe un porcentaje de avance, las hectáreas que el operador dice haber cubierto ni su ubicación (ADR 0052). Cómo trabaja, cuándo vuela y con qué condiciones lo acuerdan en persona el cliente y el operador.
 
 ## Qué ve el cliente
 
-Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servicio con el teléfono del operador. No ve fotos de avance, porcentaje ni dónde está el operador.
+Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servicio con el teléfono del operador, y las fotos del avance que suba. No ve un porcentaje ni dónde está el operador.
 
 ## Quién ve qué
 
@@ -22,6 +22,7 @@ Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servic
 | Selfie y documento de identidad de una persona | No | No | No | No |
 | Ofertas de otros operadores | No | No | Sí | No |
 | Mensajes | — | Sí | Sí | No |
+| Fotos del avance del trabajo | — | Sí | Sí | No |
 | Documentos del proveedor (cédula de identidad, licencia de conducir) | No | No | No | No |
 
 La selfie y el documento de identidad de la verificación los ve solo quien revisa, con permiso propio; las demás partes ven únicamente la insignia «Verificado». Se conservan mientras exista la cuenta; después, 12 meses si hubo antecedentes o una baja administrativa y 90 días si la persona eliminó su cuenta sin antecedentes, y luego se eliminan; solo queda un registro mínimo antifraude sin imágenes ni nombre. Cada acceso y cada eliminación quedan registrados sin el contenido (ADR 0046 y 0047; `eliminacion_de_cuenta.md`). El teléfono y el correo de respaldo de una cuenta no los ve ninguna otra parte; el teléfono del proveedor lo ve el cliente solo después de adjudicar. Los integrantes del equipo son informativos y no tienen cuenta: los carga el proveedor, que responde por esos datos, y se borran con el equipo.
@@ -43,8 +44,8 @@ Texto y fotos comprimidas, entre el cliente y el proveedor adjudicado, desde la 
 
 ## Fotos
 
-Solo las del chat: comprimidas a menos de 300 KB antes de subir y con un máximo por servicio. No deben mostrar personas identificables ni viviendas de terceros más de lo necesario. Una foto indebida se puede reportar y la puede ocultar un administrador.
+Las del chat, comprimidas a menos de 300 KB antes de subir, y las del avance del trabajo, que sube el operador; las dos con un máximo por trabajo. Toda foto que sube una persona, salvo los documentos de identidad, se guarda sin la ubicación ni los demás metadatos del archivo (ADR 0107). No deben mostrar personas identificables ni viviendas de terceros más de lo necesario. Una foto indebida se puede reportar y la puede ocultar un administrador.
 
 ## Retención
 
-Los mensajes y las fotos del chat de un servicio se conservan hasta 12 meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan; el precio, el monto final, la rescisión y las calificaciones agregadas quedan como registro del resultado. La ubicación del operador no se conserva; la de una emergencia o incidencia, 90 días tras su cierre. La eliminación de una cuenta anonimiza lo demás (`eliminacion_de_cuenta.md`).
+Los mensajes, las fotos del chat y las del avance de un trabajo se conservan hasta 12 meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan; el precio, el monto final, la rescisión y las calificaciones agregadas quedan como registro del resultado. La ubicación del operador no se conserva; la de una emergencia o incidencia, 90 días tras su cierre. La eliminación de una cuenta anonimiza lo demás (`eliminacion_de_cuenta.md`).

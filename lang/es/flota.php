@@ -33,7 +33,6 @@ return [
         'fotos_de_dron_llenas' => 'Un dron admite hasta :maximo fotos. Elimina una para subir otra.',
         'dron_ajeno' => 'No encontramos ese dron entre los tuyos.',
         'motivo_requerido' => 'Indica el motivo del rechazo.',
-        'fotos_incompletas' => 'Sube al menos una foto del dron y apruébala antes de aprobar el dron.',
         'equipo_ajeno' => 'No encontramos ese equipo entre los tuyos.',
         'dron_no_editable' => 'Un dron aprobado no se edita. Si es otro dron, regístralo como uno nuevo.',
         'operador_ajeno' => 'Ese operador no es de tu cuenta.',
@@ -43,11 +42,20 @@ return [
         'vigencia_invalida' => 'La vigencia no es válida. Una vigencia solo se acorta, nunca se alarga.',
     ],
 
+    // El dron con el que oferta el operador (ADR 0105).
+    'principal' => [
+        'errores' => [
+            'dron_no_aprobado' => 'Solo un dron aprobado puede ser el principal.',
+            'dron_en_otro_equipo' => 'Ese dron lo usa otro operador de tu empresa.',
+            'operador_no_disponible' => 'Tu cuenta no puede cambiar de dron principal en este momento.',
+        ],
+    ],
+
     // Alta a mano en el panel: el mismo registro que la app, pendiente de aprobación.
     'alta_manual' => [
         'registrar' => 'Registrar dron',
         'titulo' => 'Registrar dron',
-        'subtitulo' => 'Para el dron de un operador que no puede registrarse solo. Queda pendiente: otra persona lo aprueba con sus documentos y sus fotos; tú no podrás aprobarlo.',
+        'subtitulo' => 'Para el dron de un operador que no puede registrarse solo. Queda pendiente de aprobación.',
         'registrado' => 'El dron quedó registrado y pendiente de aprobación. Faltan sus fotos.',
         'seccion_dron' => 'Datos del dron',
         'campo_proveedor' => 'Operador del dron',
@@ -103,6 +111,39 @@ return [
         'sin_fin' => 'sin fecha de fin',
     ],
 
+    // Por qué todavía no se puede ofertar (ADR 0103): `cuenta` se lo dice a la persona en la app; `panel`, al administrador.
+    'aptitud' => [
+        'cuenta' => [
+            'proveedor_no_aprobado' => 'Tu cuenta todavía no está aprobada.',
+            'operador_no_aprobado' => 'Tu cuenta de operador todavía no está aprobada.',
+            'dron_no_aprobado' => 'Tu dron todavía no está aprobado.',
+            'documentos_operador_incompletos' => 'Faltan documentos por subir o aprobar.',
+            'sin_dron' => 'Registra tu dron.',
+            'sin_equipo' => 'Tu dron todavía no está asignado a un operador. Escribe a soporte.',
+            'fuera_de_vigencia' => 'Tu equipo de operador y dron no está vigente. Escribe a soporte.',
+        ],
+        'panel' => [
+            'proveedor_no_aprobado' => 'La cuenta o su empresa no está aprobada.',
+            'operador_no_aprobado' => 'El operador no está aprobado.',
+            'dron_no_aprobado' => 'El dron no está aprobado.',
+            'documentos_operador_incompletos' => 'Faltan documentos del operador.',
+            'sin_dron' => 'No tiene un dron registrado.',
+            'sin_equipo' => 'Ningún dron está libre para asignarlo al operador.',
+            'fuera_de_vigencia' => 'Su equipo no está vigente.',
+        ],
+    ],
+    // Los drones de un operador en su ficha.
+    'del_operador' => [
+        'titulo' => 'Drones',
+        'fotos' => '{0} Sin fotos|{1} :cantidad foto|[2,*] :cantidad fotos',
+        'revisar' => 'Revisar el dron :nombre',
+        'vacio_titulo' => 'No tiene drones registrados',
+        'vacio_detalle' => 'Cuando registre uno desde su app, aparecerá aquí.',
+        'principal' => 'Principal',
+        'col_dron' => 'Dron',
+        'col_fotos' => 'Fotos',
+        'col_estado' => 'Estado',
+    ],
     // Revisión de las fotos de un dron (ADR 0042 y 0091): el proveedor sube las que quiera, sin tipo; el administrador aprueba o rechaza cada una.
     'fotos' => [
         'archivo_invalido' => 'El archivo no es válido.',
@@ -113,11 +154,15 @@ return [
             'rechazada' => 'Rechazada',
         ],
         'seccion' => 'Fotos del dron',
-        'ayuda' => 'El cliente ve las fotos aprobadas al comparar ofertas. Para aprobar el dron, al menos una foto debe estar aprobada.',
+        'ayuda' => 'El cliente ve las fotos aprobadas al comparar ofertas.',
         'faltan' => 'El dron todavía no tiene ninguna foto aprobada.',
         'completas' => 'El dron tiene al menos una foto aprobada.',
+        'aprobar_sin_fotos' => [
+            'mensaje' => 'No tiene ninguna foto aprobada. Eso no impide aprobarlo: el operador puede trabajar con él.',
+            'motivo_ayuda' => 'Queda en el historial con tu nombre; el operador no lo ve. Máximo 255 caracteres.',
+        ],
         'vacio_titulo' => 'El operador todavía no subió fotos',
-        'vacio_detalle' => 'Sin al menos una foto aprobada no puedes aprobar el dron. Desde aquí puedes subir las fotos que el operador te envió.',
+        'vacio_detalle' => 'Desde aquí puedes subir las fotos que el operador te envió.',
         'alt' => 'Foto del dron',
         'motivo_rechazo' => 'Rechazada. Motivo: :motivo',
         'aprobar' => 'Aprobar',
@@ -159,7 +204,7 @@ return [
     // Verificación › Fotos de drones (ADR 0096, F2b).
     'bandeja_fotos' => [
         'titulo' => 'Fotos de drones',
-        'subtitulo' => 'Las fotos que suben los operadores de sus drones. El cliente ve las aprobadas al comparar ofertas, y un dron necesita al menos una aprobada para aprobarse.',
+        'subtitulo' => 'Las fotos que suben los operadores de sus drones. El cliente ve las aprobadas al comparar ofertas.',
         'filtro_estado' => 'Estado',
         'filtro_todos' => 'Todos',
         'buscador_placeholder' => 'Buscar por marca o modelo',

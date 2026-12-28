@@ -32,6 +32,14 @@ Route::post('/panel/solicitudes/{solicitud}/cancelar', [SolicitudesPanelControll
     ->whereNumber('solicitud')
     ->name('panel.solicitudes.cancelar');
 
+// ADR 0104: el administrador finaliza un trabajo que el operador no marcó, y ve las fotos de su avance.
+Route::post('/panel/solicitudes/{solicitud}/finalizar', [SolicitudesPanelController::class, 'finalizar'])
+    ->whereNumber('solicitud')
+    ->name('panel.solicitudes.finalizar');
+Route::get('/panel/solicitudes/avances/{avance}/archivo', [SolicitudesPanelController::class, 'avance'])
+    ->whereNumber('avance')
+    ->name('panel.solicitudes.avance');
+
 // Inicio › Mapas (ADR 0080, reemplaza el mapa de la 0069): solicitudes y propiedades de todos los clientes.
 // Mismo permiso del listado de solicitudes; el JSON es del panel, no de `/api`.
 Route::get('/panel/inicio/mapa', [InicioMapaController::class, 'index'])
@@ -57,6 +65,10 @@ Route::get('/panel/cuentas/clientes/{cliente}', [ClientesController::class, 'sho
 Route::post('/panel/cuentas/clientes/{cliente}/aprobar', [ClientesController::class, 'aprobar'])
     ->whereNumber('cliente')
     ->name('panel.cuentas.clientes.aprobar');
+
+Route::post('/panel/cuentas/clientes/{cliente}/aprobar-todo', [ClientesController::class, 'aprobarTodo'])
+    ->whereNumber('cliente')
+    ->name('panel.cuentas.clientes.aprobar-todo');
 
 Route::post('/panel/cuentas/clientes/{cliente}/rechazar', [ClientesController::class, 'rechazar'])
     ->whereNumber('cliente')

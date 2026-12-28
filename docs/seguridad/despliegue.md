@@ -28,6 +28,7 @@ Lecciones del release v2.2.0 (2026-12-11). Se revisan **antes** de abrir el PR `
 - [ ] **Historia común entre `master` y `develop`** (trampa 2): si el PR de release sale `CONFLICTING`, se resuelve con el procedimiento de abajo, nunca editando `master`.
 - [ ] **Variables nuevas del `.env`** (trampa 4): cada variable que agrega el release ya está en `/home/agroya-despliegue/agroya-web.env`, no solo en el `.env` de la versión vigente.
 - [ ] **Migraciones destructivas** (trampa 5): el PR de release las lista una por una, el dueño aprobó la pérdida de datos o se rescataron, y se hizo un respaldo manual.
+- [ ] **Versión mínima de las apps**: si el release retira versiones viejas, se sigue [«Retirar versiones viejas de las apps»](#retirar-versiones-viejas-de-las-apps) **después** de que la nueva esté en las dos tiendas, nunca antes.
 - [ ] **Seeders** (trampa 6): se anota en el PR qué seeders hay que correr a mano después de desplegar.
 - [ ] **Tag**: lo crea el dueño con la cuenta admin (trampa 3).
 - [ ] **Rutas y datos del servidor** (trampa 8): todo comando del PR o de las notas sale de este runbook o de [`puesta-en-marcha.md`](puesta-en-marcha.md), o se verificó en el servidor.
@@ -275,6 +276,40 @@ $C exec app php -r 'echo implode(",", array_intersect(Imagick::queryFormats(), [
 
 Si Imagick o un formato faltan, no hay error para el usuario: el archivo se guarda, la ficha muestra el ícono con abrir y descargar, y el log tiene el aviso `medios.sin_imagick`. Para completar lo ya subido después de arreglarlo: `php artisan medios:regenerar --en-cola`.
 
+## Quitar la ubicación de las fotos anteriores (una vez)
+
+Desde el ADR 0107 las fotos nuevas se guardan sin ubicación. Las anteriores (dron, terreno, avance, chat, soporte y perfil) se limpian a mano con `medios:quitar-ubicacion`, cuando el dueño lo decida. No está programado y no toca los documentos de identidad. `$C` es el de «Uso a mano». Siempre con `-u www-data`: como root, la app no podría borrar después las fotos que escriba el comando.
+
+1. **Contar.** No escribe nada; muestra cuántas llevan ubicación, por tipo:
+
+   ```bash
+   $C exec -u www-data app php artisan medios:quitar-ubicacion
+   ```
+
+2. **Respaldar los archivos.** El respaldo programado solo cubre la base ([`respaldos.md`](respaldos.md)): sin este paso, un original borrado no se recupera. Comprobar antes el espacio libre con `df -h`:
+
+   ```bash
+   umask 077
+   $C exec -T app tar -C /var/www/html/storage/app -czf - . > ~/fotos-antes-de-limpiar.tgz
+   gzip -t ~/fotos-antes-de-limpiar.tgz && tar -tzf ~/fotos-antes-de-limpiar.tgz | wc -l
+   ```
+
+   La copia incluye documentos de identidad: queda en el servidor, legible solo por su usuario. Si `MEDIOS_DISCO` no es un disco local, el respaldo se hace en ese almacenamiento.
+
+3. **Respaldar la base** en el mismo momento: `sudo systemctl start agroya-respaldo.service`.
+
+4. **Limpiar una muestra** y revisar esas fotos en el panel:
+
+   ```bash
+   $C exec -u www-data app php artisan medios:quitar-ubicacion --aplicar --tipo=dron --limite=5
+   ```
+
+5. **Limpiar el resto** con `--aplicar`. Si se corta, se repite el mismo comando: retoma donde quedó y borra los originales que hubieran quedado.
+
+6. **Volver a contar** con el paso 1: «Con ubicación» y «Originales sobrantes» deben quedar en 0. «Con error» son fotos que el servidor no pudo leer; conservan su original y se resuelven a mano por su id.
+
+7. **Borrar el respaldo de archivos** cuando todo esté revisado, y a más tardar a los 30 días: lleva las ubicaciones que se quitaron.
+
 ## Base de datos
 
 La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), compartida con otros sistemas; no está en `docker-compose.prod.yml`. La base y su usuario se llaman `agroya`, el nombre del sistema. La app llega a ella por la red privada con las variables del `.env` (plantilla en [`produccion-variables.ejemplo`](produccion-variables.ejemplo)). Checklist, una sola vez, en el servidor de la base y como administrador:
@@ -361,6 +396,53 @@ La política de privacidad promete plazos que solo se cumplen si corren las tare
 
 - **Planificador.** La imagen corre `php artisan schedule:work` como programa de `supervisord` (`scheduler`): ejecuta cada día `cuentas:ejecutar-eliminaciones` y `servicios:purgar-retencion` (chat y texto de reclamos a los 12 meses del cierre del servicio), además de las tareas de negociación. Se comprueba con `docker exec agroya-web supervisorctl status scheduler` y `docker exec agroya-web php artisan schedule:list`. Si el servidor tuviera además un cron con `schedule:run`, se quita: las tareas no se duplican (`withoutOverlapping`, `onOneServer`), pero sobra. (`cuentas:purgar-constancias` se retiró el 2026-12-22 junto con la aceptación de términos por cuenta.)
 - **Logs.** En `~/agroya-web.env` (y en la copia de la versión en uso): `LOG_STACK=daily` y `LOG_DAILY_DAYS=14`; si había `LOG_STACK=single`, se reemplaza. El log pasa a `storage/logs/laravel-AAAA-MM-DD.log` y se borra a los 14 días. El `storage/logs/laravel.log` anterior, que no rota, se borra a mano una vez: `docker exec agroya-web rm -f /var/www/html/storage/logs/laravel.log`.
+
+## Retirar versiones viejas de las apps
+
+Bloquea las apps anteriores a la 1.0.2 ([ADR 0106](../decisiones/0106-bloqueo-de-las-apps-que-no-dicen-su-version.md)). Son cinco variables del `.env`; no hace falta otro release del servidor si el vigente ya trae el ADR 0106.
+
+| Variable | Valor |
+|---|---|
+| `APPS_CLIENTE_ANDROID_MINIMA` | `1.0.2` |
+| `APPS_CLIENTE_IOS_MINIMA` | `1.0.2` |
+| `APPS_OPERADOR_ANDROID_MINIMA` | `1.0.2` |
+| `APPS_OPERADOR_IOS_MINIMA` | `1.0.2` |
+| `APPS_BLOQUEAR_SIN_CABECERAS` | `true` |
+
+- La **1.0.1 y anteriores** no dicen su versión: solo las bloquea el interruptor, no la mínima.
+- La **1.0.2 y posteriores** la dicen: las gobierna la mínima. Con `1.0.2` siguen funcionando. Para retirar también la 1.0.2 se pone el número de la versión siguiente, solo cuando esté en esa tienda.
+- El interruptor vale para las dos apps y las dos plataformas a la vez: sin cabeceras no se sabe cuál es.
+
+**Antes de encender**, con un teléfono de cada plataforma y una cuenta que no sea del equipo:
+
+1. En Google Play, buscar AgroYa cliente y AgroYa operador e instalar o actualizar. La versión instalada es la 1.0.2 o una posterior.
+2. Lo mismo en App Store con las dos apps.
+3. Si falta una sola de las cuatro, no se enciende: esas personas quedarían sin app. Una versión en revisión, en prueba interna o cerrada, en TestFlight o con publicación escalonada menor al 100 % no cuenta como disponible para todos.
+
+**Encender**, en el contenedor 119:
+
+1. Editar `/home/agroya-despliegue/agroya-web.env` y poner las cinco variables de la tabla.
+2. Poner las mismas cinco en `/home/agroya-despliegue/agroya-despliegues/trabajo/.env`.
+3. Con `$C` como en [«Uso a mano»](#uso-a-mano), recrear el contenedor (un `restart` no relee el `.env`):
+
+   ```bash
+   $C up -d app
+   ```
+
+4. Comprobar. La primera responde `426`; la segunda `401` (pasa la compuerta y pide sesión); la tercera `200`:
+
+   ```bash
+   U=https://app.agroya.com.bo
+   curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/json' $U/api/auth/sesion
+   curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/json' -H 'X-App: cliente' -H 'X-App-Plataforma: android' -H 'X-App-Version: 1.0.2' $U/api/auth/sesion
+   curl -s -o /dev/null -w '%{http_code}\n' "$U/api/apps/version?app=cliente&plataforma=android"
+   ```
+
+5. Abrir la app nueva en un teléfono y entrar.
+
+**Apagar.** `APPS_BLOQUEAR_SIN_CABECERAS=false` en los dos archivos y otra vez `$C up -d app`. La 1.0.1 vuelve a funcionar en el acto; no se pierde ningún dato. Las mínimas pueden quedarse.
+
+**Qué ve la persona.** La 1.0.1 no conoce el `426`: muestra un error general («No pudimos completar la operación. Vuelve a intentarlo en un momento.»), no el aviso de actualizar. Conviene avisar antes por otro medio.
 
 ## Cuentas demo para la revisión de las tiendas
 

@@ -92,6 +92,10 @@ Route::post('/panel/cuentas/operadores/{id}/espera', [AprobacionController::clas
     ->whereNumber('id')
     ->name('panel.cuentas.operadores.espera');
 
+Route::post('/panel/cuentas/operadores/{operador}/aprobar-todo', [AprobacionController::class, 'todoDelOperador'])
+    ->whereNumber('operador')
+    ->name('panel.cuentas.operadores.aprobar-todo');
+
 Route::post('/panel/cuentas/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
     ->whereNumber('id')
     ->name('panel.cuentas.operadores.resolver');

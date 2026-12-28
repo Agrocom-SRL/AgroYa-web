@@ -84,7 +84,7 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           coverage: none
@@ -243,16 +243,49 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
 
-      - name: Levantar MariaDB (docker/mariadb)
-        # La imagen base sale del espejo de AWS ECR Public con el mismo digest del
-        # FROM: Docker Hub rechaza el token anónimo desde los runners (401/429).
-        # Local y producción siguen con el FROM tal cual.
+      # La imagen ya construida se guarda por contenido de docker/mariadb (el digest
+      # del FROM incluido), para no descargarla en cada corrida.
+      - name: Buscar la imagen de MariaDB en caché
+        id: cache-mariadb
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/mariadb-ci.tar
+          key: mariadb-ci-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('docker/mariadb/**') }}
+
+      - name: Obtener la imagen de MariaDB (docker/mariadb)
+        # Sin caché, la base sale de un espejo público con el mismo digest del FROM:
+        # primero AWS ECR Public y, si se agota (toomanyrequests), el de Google.
+        # Docker Hub rechaza el token anónimo desde los runners (401/429). El digest
+        # garantiza el contenido. Local y producción siguen con el FROM tal cual.
+        env:
+          IMAGEN_TAR: ${{ runner.temp }}/mariadb-ci.tar
         run: |
+          if [ -f "$IMAGEN_TAR" ]; then
+            if docker load -i "$IMAGEN_TAR" && docker image inspect agrocom-mariadb:ci >/dev/null; then
+              echo "Imagen de MariaDB tomada de la caché"
+              exit 0
+            fi
+            echo "::warning::la imagen de MariaDB en caché no carga; se descarga de nuevo"
+          fi
           BASE=$(sed -n 's/^FROM \(mariadb:[0-9.]*@sha256:[0-9a-f]\{64\}\)$/\1/p' docker/mariadb/Dockerfile)
           test -n "$BASE"
-          docker buildx build --load -q -t agrocom-mariadb:ci \
-            --build-context "${BASE}=docker-image://public.ecr.aws/docker/library/mariadb@${BASE#*@}" \
-            docker/mariadb
+          for ESPEJO in public.ecr.aws/docker/library mirror.gcr.io/library; do
+            for ESPERA in 10 30 0; do
+              if timeout 180 docker buildx build --load -q -t agrocom-mariadb:ci \
+                --build-context "${BASE}=docker-image://${ESPEJO}/mariadb@${BASE#*@}" \
+                docker/mariadb; then
+                echo "Imagen de MariaDB descargada de ${ESPEJO}"
+                exit 0
+              fi
+              echo "::warning::falló la descarga de MariaDB desde ${ESPEJO}"
+              sleep "$ESPERA"
+            done
+          done
+          echo "::error::no se pudo obtener la imagen de MariaDB (${BASE}) de ningún espejo; es una falla de descarga, no del código. Relanza el job."
+          exit 1
+
+      - name: Levantar MariaDB
+        run: |
           docker run -d --name mariadb -p 127.0.0.1:3306:3306 \
             -e MARIADB_DATABASE=agrocom -e MARIADB_USER=agrocom -e MARIADB_PASSWORD=agrocom \
             -e MARIADB_ROOT_PASSWORD=agrocom_root agrocom-mariadb:ci
@@ -265,6 +298,22 @@ jobs:
           done
           docker logs mariadb
           exit 1
+
+      # Un PR lee la caché de develop y de master, pero no la de otro PR. Por eso solo
+      # guardan el nocturno y la corrida manual: una copia por PR (~100 MB) desplazaría
+      # las demás cachés del límite de 10 GB.
+      - name: Exportar la imagen de MariaDB
+        if: github.event_name != 'pull_request' && steps.cache-mariadb.outputs.cache-hit != 'true'
+        env:
+          IMAGEN_TAR: ${{ runner.temp }}/mariadb-ci.tar
+        run: docker save --output "$IMAGEN_TAR" agrocom-mariadb:ci
+
+      - name: Guardar la imagen de MariaDB en caché
+        if: github.event_name != 'pull_request' && steps.cache-mariadb.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/mariadb-ci.tar
+          key: ${{ steps.cache-mariadb.outputs.cache-primary-key }}
 
       - uses: ./.github/actions/preparar-php
 

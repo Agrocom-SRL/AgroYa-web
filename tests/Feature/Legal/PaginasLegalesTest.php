@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-12', '2026-12-22'],
-    'privacidad' => ['privacidad', '2026-12', '2026-12-22'],
+    'términos' => ['terminos', '2026-17', '2026-12-28'],
+    'privacidad' => ['privacidad', '2026-15', '2026-12-28'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -120,6 +120,8 @@ it('los términos dicen que el uso es sin costo por ahora y que los precios se a
     $this->get('/terminos')
         ->assertOk()
         ->assertSee('Por ahora, usar AgroYa no tiene costo')
+        ->assertSee('Aceptas estos términos y la política de privacidad una sola vez')
+        ->assertSee('Cada trabajo se rige por la versión que estaba publicada el día en que se adjudicó')
         ->assertSee('con anticipación');
 });
 
@@ -130,7 +132,12 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertSee('rotan cada 30 días')
         ->assertSee('solo un hash con una clave del servidor')
         ->assertSee('se borran 12 meses después de que el trabajo se cierra')
-        ->assertSee('se borran 36 meses después de ejecutar la eliminación')
+        ->assertDontSee('36 meses')
+        ->assertSee('Guardamos la versión de los términos y de la política de privacidad que aceptaste, la fecha y la app que usaste, mientras exista tu cuenta')
+        ->assertDontSee('Hoy no guardamos qué versión')
+        ->assertSee('los operadores registrados, incluso los que siguen en revisión')
+        ->assertDontSee('operadores habilitados')
+        ->assertSee('donde declaras los colindantes sensibles')
         ->assertSee('se borran a los 14 días')
         ->assertSee('ticket de soporte sin cerrar sobre ese trabajo')
         ->assertDontSee('sin plazo de borrado automático. Si eliminas')
@@ -160,7 +167,10 @@ it('los términos no prometen seguimiento del operador ni botón de auxilio, y d
         ->assertSee('rescindir')
         ->assertDontSee('última ubicación de la app del operador')
         ->assertDontSee('avisa a soporte con la ubicación')
-        ->assertDontSee('sube fotos de su avance')
+        ->assertSee('El operador puede subir fotos del avance del trabajo para que el cliente las vea')
+        ->assertSee('La app no mide el avance en el lote')
+        ->assertSee('puede hacerlo un administrador de Agrocom')
+        ->assertDontSee('no recibe fotos de avance')
         ->assertDontSee('no impone penalidades')
         ->assertDontSee('la pantalla para aceptar la nueva versión');
 });
@@ -182,8 +192,23 @@ it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones
         ->assertSee('menor precio, por mejor calificación o por más reciente')
         ->assertSee('no pedimos tu fecha de nacimiento')
         ->assertDontSee('hasta tres operadores')
-        ->assertDontSee('no tienen prioridad')
-        ->assertDontSee('foto de avance');
+        ->assertDontSee('no tienen prioridad');
+});
+
+it('la política dice qué se guarda de las fotos del avance, quién las ve y cuándo se borran', function () {
+    $this->get('/privacidad')
+        ->assertOk()
+        ->assertSee('sin la ubicación donde se tomó')
+        ->assertSee('Las fotos del avance las ve además, en el panel, el personal autorizado de Agrocom')
+        ->assertSee('las fotos de su avance y el texto de sus reclamos se borran 12 meses')
+        ->assertSee('las fotos del avance que subiste')
+        ->assertSee('en cada solicitud, el cultivo, los obstáculos del terreno');
+
+    $this->get('/eliminar-cuenta')
+        ->assertOk()
+        ->assertSee('Fotos del avance del trabajo')
+        ->assertSee('espera a que el operador lo marque como terminado')
+        ->assertDontSee('finalízalo si eres el cliente');
 });
 
 it('la política nombra solo al correo como canal del código, las preferencias de notificaciones y el proceso manual de derechos', function () {
@@ -209,3 +234,16 @@ it('los términos, soporte y eliminación de cuenta dicen que el código llega s
         ->assertDontSee('Firebase Authentication')
         ->assertDontSee('WhatsApp');
 })->with(['/terminos', '/soporte', '/eliminar-cuenta', '/']);
+
+it('los términos no prometen pedir de nuevo la aceptación ni guardar su constancia', function () {
+    $this->get('/terminos')
+        ->assertOk()
+        ->assertSee('No te pediremos aceptarla de nuevo en la app')
+        ->assertDontSee('la app te pedirá aceptarla')
+        ->assertDontSee('como prueba de tu aceptación')
+        ->assertSee('salvo mientras haya un reclamo abierto')
+        ->assertSee('en las observaciones de la solicitud')
+        ->assertSee('y las del avance del trabajo no deben mostrar personas identificables');
+
+    $this->get('/eliminar-cuenta')->assertOk()->assertDontSee('36 meses');
+});

@@ -2,12 +2,18 @@
 
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizada;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\FinalizarTrabajoDesdePanelRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\Ubicaciones;
@@ -177,4 +183,84 @@ test('sin el permiso de ver solicitudes responde 403', function () {
     $id = detalleSolicitud($this->clienteId);
 
     expect(fn () => detalleRenderizar($id))->toThrow(HttpException::class);
+});
+
+function detalleFinalizar(int $id, string $motivo = 'El operador no lo marcó y el cliente confirmó que terminó.'): RedirectResponse
+{
+    $solicitud = SolicitudServicio::query()->findOrFail($id);
+    $pedido = FinalizarTrabajoDesdePanelRequest::create("/panel/solicitudes/{$id}/finalizar", 'POST', ['motivo' => $motivo]);
+    $pedido->setContainer(app())->setRedirector(app('redirect'))->setUserResolver(fn () => auth('interno')->user());
+    $pedido->validateResolved();
+
+    return app()->call([app(SolicitudesController::class), 'finalizar'], ['request' => $pedido, 'solicitud' => $solicitud]);
+}
+
+test('el administrador finaliza un trabajo en curso con motivo: mismo monto y plazo, historial, bitácora y aviso a las dos partes', function (string $estado) {
+    Event::fake([SolicitudFinalizada::class]);
+    detallePermisos(['solicitudes.solicitud.ver', 'solicitudes.solicitud.finalizar']);
+    $id = detalleSolicitud($this->clienteId);
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['estado' => $estado, 'proveedor_id' => 7, 'precio_ha_acordado' => '118.1250']);
+    $monto = bcmul((string) SolicitudServicio::query()->findOrFail($id)->hectareas_solicitadas, '118.1250', 2);
+
+    expect(detalleRenderizar($id))->toContain('solicitud-finalizar-modal')->toContain('Finalizar trabajo');
+
+    detalleFinalizar($id);
+
+    $solicitud = SolicitudServicio::query()->findOrFail($id);
+    $paso = DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->first();
+
+    expect($solicitud->estado->value)->toBe('finalizada')
+        ->and($solicitud->monto_final)->toBe($monto)
+        ->and($solicitud->finalizada_en)->not->toBeNull()
+        ->and($paso->motivo)->toBe('El operador no lo marcó y el cliente confirmó que terminó.')
+        ->and((array) $paso)->toContain('administrador')
+        ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_solicitudes_servicio')->where('registro_id', $id)->exists())->toBeTrue();
+    Event::assertDispatched(SolicitudFinalizada::class, fn (SolicitudFinalizada $e): bool => $e->finalizadaPor === 'administrador' && $e->proveedorId === 7 && $e->montoFinal === $monto);
+
+    expect(detalleRenderizar($id))->not->toContain('solicitud-finalizar-modal');
+})->with(['adjudicada', 'en_ejecucion']);
+
+test('sin el permiso no hay botón ni se finaliza; sin motivo tampoco', function () {
+    $id = detalleSolicitud($this->clienteId);
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['estado' => 'adjudicada', 'proveedor_id' => 7, 'precio_ha_acordado' => '100.0000']);
+
+    expect(detalleRenderizar($id))->not->toContain('solicitud-finalizar-modal')
+        ->and(fn () => detalleFinalizar($id))->toThrow(HttpException::class);
+
+    detallePermisos(['solicitudes.solicitud.ver', 'solicitudes.solicitud.finalizar']);
+    expect(fn () => detalleFinalizar($id, ''))->toThrow(ValidationException::class)
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('estado'))->toBe('adjudicada');
+});
+
+test('finalizar desde el panel lo que ya no está en curso no cambia nada', function () {
+    Event::fake([SolicitudFinalizada::class]);
+    detallePermisos(['solicitudes.solicitud.ver', 'solicitudes.solicitud.finalizar']);
+    $id = detalleSolicitud($this->clienteId);
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['estado' => 'abierta']);
+
+    detalleFinalizar($id);
+
+    expect(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('estado'))->toBe('abierta');
+    Event::assertNotDispatched(SolicitudFinalizada::class);
+});
+
+test('la ficha muestra las fotos del avance con su comentario y las sirve con el permiso de ver', function () {
+    Storage::fake('local');
+    $id = detalleSolicitud($this->clienteId);
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['estado' => 'finalizada', 'proveedor_id' => 7]);
+    expect(detalleRenderizar($id))->toContain('El operador todavía no subió fotos del avance.');
+
+    Storage::disk('local')->put("servicios/{$id}/avances/a.jpg", 'x');
+    $autor = DB::table('sec_usuarios')->insertGetId(['name' => 'Olga Operadora', 'username' => 'olga.operadora', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $avance = DB::table('sol_solicitud_avances')->insertGetId([
+        'uuid_cliente' => (string) Str::uuid(), 'solicitud_id' => $id, 'autor_usuario_id' => $autor, 'archivo' => "servicios/{$id}/avances/a.jpg",
+        'hash' => str_repeat('a', 64), 'bytes' => 1, 'comentario' => 'Lote norte listo', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(detalleRenderizar($id))->toContain('Lote norte listo')->toContain("/panel/solicitudes/avances/{$avance}/archivo?variante=miniatura");
+
+    $servir = fn () => app()->call([app(SolicitudesController::class), 'avance'], ['request' => Request::create('/'), 'avance' => $avance]);
+    expect($servir()->getStatusCode())->toBe(200);
+    detallePermisos(['otro']);
+    expect($servir)->toThrow(HttpException::class);
 });

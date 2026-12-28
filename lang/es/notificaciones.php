@@ -23,6 +23,8 @@ return [
         'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud de cambio de datos: tus datos ya están actualizados.',
         'cambio_de_datos_rechazado' => 'Rechazamos tu solicitud de cambio de datos. Motivo: :motivo',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
+        // El dron con el que oferta (ADR 0105).
+        'dron_principal_cambiado' => 'Tu dron principal ahora es «:nuevo», porque «:anterior» ya no está aprobado. Puedes elegir otro en tus drones.',
         'oferta_no_adjudicada' => ':Referencia se adjudicó a otro proveedor. Tu oferta quedó cerrada.',
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en :referencia. Acéptala, haz una contraoferta o recházala antes de que venza.',
@@ -32,7 +34,7 @@ return [
         // Ya no se emiten (ADR 0052: la ejecución salió de la API): se conservan para leer los avisos ya entregados.
         'solicitud_reabierta' => 'El proveedor devolvió la solicitud #:solicitud: vuelve a estar abierta para recibir ofertas.',
         'ejecucion_iniciada' => 'El operador inició el servicio de la solicitud #:solicitud.',
-        'avance_registrado' => 'La solicitud #:solicitud lleva :porcentaje % de avance.',
+        'avance_registrado' => 'El operador subió fotos del avance del trabajo de :referencia.',
         'solicitud_finalizada' => 'El trabajo de :referencia quedó terminado. Monto a pagar al proveedor: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en :referencia.',
         'precio_final_confirmado' => 'El cliente confirmó el precio final del servicio #:solicitud: :monto. El pago se acuerda directamente con él.',
@@ -74,8 +76,16 @@ return [
         'solicitud_ejecutada' => 'El servicio #:solicitud quedó ejecutado: confirma que estás conforme o abre un reclamo antes del plazo.',
     ],
 
+    // «Trabajo terminado» según quién lo marcó (ADR 0102): lo lee la contraparte. Un aviso sin ese dato, anterior al ADR, usa `titulo`.
+    'finalizada_por' => [
+        'proveedor' => 'El operador marcó como terminado el trabajo de :referencia. Monto a pagar al operador: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
+        'cliente' => 'El cliente marcó como terminado el trabajo de :referencia. Monto a cobrar: :monto. Puedes calificarlo durante 7 días.',
+        'administrador' => 'Un administrador finalizó el trabajo de :referencia. Monto final: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
+    ],
+
     // Avisos entregados antes de que el texto nombrara la solicitud: se leen como se escribieron.
     'anterior' => [
+        'avance_registrado' => 'La solicitud #:solicitud lleva :porcentaje % de avance.',
         'oferta_vencida' => 'Venció sin respuesta la oferta de la solicitud #:solicitud.',
         'nueva_solicitud_abierta' => 'Nueva solicitud #:solicitud de :hectareas ha, a :precio por hectárea. Revísala en el mapa y ofrece tu precio.',
         'oferta_rechazada' => 'Rechazaron tu oferta en la solicitud #:solicitud.',

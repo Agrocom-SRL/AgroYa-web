@@ -1,7 +1,7 @@
 {{--
     Marca en el <head>: íconos, manifest, color del navegador y vista previa al
     compartir (Open Graph / Twitter). Las URLs de Open Graph son absolutas y salen
-    de `config('app.url')` (producción: https://agroya.com.bo).
+    de `config('app.url')` (producción: https://app.agroya.com.bo).
 
     Props:
     - titulo (string|null): título de la vista previa; por defecto el nombre de la app.

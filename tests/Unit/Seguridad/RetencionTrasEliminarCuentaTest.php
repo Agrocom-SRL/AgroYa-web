@@ -103,15 +103,13 @@ it('redacta en la bitácora los valores personales de la cuenta, de su persona, 
         ->and(json_decode($fila('neg_ofertas', 91)->antes, true))->toBe(['nota' => 'De la otra cuenta']);
 });
 
-// La purga programada de la constancia de aceptación (`cuentas:purgar-constancias`) se retiró con la aceptación
-// por cuenta (decisión del dueño, 2026-12-22): ya no hay nada que purgar, así que el comando y sus pruebas se
-// quitaron. La anonimización sigue dejando sin dispositivo lo que una cuenta vieja todavía tenga en
-// `sec_aceptaciones` (fila sembrada antes del retiro), por si quedara algo de datos reales previos al cambio.
-it('la anonimización deja sin dispositivo lo que una cuenta ya tenía en sec_aceptaciones', function () {
+// La aceptación de los documentos legales vive lo que vive la cuenta (ADR 0108): sin plazo ni purga programada.
+it('la anonimización borra la aceptación de los documentos legales y la fecha de mayoría de edad', function () {
     rteMundo();
+    DB::table('sec_usuarios')->where('id', 11)->update(['mayoria_declarada_en' => now()]);
 
     app(AnonimizarCuentaDeSeguridad::class)->ejecutar(11);
 
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->value('uuid_dispositivo'))->toBeNull()
-        ->and(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(1);
+    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(0)
+        ->and(DB::table('sec_usuarios')->where('id', 11)->value('mayoria_declarada_en'))->toBeNull();
 });

@@ -17,7 +17,9 @@ use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioInterno;
@@ -78,6 +80,7 @@ final class AltaDeCuentasDemo
         private readonly AlmacenDeMedios $almacen,
         private readonly Negociar $negociar,
         private readonly Mensajeria $mensajeria,
+        private readonly AceptacionesLegales $aceptaciones,
     ) {}
 
     /** @return list<int> los ids de las cuentas con el rol `administrador`. */
@@ -164,6 +167,8 @@ final class AltaDeCuentasDemo
     {
         $cliente = $this->registrarCliente->ejecutar($datos);
         $this->cambiarEstadoDeCliente->ejecutar($cliente->id, AccionAprobacion::Aprobar, $motivo, $adminId);
+        // Una cuenta demo entra directo: sin esto vería la aceptación única del primer ingreso (ADR 0108).
+        $this->aceptaciones->registrarAlCrearCuenta((int) $cliente->usuario_id, TipoCuenta::Cliente, null, null);
 
         return $cliente;
     }
@@ -183,6 +188,7 @@ final class AltaDeCuentasDemo
         $proveedor = $this->registrarProveedor->ejecutar($datos);
         $operador = $proveedor->operadores()->firstOrFail();
         $titularId = (int) $proveedor->usuario_titular_id;
+        $this->aceptaciones->registrarAlCrearCuenta($titularId, TipoCuenta::Proveedor, null, null);
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
         // Los documentos de identidad se cargan solo como `operador`: ya no existe documento con sujeto

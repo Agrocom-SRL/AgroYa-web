@@ -18,7 +18,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'version', description: 'Versión vigente (`AAAA-N`). Es lo que el registro envía como versión aceptada.', type: 'string', example: '2026-2'),
         new OA\Property(property: 'vigente_desde', type: 'string', format: 'date', example: '2026-11-27'),
-        new OA\Property(property: 'url', description: 'Página pública del documento, sin sesión.', type: 'string', format: 'uri', example: 'https://agroya.com.bo/terminos'),
+        new OA\Property(property: 'url', description: 'Página pública del documento, sin sesión.', type: 'string', format: 'uri', example: 'https://app.agroya.com.bo/terminos'),
     ],
     type: 'object',
 )]
@@ -37,14 +37,14 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'VersionLegalDesactualizada',
     title: 'Versión legal desactualizada',
-    description: 'Respuesta 422 de un registro cuya versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.',
+    description: 'Respuesta 422 de `POST /api/cuenta/aceptaciones` cuando la versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.',
     required: ['message', 'codigo', 'errors', 'vigentes'],
     properties: [
         new OA\Property(property: 'message', type: 'string', example: 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.'),
         new OA\Property(property: 'codigo', type: 'string', enum: ['version_legal_desactualizada'], example: 'version_legal_desactualizada'),
         new OA\Property(
             property: 'errors',
-            description: 'El campo o los campos cuya versión no es la vigente (`acepta_terminos_version`, `acepta_privacidad_version`).',
+            description: 'El campo o los campos cuya versión no es la vigente (`terminos_version`, `privacidad_version`).',
             type: 'object',
             additionalProperties: new OA\AdditionalProperties(type: 'array', items: new OA\Items(type: 'string')),
         ),

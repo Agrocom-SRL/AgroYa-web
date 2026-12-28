@@ -9,7 +9,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | Término | Definición | Referencia |
 |---|---|---|
 | **Marketplace** | Plataforma donde clientes publican solicitudes de fumigación con drones y proveedores ofertan; el precio se negocia. Agrocom es el nexo y el registro del resultado | `especificacion/marketplace.md` |
-| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, finaliza o rescinde el servicio y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
+| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, rescinde si hace falta y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
 | **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (uno creado en Roles) | ADR 0046 |
 | **Cuenta de app** | Cuenta de una persona en una de las dos apps; es de cliente o de proveedor, sin roles ni conversión entre tipos; con su propia verificación y aprobación | ADR 0046 |
 | **Administrador** | Rol del panel que ve todo: verifica y aprueba, atiende, modera y configura | ADR 0046 |
@@ -21,7 +21,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Vencimiento por inactividad** | La sesión de la app no vence mientras se use: cada petición corre el vencimiento del token a 90 días; vence tras 90 días sin uso, al cerrar sesión o al eliminar la cuenta | ADR 0087 |
 | **Correo de respaldo** | Correo de la cuenta de app al que llegan los códigos para recuperar el acceso y cambiar el teléfono | ADR 0046 |
 | **Recuperar mi acceso** | Ya no existe: las cuentas de app no tienen contraseña y se vuelve a entrar con el código que llega al correo. Si la persona perdió su correo, la oficina le carga otro desde el panel | ADR 0082, ADR 0089 |
-| **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó al registrarse | ADR 0046 |
+| **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó, una sola vez: al registrarse o en el primer ingreso si otra persona creó la cuenta | ADR 0046, ADR 0108 |
 | **Contador de solicitudes abiertas** | Número que ve el proveedor no aprobado en lugar del mapa, filtrable por departamento, para saber cuántos trabajos no puede ver todavía | ADR 0045, 0046 |
 | **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los operadores de la empresa y puede liberarlos | ADR 0046 |
 | **Vínculo de operador** | Relación entre la cuenta de un operador y una empresa, con el consentimiento de ambos; el encargado la libera para que el operador trabaje por su cuenta | ADR 0046 |
@@ -80,7 +80,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Negociación** | Conjunto de ofertas entre el cliente y un proveedor sobre una solicitud; hay una sola oferta vigente y un máximo de ofertas; es asíncrona (cada quien responde cuando puede) y pasa por `en_cola`, `en_bandeja` y `en_conversacion` | ADR 0030, 0045 |
 | **Adjudicación** | Aceptar la oferta vigente de la contraparte: fija el precio acordado, el proveedor y el equipo y cierra las demás negociaciones | ADR 0030 |
 | **Precio por hectárea** | Precio que el cliente propone y que se negocia; se congela al adjudicar como precio acordado. No hay precio de referencia | ADR 0030, 0034, 0045 |
-| **Precio final** | Monto final que congela el cierre del cliente: hectáreas solicitadas por precio acordado; es el monto a pagar, fuera de la app. El cliente ya no lo confirma | ADR 0034, 0052 |
+| **Precio final** | Monto final que congela el cierre del operador: hectáreas solicitadas por precio acordado; es el monto a pagar, fuera de la app. El cliente ya no lo confirma | ADR 0034, 0052, 0102 |
 | **Mensajes** | Chat de texto entre el cliente y el proveedor adjudicado | ADR 0040 |
 | **Preferencias de notificación** | Categorías de aviso que cada cuenta activa o desactiva; para las nuevas solicitudes, los filtros del proveedor (hectáreas mínimas, tipos de aplicación que no quiere y solicitudes urgentes; los departamentos donde trabaja son su alcance, no un filtro de aviso) | ADR 0041, 0045 |
 | **Rescisión** | Una de las partes da por terminado un servicio adjudicado, con motivo; la solicitud queda `cancelada` y quien rescinde recibe una penalización de 1 estrella en su promedio | ADR 0052 |

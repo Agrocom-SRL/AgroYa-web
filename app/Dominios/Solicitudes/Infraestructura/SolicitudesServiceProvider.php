@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
@@ -25,6 +26,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
+use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
@@ -45,6 +47,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
     {
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeCliente::class, 'eliminacion.participantes');
+        $this->app->tag(EliminacionDeAvances::class, 'eliminacion.participantes');
         $this->app->tag(EliminacionDeMotivosDeRescision::class, 'eliminacion.participantes');
 
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
@@ -58,6 +61,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(LecturaServicios::class, LecturaServiciosEloquent::class);
         $this->app->bind(CierreDeServicios::class, CierreDeServiciosEloquent::class);
         $this->app->bind(ResolucionDeServicio::class, ResolucionDeServicioPorMaquina::class);
+        $this->app->bind(RetencionDeAvances::class, EliminacionDeAvances::class);
         $this->app->bind(ReputacionDeClientes::class, ReputacionDeClientePorSolicitudes::class);
         $this->app->bind(LecturaEstadoDeCliente::class, LecturaEstadoDeClienteEloquent::class);
         $this->app->bind(LecturaDeDatosPropiosDelCliente::class, LecturaDeDatosPropiosDelClienteEloquent::class);

@@ -4,12 +4,13 @@ namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
 
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
+use App\Dominios\Seguridad\Infraestructura\AceptacionesLegalesEloquent;
 use Illuminate\Support\Carbon;
 
 /**
  * Una aceptación de un documento legal por una cuenta de app (ADR 0046, punto 31): qué versión de los términos o de la
- * privacidad aceptó, cuándo y desde qué app. Solo se inserta: aceptar otra versión es otra fila. Cada aceptación entra
- * a la bitácora como evento, sin el identificador del dispositivo.
+ * privacidad aceptó, cuándo y desde qué app. Cada cuenta acepta una sola
+ * vez (ADR 0108); las filas las escribe {@see AceptacionesLegalesEloquent} por consulta directa y se borran con la cuenta.
  *
  * @property int $id
  * @property int $usuario_id

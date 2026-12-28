@@ -4,6 +4,7 @@ namespace App\Dominios\Compartido\Aplicacion\Medios;
 
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use GdImage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Imagick;
 use Throwable;
@@ -24,6 +25,9 @@ use Throwable;
  */
 final class GeneradorDeDerivados
 {
+    /** Calidad JPEG o WebP de una foto reescrita sin metadatos: sin pérdida visible. */
+    private const int CALIDAD_SIN_METADATOS = 92;
+
     /** Formatos que lee GD (los de siempre). */
     private const array FORMATOS_GD = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -130,6 +134,111 @@ final class GeneradorDeDerivados
         }
 
         return $escritos;
+    }
+
+    /**
+     * La foto subida, reescrita a su tamaño desde sus píxeles: sin EXIF, GPS, XMP ni comentarios, y con la orientación
+     * ya aplicada. JPG, PNG y WebP conservan su formato; el resto (HEIC, HEIF, AVIF, GIF) sale en JPG con su primer
+     * cuadro. `null` si este servidor no la puede leer: quien llama la rechaza, nunca guarda la original.
+     *
+     * Devuelve un archivo temporal que borra quien llama.
+     */
+    public function sinMetadatos(UploadedFile $archivo): ?UploadedFile
+    {
+        $limpia = $this->contenidoSinMetadatos((string) $archivo->get(), $archivo->extension());
+
+        if ($limpia === null) {
+            return null;
+        }
+
+        [$bytes, $destino] = $limpia;
+
+        $temporal = (string) tempnam(sys_get_temp_dir(), 'agroya-foto-');
+
+        if (file_put_contents($temporal, $bytes) !== strlen($bytes)) {
+            @unlink($temporal);
+
+            return null;
+        }
+
+        return new UploadedFile($temporal, 'foto.'.$destino, test: true);
+    }
+
+    /**
+     * Lo mismo sobre el contenido de una foto ya leída. Solo imágenes: un PDF, un SVG o cualquier otro formato que
+     * ImageMagick supiera abrir devuelve `null`.
+     *
+     * @return array{0: string, 1: string}|null los bytes y su extensión
+     */
+    public function contenidoSinMetadatos(string $contenido, string $extension): ?array
+    {
+        $origen = strtolower($extension);
+
+        if ($origen === 'pdf' || ! in_array($origen, self::extensionesTransformables(), true)) {
+            return null;
+        }
+
+        $destino = match ($origen) {
+            'png', 'webp' => $origen,
+            default => 'jpg',
+        };
+        $bytes = $this->reescribirConImagick($contenido, $origen, $destino) ?? $this->reescribirConGd($contenido, $origen, $destino);
+
+        return $bytes === null || $bytes === '' ? null : [$bytes, $destino];
+    }
+
+    /** Conserva el perfil de color, que no lleva datos de la persona. `null` si Imagick no está o no la puede leer. */
+    private function reescribirConImagick(string $contenido, string $origen, string $destino): ?string
+    {
+        if (! self::imagickLee($origen)) {
+            return null;
+        }
+
+        try {
+            $imagen = $this->leerPrimera($contenido, $origen);
+
+            if ($destino === 'jpg') {
+                $imagen->setImageBackgroundColor('white');
+                $imagen->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
+            }
+
+            $imagen->autoOrient();
+            $color = $imagen->getImageProfiles('icc');
+            $imagen->stripImage();
+
+            if (isset($color['icc'])) {
+                $imagen->profileImage('icc', $color['icc']);
+            }
+
+            // Con transparencia, PNG de 32 bits: ImageMagick la reduciría a un color clave, que GD (el de las miniaturas) pierde.
+            $imagen->setImageFormat($destino === 'png' && $imagen->getImageAlphaChannel() ? 'png32' : $destino);
+
+            if ($destino !== 'png') {
+                // Una foto que la app ya comprimió no se infla: nunca por encima de la calidad con que llegó.
+                $calidad = $imagen->getImageCompressionQuality();
+                $imagen->setImageCompressionQuality($calidad > 0 ? min($calidad, self::CALIDAD_SIN_METADATOS) : self::CALIDAD_SIN_METADATOS);
+            }
+
+            $bytes = $imagen->getImageBlob();
+            $imagen->clear();
+
+            return $bytes;
+        } catch (Throwable $falla) {
+            Log::warning('medios.sin_metadatos_fallido', ['formato' => $origen, 'error' => $falla::class]);
+
+            return null;
+        }
+    }
+
+    private function reescribirConGd(string $contenido, string $origen, string $destino): ?string
+    {
+        if (! in_array($origen, [...self::FORMATOS_GD, 'gif'], true) || ($destino === 'webp' && ! function_exists('imagewebp'))) {
+            return null;
+        }
+
+        $imagen = $this->abrir($contenido, 'foto.'.$origen);
+
+        return $imagen === null ? null : $this->codificar($imagen, $destino, self::CALIDAD_SIN_METADATOS);
     }
 
     private function esTransformable(string $ruta): bool
@@ -294,7 +403,10 @@ final class GeneradorDeDerivados
     {
         ob_start();
 
-        if ($extension === 'webp') {
+        if ($extension === 'png') {
+            imagesavealpha($imagen, true);
+            imagepng($imagen);
+        } elseif ($extension === 'webp') {
             imagewebp($imagen, null, $calidad);
         } else {
             // JPEG no tiene transparencia: se compone sobre blanco.

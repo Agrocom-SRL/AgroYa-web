@@ -14,6 +14,6 @@ final class LecturaOperadoresDeEquiposEloquent implements LecturaOperadoresDeEqu
             return [];
         }
 
-        return Equipo::query()->whereIn('id', $equipoIds)->pluck('operador_id', 'id')->map(fn ($id): int => (int) $id)->all();
+        return Equipo::withTrashed()->whereIn('id', $equipoIds)->pluck('operador_id', 'id')->map(fn ($id): int => (int) $id)->all();
     }
 }

@@ -4,6 +4,8 @@ namespace App\Dominios\Proveedores\Infraestructura;
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Flota\Contratos\DatosDronDeCuenta;
+use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Proveedores\Contratos\DatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
@@ -22,6 +24,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         private readonly VerificacionDocumental $documental,
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly LecturaDrones $drones,
+        private readonly FlotaDeLaCuenta $flota,
     ) {}
 
     public function de(int $usuarioId): ?DatosPropiosDelProveedor
@@ -46,6 +49,9 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
                 enEsperaDesde: $proveedor->en_espera_desde?->toIso8601String(),
                 enEsperaMotivo: $proveedor->en_espera_desde === null ? null : $proveedor->en_espera_motivo,
                 recibeSolicitudes: $this->recibe($proveedor->estado, $proveedor->en_espera_desde, $usuarioId),
+                requisitos: $this->documental->requisitosDe(TipoSujeto::Proveedor->value, $proveedor->id),
+                drones: $this->dronesDe($proveedor->id, null),
+                motivosDeNoAptitud: $this->flota->motivosDeNoAptitud($proveedor->id),
             );
         }
 
@@ -78,6 +84,9 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             enEsperaDesde: $operador->en_espera_desde?->toIso8601String(),
             enEsperaMotivo: $operador->en_espera_desde === null ? null : $operador->en_espera_motivo,
             recibeSolicitudes: $this->recibe($operador->estado, $operador->en_espera_desde, $usuarioId),
+            requisitos: $this->documental->requisitosDe(TipoSujeto::Operador->value, $operador->id),
+            drones: $this->dronesDe($operador->proveedor_id, $operador->id),
+            motivosDeNoAptitud: $this->motivosDelOperador($operador),
         );
     }
 
@@ -110,6 +119,33 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         $dronAprobado = $conDron && $this->drones->tieneDronAprobado($proveedorId);
 
         return SiguientePasoDelRegistro::de($estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
+    }
+
+    /** @return list<array{id: int, nombre: string, estado: string, fotos: int, faltan_fotos: bool, principal: bool}> */
+    private function dronesDe(int $proveedorId, ?int $operadorId): array
+    {
+        return array_map(static fn (DatosDronDeCuenta $dron): array => [
+            'id' => $dron->id,
+            'nombre' => $dron->nombre,
+            'estado' => $dron->estado,
+            'fotos' => $dron->fotos,
+            'faltan_fotos' => $dron->faltanFotos(),
+            'principal' => $dron->principal,
+        ], $this->flota->dronesDe($proveedorId, $operadorId));
+    }
+
+    /**
+     * La aptitud es del proveedor: un compañero puede tenerla. A quien no está aprobado se le dice igual.
+     *
+     * @return list<string>
+     */
+    private function motivosDelOperador(Operador $operador): array
+    {
+        $motivos = $this->flota->motivosDeNoAptitud($operador->proveedor_id);
+
+        return $operador->estado === EstadoAprobacion::Aprobado
+            ? $motivos
+            : array_values(array_unique(['operador_no_aprobado', ...$motivos]));
     }
 
     private function recibe(EstadoAprobacion $estado, ?Carbon $enEsperaDesde, int $usuarioId): bool

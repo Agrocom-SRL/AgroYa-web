@@ -151,8 +151,8 @@ return [
                 'titulo' => 'Aceptación y edad mínima',
                 'items' => [
                     'Para usar :producto debes tener 18 años cumplidos o más. Al registrarte declaras que cumples esa edad.',
-                    'Al registrarte aceptas la versión vigente de estos términos y de la política de privacidad. :titular guarda qué versión aceptaste, con su fecha, como prueba de tu aceptación.',
-                    'Si estos documentos cambian, publicamos la nueva versión con su fecha de vigencia (ver «Cambios en estos términos»). Cuando cambie la versión de estos términos o de la política de privacidad, la app te pedirá aceptarla antes de seguir usando el servicio; si no la aceptas, no podrás continuar.',
+                    'Aceptas estos términos y la política de privacidad una sola vez: al registrarte en la app o, si otra persona creó tu cuenta (:titular o la empresa con la que trabajas), en tu primer ingreso a la app, antes de publicar o subir contenido. Guardamos la versión que aceptaste y la fecha mientras exista tu cuenta.',
+                    'Si estos documentos cambian, publicamos la nueva versión con su fecha de vigencia. No te pediremos aceptarla de nuevo en la app. Cómo avisamos los cambios está en «Cambios en estos términos».',
                 ],
             ],
             [
@@ -176,9 +176,9 @@ return [
                 ],
                 'items' => [
                     'Puedes registrarte y recorrer la app sin que te hayan aprobado. Para operar en el mercado, es decir, publicar solicitudes y aceptar ofertas como cliente, u ofertar como operador, tu cuenta debe estar aprobada por :titular.',
-                    'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y una foto de tu cédula de identidad. Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
-                    'Si eres operador, además se revisan las fotos y los datos de cada dron que registras (marca, modelo y capacidad del tanque). Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
-                    'La oficina de :titular puede aprobar tu cuenta aunque falten algunos documentos. En ese caso la app te dice cuáles faltan y te recuerda subirlos con notificaciones. Si subes un documento nuevo cuando ya tienes uno vigente, el anterior sigue valiendo hasta que la oficina verifique el nuevo.',
+                    'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y fotos de tu cédula de identidad, por los dos lados. Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
+                    'Si eres operador, además se revisan las fotos y los datos de cada dron que registras (marca, modelo y capacidad del tanque). Mientras no estés aprobado puedes ver el mapa de solicitudes, pero no ofertar. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
+                    'La oficina de :titular puede aprobar tu cuenta aunque falten algunos documentos o las fotos del dron, que no son obligatorias para trabajar. Si faltan documentos, la app te dice cuáles y te recuerda subirlos con notificaciones. Si subes un documento nuevo cuando ya tienes uno vigente, el anterior sigue valiendo hasta que la oficina verifique el nuevo.',
                     'Un administrador puede poner tu cuenta «en espera», con un motivo que la app te muestra. Mientras tanto, un cliente no publica solicitudes nuevas y un operador no ve el mercado ni recibe notificaciones de solicitudes nuevas. Los trabajos en curso, el chat, las calificaciones y los reclamos siguen funcionando.',
                     'Los datos y documentos que cargas deben ser verdaderos y estar vigentes. Una falsedad documental puede llevar a la suspensión o a la baja de la cuenta.',
                     'Una cuenta no puede ofertar sobre una solicitud publicada por ella misma ni por otra cuenta de la misma persona, y tampoco puede calificarse a sí misma.',
@@ -193,7 +193,7 @@ return [
                     'El cliente publica la solicitud con su precio. El operador lo acepta o propone el suyo, indicando el dron con el que trabajará. Después el cliente y el operador pueden aceptar, contraofertar o rechazar, por rondas, con una sola oferta vigente por negociación.',
                     'Una negociación admite hasta 5 ofertas; la última es definitiva y solo se acepta o se rechaza. Cada oferta vence a las 24 horas. Estos valores son parámetros de :titular y pueden cambiar.',
                     'Antes de adjudicar, el cliente puede editar su solicitud. Si cambia algo que altera el trabajo cotizado (terreno, hectáreas, cultivo, tipo de aplicación, número de aplicaciones o tipo de insumo), las ofertas vigentes se cierran sin penalizar a nadie y se avisa a los operadores. Si el cambio es menor (fecha, urgencia, observaciones, productos o precio), las ofertas siguen y se avisa a quienes ofertaron.',
-                    'Cuando una parte acepta la oferta vigente de la otra, la solicitud queda adjudicada con ese precio. El precio acordado no cambia después, salvo por la resolución de un reclamo.',
+                    'Cuando una parte acepta la oferta vigente de la otra, la solicitud queda adjudicada con ese precio y la app la muestra como «Trabajo en marcha». El precio acordado no cambia después, salvo por la resolución de un reclamo.',
                     'Nadie queda obligado por una oferta que no aceptó. Rechazar, retirar o dejar vencer una oferta no tiene consecuencia por sí solo.',
                     'Publicar, ofertar, contraofertar, aceptar, rechazar y retirar una oferta requieren conexión a internet, porque el acuerdo entre las dos partes lo confirma el servidor. Si no hay conexión, la acción no se realiza y la app te lo avisa.',
                 ],
@@ -206,18 +206,18 @@ return [
                 ],
                 'items' => [
                     'Al adjudicar, la app muestra un monto estimado: las hectáreas solicitadas por el precio acordado.',
-                    'Cuando el cliente marca el servicio como terminado, el monto final es las hectáreas solicitadas por el precio acordado, redondeado a 2 decimales: la app no registra las hectáreas realmente aplicadas. Cliente y operador ven el mismo monto. Si hay desacuerdo, se puede abrir un reclamo.',
+                    'Cuando el operador marca el trabajo como terminado, el monto final es las hectáreas solicitadas por el precio acordado, redondeado a 2 decimales: la app no registra las hectáreas realmente aplicadas. Cliente y operador ven el mismo monto. Si hay desacuerdo, se puede abrir un reclamo.',
                     'Los reembolsos que resulten de un reclamo se liquidan entre las partes, fuera de la app. Los impuestos y la facturación del servicio de fumigación corresponden a quien lo presta.',
                 ],
             ],
             [
                 'titulo' => 'Durante el servicio',
                 'items' => [
-                    'Después de adjudicar, el cliente y el operador coordinan el trabajo por el chat de la solicitud. Cuando el servicio termina, el cliente lo marca como terminado en la app, y desde ese momento se abre el plazo para calificar y, si hace falta, para reclamar.',
-                    'La app no registra el avance del trabajo en el lote, no recibe fotos de avance y no sigue ni muestra la ubicación del operador: el cliente no ve dónde está el operador. El cliente ve el estado de la solicitud y los mensajes con el operador adjudicado.',
+                    'Después de adjudicar, el cliente y el operador coordinan el trabajo por el chat de la solicitud. Cuando el trabajo termina, el operador lo marca como terminado en la app. Si no lo marca, puede hacerlo un administrador de :titular, con un motivo que ven las dos partes. Desde ese momento el chat queda solo para leer, salvo mientras haya un reclamo abierto, y se abre el plazo para calificar y, si hace falta, para reclamar.',
+                    'El operador puede subir fotos del avance del trabajo para que el cliente las vea. La app no mide el avance en el lote y no sigue ni muestra la ubicación del operador: el cliente no ve dónde está el operador. El cliente ve el estado de la solicitud y los mensajes con el operador adjudicado.',
                     'Cuando el trabajo empieza, cualquiera de las partes puede marcarlo como «iniciado». Si hace falta cambiar el inicio, la otra parte tiene 48 horas para responder a la propuesta de reprogramación. Terminar de común acuerdo no penaliza a nadie.',
                     'Puedes elegir qué notificaciones recibir, por categoría, o apagarlas todas, salvo las de tu cuenta (aprobación, documentos, restricciones y seguridad), que siempre te llegan. Apagar una notificación no la borra: sigue en la campana de la app.',
-                    'Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; :titular no los controla. El cliente declara los colindantes sensibles de su terreno (apiarios, cultivos orgánicos, viviendas, fuentes de agua) y el operador los ve antes de ofertar.',
+                    'Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; :titular no los controla. El cliente declara los colindantes sensibles de su terreno (apiarios, cultivos orgánicos, viviendas, fuentes de agua) en las observaciones de la solicitud, y el operador las ve antes de ofertar.',
                     'Si hay personas o animales en el lote, o se ve deriva del producto, el operador detiene la aplicación. La app no tiene un botón de auxilio ni envía tu ubicación a :titular: si hay peligro para la vida, llama primero a los servicios de emergencia. Después, si hace falta, puedes abrir un reclamo o escribir a soporte desde la app.',
                 ],
             ],
@@ -234,7 +234,7 @@ return [
                     'Por reincidencia (puntos firmes en 90 días), el sistema baja tu prioridad en las notificaciones y en el comparador de ofertas y, desde 6 puntos, propone una suspensión que siempre confirma un administrador; puedes apelar. Los trabajos ya adjudicados siguen.',
                     'La otra parte puede calificar a quien rescindió durante los 7 días siguientes (no si fue por mutuo acuerdo).',
                     'Si tu solicitud quedó cancelada, el cliente puede volver a publicarla. Se crea una solicitud nueva con los mismos datos; la cancelada conserva su historial y, si hubo rescisión, su penalización. El operador que rescindió no recibe la notificación de la solicitud nueva.',
-                    'Una vez que el cliente marca el servicio como terminado ya no se rescinde: si hay desacuerdo, se abre un reclamo.',
+                    'Una vez que el operador marca el trabajo como terminado ya no se rescinde: si hay desacuerdo, se abre un reclamo.',
                 ],
             ],
             [
@@ -253,7 +253,7 @@ return [
                 ],
                 'items' => [
                     'Se prohíben los insultos, el acoso, las amenazas, el contenido sexual o violento, los datos de terceros, la suplantación de identidad y los pagos o acuerdos por fuera para estafar.',
-                    'Las fotos que envías por el chat no deben mostrar personas identificables ni viviendas de terceros más de lo necesario.',
+                    'Las fotos que envías por el chat y las del avance del trabajo no deben mostrar personas identificables ni viviendas de terceros más de lo necesario.',
                     'Puedes reportar un mensaje o una conversación desde la app, indicando un motivo. El reporte llega a soporte como un reclamo de conducta y, al reportar, aceptas que soporte lea solo lo reportado y su contexto cercano. A quien reportaste no se le dice quién lo hizo.',
                     'Puedes bloquear a la otra parte. El chat de esa solicitud se cierra para las dos y, hacia adelante, dejan de verse las solicitudes y las notificaciones del otro. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal.',
                     'Soporte responde los reportes en 24 horas hábiles y puede resolver sin lugar, con una advertencia, ocultando el contenido o suspendiendo la cuenta, siempre con motivo y autor, y con apelación. Un filtro básico rechaza palabras y direcciones web que un administrador configura. Ninguna cuenta se restringe sola por un reporte o un bloqueo.',
@@ -268,7 +268,7 @@ return [
                 ],
                 'items' => [
                     'El cliente puede abrirlo desde que el servicio finaliza y hasta 72 horas después. El operador puede abrirlo por cobro pendiente, por acceso negado al lote o por una calificación abusiva, hasta 30 días después de que el servicio finaliza.',
-                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva los mensajes y las fotos del chat, y el registro de la adjudicación, de la rescisión y del cierre. No hay ubicación del operador que conservar: la plataforma no la recibe.',
+                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva los mensajes y las fotos del chat, las fotos del avance del trabajo y el registro de la adjudicación, de la rescisión y del cierre. No hay ubicación del operador que conservar: la plataforma no la recibe.',
                     'Soporte pide información a la otra parte, que responde en 48 horas. Un administrador resuelve a favor del cliente, a favor del operador, de forma parcial o sin lugar, y deja la decisión por escrito, con su autor y su motivo.',
                     'Cualquiera de las partes puede apelar una vez, dentro de los 7 días siguientes, con pruebas nuevas.',
                     'Si la resolución fija un monto ajustado, ese pasa a ser el precio final. Si hay un daño probado, se deriva al seguro del operador y :titular facilita el expediente.',
@@ -318,7 +318,7 @@ return [
                     ['si' => 'redes', 'texto' => 'En nuestras redes sociales oficiales: :valor.'],
                 ],
                 'parrafos_finales' => [
-                    'Un cambio rige desde la fecha indicada. Cuando cambie una versión, la app te pedirá aceptarla antes de seguir; tu aceptación queda guardada con su versión y su fecha. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
+                    'Un cambio rige desde la fecha indicada. No te pediremos aceptar la nueva versión en la app. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Cada trabajo se rige por la versión que estaba publicada el día en que se adjudicó, salvo que la nueva sea más favorable para ti.',
                 ],
             ],
             [
@@ -346,15 +346,15 @@ return [
                 'titulo' => 'Qué datos recogemos',
                 'items' => [
                     'Tu cuenta: nombre o nombres y apellidos, el correo electrónico con el que te registras y entras, y tu celular como dato de contacto (sin verificar). Las apps no usan contraseña. Tu nombre y tu apellido quedan en tu teléfono hasta que verifiques el código; con el código verificado se crea tu cuenta.',
-                    'Tu identidad: tu cédula de identidad, con su número. No pedimos tu fecha de nacimiento: para acreditar que eres mayor de 18 años solo guardamos que marcaste la casilla «Soy mayor de 18 años» y cuándo lo hiciste. En la app de cliente el documento es opcional al registrarte.',
+                    'Tu identidad: tu cédula de identidad, con su número. No pedimos tu fecha de nacimiento: al registrarte declaras que eres mayor de 18 años con la casilla «Soy mayor de 18 años», y hoy no guardamos esa declaración. En la app de cliente el documento es opcional al registrarte.',
                     'La verificación de tu acceso: el correo que declaras, el código de un solo uso que te enviamos a ese correo y la fecha en que quedó verificado. El servidor guarda solo la huella digital del código, nunca el código en claro. Antes de que verifiques el código, el servidor guarda solo la verificación en curso, que se borra a las 24 horas de vencida.',
-                    'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
+                    'Tu verificación: la selfie que tomas con la cámara de la app y las fotos de tu cédula de identidad, por los dos lados. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal y personas de contacto de referencia, con su nombre, teléfono y cargo.',
                     'Si eres operador: los datos y las fotos de cada dron que registras (marca, modelo, capacidad del tanque y ciclos de batería).',
-                    'Si eres cliente: tus propiedades, con la ubicación que marcas a mano en el mapa, las hectáreas, el cultivo, el departamento, la provincia y el municipio, los accesos, las observaciones, los colindantes sensibles y las fotos del terreno.',
+                    'Si eres cliente: tus propiedades, con la ubicación que marcas a mano en el mapa, las hectáreas, el departamento, la provincia y el municipio, los accesos y las fotos del terreno; y, en cada solicitud, el cultivo, los obstáculos del terreno y las observaciones, donde declaras los colindantes sensibles.',
                     'Tu actividad: solicitudes, ofertas y su historial, el precio acordado, el inicio, las reprogramaciones, las rescisiones con su motivo y sus pruebas escritas, el cierre del trabajo, las calificaciones y sus reportes, los reclamos, los tickets de soporte con sus capturas, tus preferencias de notificaciones por categoría y tus filtros.',
-                    'El chat de cada trabajo: los mensajes de texto y las fotos que intercambian el cliente y el operador adjudicado.',
-                    'Datos técnicos: un identificador que la app genera para tu dispositivo y el token de tu sesión; si permites las notificaciones, el token de notificaciones de Firebase Cloud Messaging de tu dispositivo, con su plataforma (Android o iOS) y la app; la app y su versión cuando escribes a soporte; la versión y la fecha de los términos y la privacidad que aceptaste; la dirección IP y los registros técnicos del servidor; y un registro de las acciones relevantes sobre cuentas y servicios (quién, cuándo y qué).',
+                    'El chat y las fotos del avance de cada trabajo: los mensajes de texto y las fotos que intercambian el cliente y el operador adjudicado, y las fotos del avance que el operador adjudicado, o alguien de su equipo, sube si quiere mientras el trabajo está en curso. De cada foto del avance guardamos la imagen, sin la ubicación donde se tomó, el comentario si lo escribe, la fecha y la cuenta que la subió.',
+                    'Datos técnicos: un identificador que la app genera para tu dispositivo y el token de tu sesión; si permites las notificaciones, el token de notificaciones de Firebase Cloud Messaging de tu dispositivo, con su plataforma (Android o iOS) y la app; la app y su versión cuando escribes a soporte; la versión de los términos y de la política de privacidad que aceptaste, la fecha y la app que usaste; la dirección IP y los registros técnicos del servidor; y un registro de las acciones relevantes sobre cuentas y servicios (quién, cuándo y qué).',
                 ],
                 'parrafos' => [
                     ':titular no recibe la ubicación de tu teléfono (ver «Tu ubicación»), pagos, contactos de tu teléfono, tu galería completa (solo las fotos que eliges), audio, el identificador de publicidad ni tu huella o tu rostro. Las apps no incluyen herramientas de analíticas, de publicidad ni de reporte de errores de terceros. El SDK de Google Maps sí envía a Google algunos datos técnicos de forma directa (ver «Con qué proveedores compartimos datos»).',
@@ -367,8 +367,8 @@ return [
                 ],
                 'items' => [
                     'Crear tu cuenta, verificar que eres quien dices ser y evitar cuentas repetidas o fraudes. Por eso una misma persona tiene, como máximo, una cuenta de cliente y una de operador.',
-                    'Mostrar las solicitudes a los operadores habilitados, notificarles las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes.',
-                    'Registrar el estado y el resultado de cada trabajo: inicio, reprogramaciones, rescisiones, cierre, precio y calificaciones.',
+                    'Mostrar las solicitudes a los operadores registrados, notificarles las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes.',
+                    'Registrar el estado y el resultado de cada trabajo: inicio, fotos del avance, reprogramaciones, rescisiones, cierre, precio y calificaciones.',
                     'Enviarte notificaciones dentro de la app y notificaciones push de ofertas, adjudicaciones, mensajes y solicitudes nuevas; recordarte los documentos que faltan o están por vencer (30 y 7 días antes, y cada pocos días mientras tu cuenta tenga documentos pendientes); y avisarte de los cambios de estado de tu cuenta.',
                     'Enviarte los códigos de un solo uso que pides para registrarte, entrar, verificar tu correo, recuperar tu cuenta o eliminarla, siempre por correo.',
                     'Atender reclamos y tickets de soporte, moderar calificaciones y decidir sobre suspensiones y bajas.',
@@ -384,13 +384,13 @@ return [
                 'titulo' => 'Quién ve tus datos y cuándo',
                 'parrafos' => [
                     'Dentro de :titular, tus datos los ve solo el personal autorizado, y cada persona solo accede a lo que su función necesita. Las otras partes del servicio ven únicamente lo que sigue.',
-                    'Antes de ofertar, los operadores habilitados ven en el mapa la ubicación de la propiedad que marcó el cliente, y además el departamento, la provincia y el municipio, las hectáreas, el cultivo, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ven quién es el cliente.',
+                    'Antes de ofertar, los operadores registrados, incluso los que siguen en revisión, ven en el mapa la ubicación de la propiedad que marcó el cliente, y además el departamento, la provincia y el municipio, las hectáreas, el cultivo, los obstáculos, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ven quién es el cliente.',
                 ],
                 'items' => [
                     'Los datos de contacto del cliente (nombre, teléfono, documento y dirección; en una empresa, la persona de contacto y la razón social) se entregan solo al operador adjudicado, y solo después de adjudicar. Un operador nunca ve datos de clientes que no le fueron adjudicados.',
                     'El teléfono y el documento del operador los ve el cliente solo después de adjudicar. Antes, en cada oferta el cliente ve el nombre y la foto del operador, la calificación, los servicios y la tasa de cancelación del operador, los datos y las fotos aprobadas del dron, y que el operador está verificado.',
                     'Un operador nunca ve las ofertas de otros operadores. Los demás operadores no ven los mensajes ni los datos de contacto de un trabajo que no es suyo.',
-                    'Los mensajes y las fotos del chat los ven el cliente y el operador adjudicado. El personal de :titular puede leer los mensajes desde el panel solo con un permiso específico y solo mientras haya un reclamo abierto o un ticket de soporte sin cerrar sobre ese trabajo. Cada lectura queda registrada: quién, cuándo y por qué reclamo o ticket, sin copiar los mensajes. El panel no muestra las fotos del chat.',
+                    'Los mensajes y las fotos del chat, y las fotos del avance, los ven el cliente y el operador de ese trabajo, también después de terminar. Las fotos del avance las ve además, en el panel, el personal autorizado de :titular. El personal de :titular puede leer los mensajes desde el panel solo con un permiso específico y solo mientras haya un reclamo abierto o un ticket de soporte sin cerrar sobre ese trabajo. Cada lectura queda registrada: quién, cuándo y por qué reclamo o ticket, sin copiar los mensajes. El panel no muestra las fotos del chat.',
                     'Tu selfie y tus documentos los ven solo los administradores y el soporte de :titular que revisan tu cuenta, con un permiso específico, y cada vez que alguien del personal abre o descarga uno de esos documentos queda registrado. Las otras partes ven únicamente la insignia «Verificado», sin los documentos.',
                     'La calificación que el cliente escribe la ve el operador, y la que el operador escribe sobre el cliente la ve el cliente, con el nombre visible de quien la escribió y sin sus datos de contacto. Las que oculta la moderación no las ve ninguna de las partes.',
                 ],
@@ -415,14 +415,14 @@ return [
                 'items' => [
                     'La ubicación de tu teléfono no se envía a :titular ni a la otra parte. La app solo la lee cuando tocas «Usar mi ubicación», una vez y mientras la usas, para mostrarte en el mapa dónde estás y centrarlo ahí. No se lee en segundo plano ni se sigue en vivo. La app no la guarda: queda en la memoria de esa pantalla mientras esté abierta. Si el teléfono no logra una lectura nueva a tiempo, la app puede usar la posición más reciente que el propio sistema de tu teléfono ya tenga; esa posición se queda en tu teléfono. Funciona igual con la ubicación aproximada, y puedes negar o retirar el permiso en los ajustes de tu teléfono: la app sigue funcionando y puedes ubicar el mapa a mano.',
                     'La app del operador no comparte su posición con nadie, ni durante un trabajo. No hay seguimiento del operador ni botón de auxilio que envíe la ubicación.',
-                    'La única ubicación que guarda el servidor es la de tus propiedades, que como cliente marcas a mano en el mapa. La ven los operadores habilitados antes de ofertar, sin saber quién eres, y el operador adjudicado. Puedes cambiarla en la app, y se borra al eliminar tu cuenta.',
+                    'La única ubicación que guarda el servidor es la de tus propiedades, que como cliente marcas a mano en el mapa. La ven los operadores registrados antes de ofertar, incluso los que siguen en revisión, sin saber quién eres, y el operador adjudicado. Puedes cambiarla en la app, y se borra al eliminar tu cuenta.',
                     'El buscador de lugares de la app usa una lista guardada en la propia app: lo que escribes ahí no se envía a nadie.',
                 ],
             ],
             [
                 'titulo' => 'Cámara, fotos y notificaciones',
                 'items' => [
-                    'La cámara se usa para tu selfie de verificación, la foto de tu documento, las fotos del terreno y del dron, tu foto de perfil y las fotos que envías por el chat. La app te explica para qué antes de pedirte el permiso.',
+                    'La cámara se usa para tu selfie de verificación, la foto de tu documento, las fotos del terreno y del dron, tu foto de perfil, las fotos que envías por el chat y, si eres operador, las fotos del avance del trabajo. La app te explica para qué antes de pedirte el permiso.',
                     'Las fotos de tu teléfono se usan solo si tú las eliges con el selector del sistema. La app no lee el resto de tu galería, y no guarda en el teléfono la selfie ni la foto de tu documento.',
                     'En la app del operador para Android, para que la alarma de una solicitud nueva suene y se vea aunque el teléfono esté bloqueado, Android te puede pedir tres permisos: mostrar notificaciones a pantalla completa, mostrar sobre otras apps y no limitar la app por el ahorro de batería. Estos permisos no recogen datos y puedes retirarlos en los ajustes del teléfono; sin ellos recibes las notificaciones normales.',
                     'Las notificaciones no son obligatorias para usar la app: puedes elegir cuáles recibir, por categoría, o apagarlas todas en la app, y también en los ajustes de tu teléfono. Las de tu cuenta (aprobación, documentos, restricciones y seguridad) siempre te llegan. Esas preferencias se guardan en el servidor. Al cerrar sesión, el token de notificaciones de ese dispositivo se borra del servidor.',
@@ -436,9 +436,9 @@ return [
                 'items' => [
                     'La ubicación de tu teléfono no se conserva en el servidor: nunca le llega. La app tampoco la guarda en el teléfono.',
                     'Los trabajos, las ofertas, el precio acordado, las hectáreas, el cultivo, el cierre o la rescisión, el puntaje y las etiquetas de las calificaciones, las penalizaciones y los reclamos cerrados se conservan como registro del resultado del servicio, sin plazo de borrado automático. Después de eliminar tu cuenta aparecen a nombre de «Cuenta eliminada» y se borra el comentario de las calificaciones que diste o recibiste.',
-                    'Los mensajes y las fotos del chat de un trabajo, y el texto de sus reclamos, se borran :servicio_meses meses después de que el trabajo se cierra (finalizado, calificado o cancelado) y vence el plazo para abrir un reclamo, o de que vence la apelación del último reclamo, lo que ocurra después. Mientras haya un reclamo abierto no se borran. Quedan solo los avisos automáticos del chat, como «Servicio finalizado». Si eliminas tu cuenta antes, el texto que escribiste y las fotos que enviaste se borran en ese momento; los mensajes de la otra parte siguen hasta ese plazo.',
+                    'Los mensajes y las fotos del chat de un trabajo, las fotos de su avance y el texto de sus reclamos se borran :servicio_meses meses después de que el trabajo se cierra (finalizado, calificado o cancelado) y vencen los plazos para calificar y para abrir un reclamo, o de que vence la apelación del último reclamo, lo que ocurra después. Mientras haya un reclamo abierto no se borran. Quedan solo los avisos automáticos del chat, como «Servicio finalizado». Si eliminas tu cuenta antes, el texto que escribiste, las fotos que enviaste y las fotos del avance que subiste se borran en ese momento; los mensajes y las fotos de la otra parte siguen hasta ese plazo.',
                     'Tus nombres, apellidos y el número de tu documento se anonimizan cuando se ejecuta la eliminación de tu cuenta. Si tienes otra cuenta (una persona puede tener una de cliente y una de operador), se conservan mientras esa otra cuenta exista. No guardamos ningún registro de tu documento para después.',
-                    'La prueba de que aceptaste los términos y la privacidad (versión, fecha y app) y la fecha en que declaraste ser mayor de edad se conservan sin el identificador de tu dispositivo y se borran 36 meses después de ejecutar la eliminación de tu cuenta.',
+                    'Guardamos la versión de los términos y de la política de privacidad que aceptaste, la fecha y la app que usaste, mientras exista tu cuenta. Al eliminarla, ese registro se borra con ella.',
                     'El registro de acciones relevantes (bitácora) conserva quién hizo qué y cuándo, y puede incluir los valores anteriores y nuevos de un cambio. Lo usa solo el personal autorizado, para seguridad y auditoría. Al ejecutar la eliminación de tu cuenta, los valores personales que guardó (nombre, documento, datos de contacto y texto que escribiste) se reemplazan por «[eliminado]»; se conserva quién hizo qué y cuándo.',
                     'Los registros técnicos de la aplicación (errores, con su fecha y, a veces, la dirección IP) se usan solo para seguridad y diagnóstico y se borran a los 14 días.',
                     'Las copias de seguridad de la base de datos rotan cada :respaldos días: si eliminaste tu cuenta, los datos borrados desaparecen también de ellas en ese plazo, y no se restauran.',
@@ -452,7 +452,7 @@ return [
                     'Si no puedes entrar a la app, escríbenos por los medios de contacto de esta página; un administrador verifica tu identidad y registra la solicitud.',
                     'No puedes pedirla mientras tengas un trabajo adjudicado o en ejecución, un reclamo abierto o en revisión, u operadores vinculados a tu empresa; la app te explica el motivo y la salida.',
                     'Al pedirla se cierran tus sesiones en todos tus dispositivos, se borran tus tokens de notificaciones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Tienes :gracia días para arrepentirte: entras a la app y eliges «Conservar mi cuenta». Pasado ese tiempo la eliminación se ejecuta, normalmente antes de :plazo días desde tu solicitud. Si mientras tanto se abre un reclamo, espera a que se resuelva y se ejecuta después.',
-                    'Al ejecutarla se borran o se anonimizan tu nombre visible, celular y correo; se borran tu foto de perfil, tus notificaciones, tus preferencias y tus códigos; la selfie y la foto de tu documento de verificación, con sus archivos; los documentos de operador, y los documentos y las fotos del dron; los datos de empresa y los contactos de referencia; las propiedades sin trabajos y sus fotos, y, en las que tuvieron trabajos, la ubicación, los accesos, los colindantes, el municipio y la comunidad; tus nombres y el número de tu documento, si no tienes otra cuenta; el texto que escribiste en el chat y las fotos que enviaste por él, en los reclamos, en los tickets de soporte (con sus capturas), en los motivos de rescisión y reprogramación, y en las pruebas y apelaciones de una penalización; y el comentario de las calificaciones que diste o recibiste.',
+                    'Al ejecutarla se borran o se anonimizan tu nombre visible, celular y correo; se borran tu foto de perfil, tus notificaciones, tus preferencias y tus códigos; la selfie y la foto de tu documento de verificación, con sus archivos; los documentos de operador, y los documentos y las fotos del dron; los datos de empresa y los contactos de referencia; las propiedades sin trabajos y sus fotos, y, en las que tuvieron trabajos, la ubicación, los accesos, los colindantes, el municipio y la comunidad; las observaciones de tus solicitudes; tus nombres y el número de tu documento, si no tienes otra cuenta; las fotos del avance que subiste; el texto que escribiste en el chat y las fotos que enviaste por él, en los reclamos, en los tickets de soporte (con sus capturas), en los motivos de rescisión y reprogramación, y en las pruebas y apelaciones de una penalización; y el comentario de las calificaciones que diste o recibiste.',
                     'Se conserva lo que detalla la sección anterior.',
                     'Si después vuelves, te registras de nuevo y empiezas de cero: no se recuperan la reputación ni los trabajos anteriores.',
                 ],
@@ -499,7 +499,7 @@ return [
             [
                 'titulo' => 'Cambios en esta política',
                 'parrafos' => [
-                    'Cada versión de este documento tiene un número y una fecha de vigencia, que aparecen al inicio de la página. Al registrarte aceptas la versión vigente. Cuando la política cambia, lo avisamos por estos medios:',
+                    'Cada versión de este documento tiene un número y una fecha de vigencia, que aparecen al inicio de la página. Aceptas esta política una sola vez: al registrarte en la app o, si otra persona creó tu cuenta, en tu primer ingreso. Cuando la política cambia, lo avisamos por estos medios:',
                 ],
                 'items' => [
                     'En esta misma página, con la nueva versión y la fecha desde la que rige.',

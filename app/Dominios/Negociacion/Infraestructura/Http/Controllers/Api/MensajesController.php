@@ -75,7 +75,7 @@ final class MensajesController
             new OA\Response(response: 200, description: 'Mensajes.', content: new OA\JsonContent(required: ['mensajes', 'cursor', 'solo_lectura'], properties: [
                 new OA\Property(property: 'mensajes', type: 'array', items: new OA\Items(ref: '#/components/schemas/Mensaje')),
                 new OA\Property(property: 'cursor', type: 'integer', nullable: true),
-                new OA\Property(property: 'solo_lectura', description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.', type: 'boolean'),
+                new OA\Property(property: 'solo_lectura', description: 'Verdadero si el chat no admite escribir: el trabajo terminó (`finalizada` o `calificada`, ADR 0102) o se rescindió, o hay un bloqueo entre las partes. El historial se sigue leyendo.', type: 'boolean'),
                 new OA\Property(property: 'cerrado_por_bloqueo', description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.', type: 'boolean'),
                 new OA\Property(property: 'bloqueaste', description: 'El bloqueo lo hiciste tú: la app puede ofrecer «Desbloquear» con `bloqueo_id`.', type: 'boolean'),
                 new OA\Property(property: 'bloqueo_id', description: 'Solo cuando `bloqueaste`: el id para `POST /api/bloqueos/{id}/desbloquear`.', type: 'integer', nullable: true),
@@ -118,7 +118,7 @@ final class MensajesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/mensajes',
         operationId: 'enviarMensaje',
-        description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.',
+        description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.',
         summary: 'Enviar un mensaje',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['uuid_cliente', 'texto'], properties: [
@@ -131,7 +131,7 @@ final class MensajesController
             new OA\Response(response: 201, description: 'Mensaje creado.', content: new OA\JsonContent(required: ['mensaje'], properties: [new OA\Property(property: 'mensaje', ref: '#/components/schemas/Mensaje')], type: 'object')),
             new OA\Response(response: 200, description: 'Reintento: el mensaje ya existía.', content: new OA\JsonContent(required: ['mensaje'], properties: [new OA\Property(property: 'mensaje', ref: '#/components/schemas/Mensaje')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no usa el chat.'),
+            new OA\Response(response: 403, description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'La solicitud no es de la cuenta.'),
             new OA\Response(response: 409, description: '`chat_cerrado`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Texto vacío o de más de 1000 caracteres.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
@@ -154,7 +154,7 @@ final class MensajesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/mensajes/fotos',
         operationId: 'enviarFotoDeMensaje',
-        description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.',
+        description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.',
         summary: 'Enviar una foto',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['uuid_cliente', 'archivo'], properties: [
@@ -168,10 +168,10 @@ final class MensajesController
             new OA\Response(response: 201, description: 'Foto enviada.', content: new OA\JsonContent(required: ['mensaje'], properties: [new OA\Property(property: 'mensaje', ref: '#/components/schemas/Mensaje')], type: 'object')),
             new OA\Response(response: 200, description: 'Reintento: el mensaje ya existía.', content: new OA\JsonContent(required: ['mensaje'], properties: [new OA\Property(property: 'mensaje', ref: '#/components/schemas/Mensaje')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no usa el chat.'),
+            new OA\Response(response: 403, description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'La solicitud no es de la cuenta.'),
             new OA\Response(response: 409, description: '`chat_cerrado`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 422, description: 'Archivo inválido o de 300 KB o más, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, de 300 KB o más o que el servidor no puede procesar, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function foto(EnviarFotoDeMensajeRequest $request, int $id): JsonResponse

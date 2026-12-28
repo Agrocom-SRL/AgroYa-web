@@ -20,9 +20,8 @@ interface AprobacionEnCascadaDeDrones
 {
     /**
      * Aprueba los drones `pendiente` del proveedor (los de la cuenta operador aprobada, si hace falta
-     * distinguir): si a alguno le falta la foto obligatoria (ADR 0091), aprueba antes sus fotos
-     * `en_revision`. Un dron sin ninguna foto subida no se aprueba —no se aprueba lo que no existe—, igual
-     * que antes de esta cascada. Para cada dron que queda aprobado, dispara lo mismo que
+     * distinguir), con sus fotos `en_revision`. Un dron sin fotos también se aprueba: que falten es solo un
+     * aviso (ADR 0103). Para cada dron que queda aprobado, dispara lo mismo que
      * {@see ResolverAprobacionDron}: su equipo automático, si corresponde.
      */
     public function aprobarPendientesDe(int $proveedorId, int $actorUsuarioId, string $motivo, ?int $operadorAprobadoId = null): void;

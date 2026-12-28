@@ -17,7 +17,4 @@ return [
      * tras finalizar y el fin del plazo de apelación del último reclamo. Un reclamo abierto la detiene.
      */
     'servicio_meses' => (int) env('RETENCION_SERVICIO_MESES', 12),
-
-    /* Meses que se conserva la constancia de aceptación de los términos y la privacidad de una cuenta eliminada. */
-    'aceptaciones_meses' => (int) env('RETENCION_ACEPTACIONES_MESES', 36),
 ];

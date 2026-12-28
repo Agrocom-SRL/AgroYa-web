@@ -10,7 +10,7 @@ use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
-use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarTrabajo;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
@@ -58,7 +58,7 @@ final class SolicitudesController
 {
     private const PERMISO = 'solicitudes.solicitud.gestionar';
 
-    /** El permiso del rol del token de proveedor: el otro lado del servicio que puede rescindir (ADR 0052). */
+    /** El permiso del rol del token de proveedor: el otro lado del servicio que puede rescindir (ADR 0052) y el que finaliza (ADR 0102). */
     private const PERMISO_PROVEEDOR = 'negociacion.oferta.proveedor';
 
     public function __construct(
@@ -74,7 +74,7 @@ final class SolicitudesController
         private readonly CancelarSolicitud $cancelar,
         private readonly CambiarPrecioPropuesto $cambiarPrecio,
         private readonly RescindirSolicitud $rescindir,
-        private readonly FinalizarPorCliente $finalizar,
+        private readonly FinalizarTrabajo $finalizar,
         private readonly IdentidadOperarioToken $identidad,
     ) {}
 
@@ -121,7 +121,7 @@ final class SolicitudesController
             new OA\Response(response: 201, description: 'Solicitud creada en `borrador`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 200, description: 'Reintento: el `uuid_cliente` ya estaba creado; devuelve esa misma solicitud.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'El terreno no existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -275,7 +275,7 @@ final class SolicitudesController
                 content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object'),
             ),
             new OA\Response(response: 401, description: 'Sin token de dispositivo.'),
-            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes.'),
+            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'),
             new OA\Response(response: 409, description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
@@ -344,7 +344,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud abierta.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Falta el precio o el teléfono, el terreno no tiene departamento o provincia (o no son coherentes), la solicitud no está en un estado que se pueda abrir o la fecha deseada ya pasó.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -380,7 +380,7 @@ final class SolicitudesController
             new OA\Response(response: 200, description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 201, description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 409, description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
@@ -454,7 +454,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud con el precio nuevo.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Precio inválido o la solicitud ya no admite el cambio.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -500,7 +500,7 @@ final class SolicitudesController
     )]
     public function rescindir(RescindirSolicitudRequest $request, int $id): JsonResponse
     {
-        abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
+        $this->exigirPermisoDeParte($request);
 
         try {
             $solicitud = $this->rescindir->ejecutar($this->usuarioId(), $id, (string) $request->validated('motivo'), (string) ($request->validated('causa') ?? 'propia'), $request->validated('version_consecuencia'));
@@ -516,22 +516,23 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/finalizar',
         operationId: 'finalizarSolicitud',
-        description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.',
-        summary: 'Finalizar el servicio (cliente)',
+        description: 'El operador marca «Trabajo terminado» (ADR 0102). Lo pide el proveedor adjudicado (titular u operador), con la misma regla de partes que `POST /api/solicitudes/{id}/rescindir`. Pasa de `adjudicada` o `en_ejecucion` a `finalizada`, sin exigir que se haya marcado «Trabajo iniciado». `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) y avisa a la contraparte de quien finalizó. Sin cuerpo: se envía vacío o `{}`. '
+            .'**Obsoleto:** el cliente de la solicitud todavía puede pedirlo, solo por compatibilidad con las apps 1.0.2 ya instaladas; una app nueva de cliente no debe usarlo y se retirará según el criterio del ADR 0102.',
+        summary: 'Marcar «Trabajo terminado» (operador)',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Servicio finalizado, con `monto_final` congelado.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
-            new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de cliente.'),
+            new OA\Response(response: 404, description: 'No existe o la cuenta no es parte del trabajo: no se confirma que existe (invariante 5).'),
             new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
         ],
     )]
     public function finalizar(Request $request, int $id): JsonResponse
     {
-        $this->exigirPermiso($request);
+        $this->exigirPermisoDeParte($request);
 
         try {
             $solicitud = $this->finalizar->ejecutar($this->usuarioId(), $id);
@@ -556,6 +557,12 @@ final class SolicitudesController
     private function usuarioId(): int
     {
         return (int) Auth::guard('sanctum')->id();
+    }
+
+    /** Cualquiera de las dos partes del trabajo: el cliente o el proveedor (titular u operador). */
+    private function exigirPermisoDeParte(Request $request): void
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
     }
 
     private function exigirPermiso(Request $request): void

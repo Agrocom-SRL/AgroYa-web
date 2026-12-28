@@ -171,3 +171,7 @@ Decidido por el dueño: el catálogo de roles del panel **deja de ser fijo**. Se
 - **El sistema no se queda sin administrador.** `AsignarRolesUsuario` rechaza quitar el rol administrador a la única cuenta activa que lo tiene. Queda fuera de este cambio impedir lo mismo al bloquear o eliminar esa cuenta desde Usuarios.
 - **Nombre** libre (3 a 40 caracteres, único sin distinguir mayúsculas y contando los eliminados); los roles de ámbito `app` no se administran desde el panel.
 - **Matriz**: cada módulo del menú lleva un color identificativo y estable (`ColorDeModulo`), el mismo en la matriz, en la ficha del rol y en la lista de permisos; `docs/diseno/sistema_diseno_panel.md`.
+
+## Nota (2026-12-28, ADR 0103)
+
+Los puntos 16, 19 y 20 cambian: el administrador aprueba aunque falten documentos, con motivo opcional, y también lo que él mismo cargó. Detalle en el [ADR 0103](0103-el-administrador-aprueba-todo-sin-restricciones.md).

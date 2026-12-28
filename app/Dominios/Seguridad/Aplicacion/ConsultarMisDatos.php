@@ -148,6 +148,9 @@ final class ConsultarMisDatos
                 'documentos_por_subir' => $ficha->documentosPorSubir,
                 'verificada_por_oficina' => $ficha->verificadaPorOficina,
             ],
+            'requisitos' => $ficha === null ? [] : $ficha->requisitos,
+            'drones' => [],
+            'aptitud' => null,
             'cliente' => $ficha === null ? null : [
                 'tipo' => $ficha->tipo,
                 'razon_social' => $ficha->razonSocial,
@@ -176,6 +179,9 @@ final class ConsultarMisDatos
                 'documentos_por_subir' => $ficha->documentosPorSubir,
                 'verificada_por_oficina' => $ficha->verificadaPorOficina,
             ],
+            'requisitos' => $ficha === null ? [] : $ficha->requisitos,
+            'drones' => $ficha === null ? [] : $ficha->drones,
+            'aptitud' => $ficha === null ? null : ['apto' => $ficha->motivosDeNoAptitud === [], 'motivos' => $ficha->motivosDeNoAptitud],
             'cliente' => null,
             'proveedor' => $ficha === null ? null : [
                 'rol' => $ficha->rol,

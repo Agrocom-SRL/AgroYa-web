@@ -18,7 +18,7 @@ Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de pro
 
 La app y la web explican el motivo y la salida:
 
-- Tienes un servicio adjudicado: finalízalo (el cliente) o rescíndelo primero; la cuenta de operador lo resuelve de una sola vez con «Dar de baja todos mis trabajos» (ADR 0099 §D).
+- Tienes un trabajo en marcha: el cliente espera a que el operador lo marque como terminado o lo rescinde (ADR 0102); el operador lo marca como terminado cuando acaba, o los rescinde todos de una sola vez con «Dar de baja todos mis trabajos» (ADR 0099 §D).
 - Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la contraparte, espera a que se resuelva.
 - Eres el encargado de una empresa con operadores vinculados: pide a un administrador el cambio de encargado. **Pendiente de decisión (anotado el 2026-12-21):** el dueño retiró «Liberar a mis operadores» (ya no hay empresas con varios operadores vinculados, ADR 0101 enmendado); falta decidir si este impedimento del modelo anterior se quita de la política y del código, o si sigue vigente para algún caso.
 - **Pendiente de decisión, no implementado en el código (anotado el 2026-12-21):** «Tienes una incidencia grave o de emergencia abierta» y «Tu app tiene registros del lote sin sincronizar». Se mantienen en esta política como lo que el dueño decidió en algún momento, pero hoy no bloquean la eliminación: ningún `ParticipanteDeEliminacion` los comprueba.
@@ -38,6 +38,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres |
 | Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
 | Mensajes y fotos que enviaste al chat | Se borra el texto y se borran las fotos (también de la nube); los de la otra parte siguen en su historial hasta que vence la retención del servicio |
+| Fotos del avance que subiste (ADR 0104) | Se borran, con sus archivos. Eliminar la cuenta del cliente no borra las que subió el operador: siguen hasta que vence la retención del servicio |
 | Texto de tus reclamos | Se borra el detalle de los reclamos que abriste y tus mensajes en ellos; el reclamo, su monto y su resolución se conservan |
 | Calificaciones que diste y recibiste | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra, también de la bitácora |
 | Penalización por rescindir (ADR 0052) | Se conserva, porque cuenta en el promedio de quien rescindió; el motivo que escribiste se reemplaza por un texto neutro, también en la solicitud y en su historial. La de «Dar de baja todos mis trabajos» (causa «baja de la cuenta», ADR 0099 §D) es distinta: nace provisional, queda firme si conservas la cuenta dentro de los 7 días de gracia y se descarta si la eliminación se ejecuta |
@@ -47,7 +48,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
 | Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
-| Aceptación de términos y privacidad, y declaración de mayoría de edad | Se conservan como prueba de lo aceptado: la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, y la fecha de la declaración de mayoría de edad. Se borran 36 meses después de ejecutar la eliminación (`retencion.aceptaciones_meses`) |
+| Aceptación de términos y privacidad (versión, fecha y app) | Se borra con la cuenta (ADR 0108) |
 | Logs de la aplicación | Rotan cada día y se borran a los 14 días |
 | Respaldos | Rotan en 30 días |
 
@@ -55,7 +56,7 @@ Lo conservado no se usa para otro fin, no se vende ni se comparte, y lo ve solo 
 
 ## Retención del servicio
 
-Los mensajes y las fotos del chat de un servicio y el texto de sus reclamos se borran **12 meses** (`retencion.servicio_meses`) después de la última de estas fechas: el cierre del servicio (finalizado, calificado o cancelado) más el plazo para abrir un reclamo (30 días), o el fin del plazo de apelación del último reclamo. Mientras haya un reclamo abierto no se borra nada. El precio, el monto final, las hectáreas, las calificaciones y los avisos de sistema del chat quedan como registro del resultado. Lo hace la tarea diaria `servicios:purgar-retencion`.
+Los mensajes y las fotos del chat de un servicio, las fotos de su avance y el texto de sus reclamos se borran **12 meses** (`retencion.servicio_meses`) después de la última de estas fechas: el cierre del servicio (finalizado, calificado o cancelado) más el plazo para abrir un reclamo (30 días), o el fin del plazo de apelación del último reclamo. Mientras haya un reclamo abierto no se borra nada. El precio, el monto final, las hectáreas, las calificaciones y los avisos de sistema del chat quedan como registro del resultado. Lo hace la tarea diaria `servicios:purgar-retencion`.
 
 ## Quién lee el chat
 
@@ -67,7 +68,7 @@ Una persona que eliminó su cuenta puede registrarse de nuevo y empieza de cero:
 
 ## Auditoría y parámetros
 
-Cada paso deja un evento sin datos personales; cada purga por retención deja uno con los conteos. Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `retencion.servicio_meses` (12), `retencion.aceptaciones_meses` (36), `LOG_DAILY_DAYS` (14) y `respaldos.retencion_dias` (30).
+Cada paso deja un evento sin datos personales; cada purga por retención deja uno con los conteos. Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `retencion.servicio_meses` (12), `LOG_DAILY_DAYS` (14) y `respaldos.retencion_dias` (30).
 
 ## Por qué el borrado lógico y los respaldos de retiro no sirven
 

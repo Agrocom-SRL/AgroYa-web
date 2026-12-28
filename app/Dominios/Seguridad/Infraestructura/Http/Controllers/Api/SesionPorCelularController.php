@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Aplicacion\AccesoPorCelularActivo;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EntrarPorCelular;
 use App\Dominios\Seguridad\Aplicacion\ResultadoEntradaPorCelular;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
@@ -89,7 +90,7 @@ final class SesionPorCelularController
             new OA\Response(response: 503, description: '`canal_no_disponible`: el acceso está apagado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]
-    public function store(EntrarPorCelularRequest $request, AccesoPorCelularActivo $acceso, EntrarPorCelular $entrar, EliminarMiCuenta $eliminacion): JsonResponse
+    public function store(EntrarPorCelularRequest $request, AccesoPorCelularActivo $acceso, EntrarPorCelular $entrar, EliminarMiCuenta $eliminacion, AceptacionesLegales $aceptaciones): JsonResponse
     {
         if (! $acceso->activo()) {
             return response()->json([
@@ -123,11 +124,11 @@ final class SesionPorCelularController
                 'codigo' => 'rol_dispositivo_requerido',
                 'roles' => RolActivoResource::collection($resultado->emision->rolesDisponibles ?? collect()),
             ], 409),
-            default => $this->sesion($resultado, $eliminacion),
+            default => $this->sesion($resultado, $eliminacion, $aceptaciones),
         };
     }
 
-    private function sesion(ResultadoEntradaPorCelular $resultado, EliminarMiCuenta $eliminacion): JsonResponse
+    private function sesion(ResultadoEntradaPorCelular $resultado, EliminarMiCuenta $eliminacion, AceptacionesLegales $aceptaciones): JsonResponse
     {
         /** @var SecUser $usuario */
         $usuario = $resultado->usuario;
@@ -141,8 +142,7 @@ final class SesionPorCelularController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($eliminacion->vigente($usuario)),
-            // Retirado (2026-12-22); el campo se conserva siempre null por compatibilidad.
-            'legal_pendiente' => null,
+            'legal_pendiente' => $aceptaciones->pendientesDe($usuario->id),
             // Lo que Seguridad sabe que falta; el documento de la ficha (cliente o proveedor) queda pendiente.
             'falta' => array_values(array_filter([$usuario->telefono === null ? 'telefono' : null, $usuario->email === null ? 'correo' : null])),
         ]);

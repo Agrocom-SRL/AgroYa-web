@@ -33,5 +33,11 @@ final readonly class DatosPropiosDelProveedor
         public ?string $enEsperaMotivo = null,
         /** Si hoy recibe solicitudes nuevas: aprobada, sin espera y sin restricción. La decide el servidor. */
         public bool $recibeSolicitudes = false,
+        /** @var list<array{codigo: string, estado: string, motivo_rechazo: string|null}> El estado de cada documento obligatorio (ADR 0103). */
+        public array $requisitos = [],
+        /** @var list<array{id: int, nombre: string, estado: string, fotos: int, faltan_fotos: bool, principal: bool}> */
+        public array $drones = [],
+        /** @var list<string> Por qué todavía no puede ofertar; vacío si puede. */
+        public array $motivosDeNoAptitud = [],
     ) {}
 }

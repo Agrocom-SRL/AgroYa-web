@@ -586,12 +586,19 @@ try {
             [, $conversacion] = registrar('mensajes-lista', 'listarMensajes', 'Mensajes en orden con cursor: el cliente consulta cada pocos segundos con `despues`.', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes", null, $tokenCliente, 200);
             registrar('mensajes-antes', 'listarMensajes', 'Mensajes más viejos con `antes` (`0` = los últimos): mismo orden y forma, más `cursor_antes` para la página anterior (nulo si ya no hay).', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes?antes=0&limite=1", null, $tokenCliente, 200);
 
-            // El cliente da por finalizada esta solicitud: libera al equipo para las adjudicaciones siguientes.
-            llamar('POST', "/api/solicitudes/{$solicitudNegociada}/finalizar", null, $tokenCliente);
+            // Fotos del avance (ADR 0104): las sube el operador y las ven las dos partes.
+            registrarFoto('avances-subir', 'subirAvanceDelTrabajo', 'El operador sube una foto del avance con un comentario opcional; idempotente por uuid_cliente.', 'POST', "/api/solicitudes/{$solicitudNegociada}/avances", ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e25', 'comentario' => 'Terminamos el lote norte.'], $tokenProveedor, 201, 120);
+            registrar('avances-lista', 'listarAvancesDelTrabajo', 'Las fotos del avance como las ve el cliente, con URL firmadas de corta vida.', 'GET', "/api/solicitudes/{$solicitudNegociada}/avances", null, $tokenCliente, 200);
+
+            // El operador da por terminada esta solicitud: libera al equipo para las adjudicaciones siguientes.
+            llamar('POST', "/api/solicitudes/{$solicitudNegociada}/finalizar", null, $tokenProveedor);
+            registrar('mensajes-enviar-cerrado', 'enviarMensaje', 'Terminado el trabajo, el chat queda de solo lectura: escribir responde 409 `chat_cerrado`.', 'POST', "/api/solicitudes/{$solicitudNegociada}/mensajes", [
+                'uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e24', 'texto' => 'Gracias por el trabajo.',
+            ], $tokenCliente, 409);
         }
     }
 
-    // Alcance reducido (ADR 0052): el cliente finaliza un servicio adjudicado y una de las partes lo rescinde.
+    // Cierre (ADR 0102) y rescisión (ADR 0052): el operador finaliza un trabajo adjudicado y una de las partes rescinde otro.
     if ($terrenoId !== null) {
         $adjudicarNueva = function (string $uuidSolicitud, string $uuidOferta, string $uuidContra) use ($cuerpoSolicitud, $tokenCliente, $tokenProveedor): ?int {
             [, $nueva] = llamar('POST', '/api/solicitudes', [...$cuerpoSolicitud, 'uuid_cliente' => $uuidSolicitud, 'hectareas_solicitadas' => '60.0000'], $tokenCliente);
@@ -617,10 +624,10 @@ try {
 
         $paraFinalizar = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e51', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e52');
         if ($paraFinalizar !== null) {
-            registrar('solicitudes-finalizar-proveedor-no', 'finalizarSolicitud', 'Solo el cliente finaliza: el rol de proveedor no puede.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenProveedor, 403);
-            registrar('solicitudes-finalizar', 'finalizarSolicitud', 'El cliente da por finalizado un servicio adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 200);
-            registrar('solicitudes-finalizar-estado', 'finalizarSolicitud', 'Finalizar una solicitud que ya no está adjudicada ni en ejecución responde 409 con su código.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 409);
-            registrar('solicitudes-finalizada', 'verSolicitud', 'Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.', 'GET', "/api/solicitudes/{$paraFinalizar}", null, $tokenCliente, 200);
+            registrar('solicitudes-finalizar-ajena', 'finalizarSolicitud', 'Una solicitud que no existe o de la que la cuenta no es parte responde 404, sin distinguir el motivo.', 'POST', '/api/solicitudes/999999/finalizar', null, $tokenProveedor, 404);
+            registrar('solicitudes-finalizar', 'finalizarSolicitud', 'El operador marca «Trabajo terminado» en un trabajo adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenProveedor, 200);
+            registrar('solicitudes-finalizar-estado', 'finalizarSolicitud', 'Finalizar una solicitud que ya no está adjudicada ni en ejecución responde 409 con su código.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenProveedor, 409);
+            registrar('solicitudes-finalizada', 'verSolicitud', 'Finalizada por el operador, como la ve el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.', 'GET', "/api/solicitudes/{$paraFinalizar}", null, $tokenCliente, 200);
         }
 
         $paraRescindir = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e53', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e54');

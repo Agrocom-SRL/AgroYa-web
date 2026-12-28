@@ -8,12 +8,13 @@ use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Reclamos\Contratos\ReclamosDelServicio;
 use App\Dominios\Solicitudes\Contratos\CierreDeServicios;
+use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * La tarea diaria de la retención del servicio (ADR 0047, punto 9, y enmienda del 2026-12-09): `retencion.servicio_meses`
- * (12) después del cierre de un servicio se borran los mensajes de su chat, las fotos (el archivo del disco o de R2, con sus
+ * (12) después del cierre de un servicio se borran los mensajes de su chat, las fotos del chat y del avance del trabajo (ADR 0104; el archivo del disco o de R2, con sus
  * derivados) y el texto de sus reclamos. Quedan el precio, las hectáreas, las calificaciones, los reclamos sin texto y los
  * avisos de sistema del chat («Servicio finalizado»), que no tienen datos personales.
  *
@@ -32,6 +33,7 @@ final class PurgarRetencionDeServicios
 
     public function __construct(
         private readonly CierreDeServicios $cierres,
+        private readonly RetencionDeAvances $avances,
         private readonly ReclamosDelServicio $reclamos,
         private readonly ParametrosDeNegociacion $parametros,
         private readonly AlmacenDeMedios $almacen,
@@ -46,6 +48,7 @@ final class PurgarRetencionDeServicios
         $total = ['servicios' => 0, 'mensajes' => 0, 'fotos' => 0];
 
         $candidatas = collect(Mensaje::query()->whereIn('tipo', ['texto', 'foto'])->distinct()->pluck('solicitud_id')->all())
+            ->merge($this->avances->solicitudesConAvances())
             ->merge($this->reclamos->conTextoSinPurgar())
             ->map(static fn ($id): int => (int) $id)
             ->unique()
@@ -91,6 +94,7 @@ final class PurgarRetencionDeServicios
 
         return DB::transaction(function () use ($tabla, $solicitudId, $fotos): array {
             $mensajes = DB::table($tabla)->where('solicitud_id', $solicitudId)->whereIn('tipo', ['texto', 'foto'])->delete();
+            $avances = $this->avances->purgar($solicitudId);
             $textos = $this->reclamos->purgarTexto($solicitudId);
 
             $this->bitacora->ejecutar(null, 'sol_solicitudes_servicio', $solicitudId, AccionBitacora::Eliminado, [
@@ -98,10 +102,11 @@ final class PurgarRetencionDeServicios
                 'motivo' => 'retencion_vencida',
                 'mensajes' => $mensajes,
                 'fotos' => $fotos->count(),
+                'fotos_de_avance' => $avances,
                 'textos_de_reclamo' => $textos,
             ]);
 
-            return [$mensajes, $fotos->count()];
+            return [$mensajes, $fotos->count() + $avances];
         });
     }
 }

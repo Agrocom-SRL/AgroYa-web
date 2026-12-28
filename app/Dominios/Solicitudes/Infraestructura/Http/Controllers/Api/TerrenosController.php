@@ -189,7 +189,7 @@ final class TerrenosController
         path: '/api/terrenos/{id}/fotos',
         operationId: 'subirFotoDeTerreno',
         description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. '
-            .'El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.',
+            .'El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado, sin EXIF, ubicación ni otros metadatos.',
         summary: 'Subir una foto del terreno',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
@@ -203,7 +203,7 @@ final class TerrenosController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
-            new OA\Response(response: 422, description: 'Archivo inválido, de 300 KB o más, o el terreno ya tiene el máximo de fotos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, muy pesado, que el servidor no puede procesar, o el terreno ya tiene el máximo de fotos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function subirFoto(SubirFotoDeTerrenoRequest $request, int $id): JsonResponse

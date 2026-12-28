@@ -23,7 +23,7 @@ REVERB_PORT=8080
 REVERB_SCHEME=http
 REVERB_SERVER_HOST=0.0.0.0
 REVERB_SERVER_PORT=8080
-REVERB_ALLOWED_ORIGINS=    # hosts separados por comas; vacío = ninguno. Producción: agroya.com.bo (ADR 0084)
+REVERB_ALLOWED_ORIGINS=    # hosts separados por comas; vacío = ninguno. Producción: app.agroya.com.bo (ADR 0084)
 REVERB_MAX_CONNECTIONS=500
 
 # Logs (ADR 0047, enmienda del 2026-12-09): diarios y borrados a los 14 días; la política de privacidad lo declara.
@@ -31,4 +31,4 @@ LOG_STACK=daily
 LOG_DAILY_DAYS=14
 
 # CORS de /api/* (ADR 0085): orígenes completos con esquema, separados por comas; vacío = solo el origen de APP_URL. Nunca «*».
-CORS_ALLOWED_ORIGINS=https://agroya.com.bo
+CORS_ALLOWED_ORIGINS=https://app.agroya.com.bo

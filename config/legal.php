@@ -24,12 +24,12 @@ return [
     /* Respaldo transitorio: ver nota de arriba. */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-12',
-            'vigente_desde' => '2026-12-22',
+            'version' => '2026-17',
+            'vigente_desde' => '2026-12-28',
         ],
         'privacidad' => [
-            'version' => '2026-12',
-            'vigente_desde' => '2026-12-22',
+            'version' => '2026-15',
+            'vigente_desde' => '2026-12-28',
         ],
     ],
 
@@ -69,7 +69,7 @@ return [
     /* Días que rotan los respaldos (`respaldos.retencion_dias`). */
     'respaldos_dias' => 30,
 
-    /* Meses que se conservan los mensajes y las fotos de un servicio tras cerrar el plazo de reclamo. */
+    /* Meses que se conservan los mensajes, las fotos del chat y las del avance de un trabajo tras cerrar los plazos de reclamo y calificación. */
     'conservacion_servicio_meses' => 12,
 
     /* Días que se conserva la ubicación de una emergencia tras cerrar la incidencia. */
@@ -82,7 +82,7 @@ return [
      */
     'producto' => env('LEGAL_PRODUCTO', 'AgroYa'),
     'titular' => env('LEGAL_TITULAR', 'Agrocom'),
-    'sitio' => env('LEGAL_SITIO', 'https://agroya.com.bo'),
+    'sitio' => env('LEGAL_SITIO', 'https://app.agroya.com.bo'),
     'sitio_empresa' => env('LEGAL_SITIO_EMPRESA', 'https://agrocom.com.bo'),
 
     /* Domicilio del titular. */

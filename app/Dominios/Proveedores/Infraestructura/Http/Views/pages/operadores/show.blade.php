@@ -9,7 +9,8 @@
     Datos esperados (ver OperadoresController::show()): la cáscara de CascaraPanel,
     más $operador, $proveedor, $esIndependiente, $cuenta (?DatosCuenta), $documentos
     (list<DatosDocumento>), $documentosFaltantes, $aprobarPorOficina, $verificadaPor, $acciones,
-    los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas.
+    los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas,
+    $motivosDeNoAptitud (códigos), $drones (list<DatosDronDeCuenta>|null sin permiso) y $aprobarTodo (?ResumenDeAprobacionTotal, ADR 0103).
     F6 (ADR 0096): $puedeVerSesiones, $sesionesVivas, $sesionesRevocadas, $puedeCerrarSesion,
     $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador.
 
@@ -67,9 +68,9 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
-                    @if ($aprobarPorOficina)
-                        <x-atoms.button type="button" variant="primary" icon="verified_user" data-bs-toggle="modal" data-bs-target="#operador-aprobar-modal">
-                            {{ __('proveedores.aprobacion.oficina.boton') }}
+                    @if ($aprobarTodo !== null)
+                        <x-atoms.button type="button" variant="primary" icon="done_all" data-bs-toggle="modal" data-bs-target="#operador-aprobar-todo-modal">
+                            {{ __('aprobacion.total.boton') }}
                         </x-atoms.button>
                     @endif
                     <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="operador" />
@@ -80,6 +81,10 @@
 
             <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$operador->estado" :nombre="$nombreOperador" :aprobar-por-oficina="$aprobarPorOficina" :url-resolver="route('panel.cuentas.operadores.resolver', $operador)" modal-base="operador" />
 
+            @if ($aprobarTodo !== null)
+                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$nombreOperador" :url="route('panel.cuentas.operadores.aprobar-todo', $operador)" modal-base="operador" />
+            @endif
+
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
                     {{ $errors->first() }}
@@ -88,7 +93,7 @@
 
             @if ($operador->verificada_por_oficina_en)
                 <x-molecules.alert-strip variant="info" icon="verified_user">
-                    {{ __('proveedores.aprobacion.oficina.marca', ['fecha' => $operador->verificada_por_oficina_en->format('d/m/Y'), 'autor' => $verificadaPor ?? '—', 'motivo' => $operador->verificada_por_oficina_motivo]) }}
+                    {{ __('proveedores.aprobacion.oficina.marca', ['fecha' => $operador->verificada_por_oficina_en->format('d/m/Y'), 'autor' => $verificadaPor ?? '—', 'motivo' => $operador->verificada_por_oficina_motivo ?: '—']) }}
                 </x-molecules.alert-strip>
             @endif
 
@@ -150,7 +155,7 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
                         <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>
-                        <span class="ag-proveedores__sub">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si_pie') : __('proveedores.proveedores.apto_no_pie') }}</span></p>
+                        <span class="ag-proveedores__sub">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si_pie') : collect($motivosDeNoAptitud)->map(fn ($codigo) => __('flota.aptitud.panel.'.$codigo))->implode(' ') }}</span></p>
                     </div>
                     @if ($preferenciaOperador && $preferenciaOperador['hectareas_minimas'])
                         <div class="ag-detalle__campo">
@@ -164,6 +169,40 @@
                 </x-molecules.form-section>
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
+
+                {{-- Sus drones junto a sus documentos (ADR 0103): el estado y las fotos de cada uno; se revisa y se aprueba en su ficha. --}}
+                @if ($drones !== null)
+                    <x-molecules.form-section accent="success" :title="__('flota.del_operador.titulo')" :count="(string) count($drones)">
+                        <div class="ag-form-section__field--full">
+                            @if ($drones === [])
+                                <x-molecules.empty-state icon="flight" :title="__('flota.del_operador.vacio_titulo')" :detail="__('flota.del_operador.vacio_detalle')" />
+                            @else
+                                <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                                    <x-slot:head>
+                                        <span role="columnheader">{{ __('flota.del_operador.col_dron') }}</span>
+                                        <span role="columnheader">{{ __('flota.del_operador.col_fotos') }}</span>
+                                        <span role="columnheader">{{ __('flota.del_operador.col_estado') }}</span>
+                                        <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
+                                    </x-slot:head>
+                                    @foreach ($drones as $dron)
+                                        <div class="ag-index-table__row" role="row">
+                                            <span role="cell">{{ $dron->nombre }}@if ($dron->principal) <x-atoms.badge variant="success">{{ __('flota.del_operador.principal') }}</x-atoms.badge>@endif</span>
+                                            <span role="cell">{{ trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos]) }}</span>
+                                            <span role="cell"><x-atoms.badge :variant="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()">{{ __('aprobacion.estado.'.$dron->estado) }}</x-atoms.badge></span>
+                                            <span role="cell" class="ag-index-table__acciones">
+                                                <x-organisms.row-actions>
+                                                    <x-slot:ver>
+                                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.drones.show', $dron->id)" icon="visibility" :label="__('flota.del_operador.revisar', ['nombre' => $dron->nombre])" />
+                                                    </x-slot:ver>
+                                                </x-organisms.row-actions>
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </x-molecules.index-table>
+                            @endif
+                        </div>
+                    </x-molecules.form-section>
+                @endif
 
                 {{--
                     ADR 0096 punto 2 (aprobación única): un independiente es titular y operador a la vez —misma

@@ -32,3 +32,7 @@ La marca «verificado por la oficina» (`verificada_por_oficina_en`/`_por`/`_mot
 - Nueva migración `agrega_verificacion_por_oficina_a_prv_operadores` (tres columnas nulas, `down()` las retira).
 - Cambia `ResolverAprobacion` (parámetro opcional), `ResolverAprobacionRequest`, `AprobacionController`, la ficha del operador y `lang/es/proveedores.php`.
 - Pendiente (otro PR): informar la marca en la API del operador y que la app `operador` pida completar los documentos.
+
+## Nota (2026-12-28, ADR 0103)
+
+El motivo pasa a ser opcional y nunca impide aprobar; sin documentos también se aprueba y se marca. El dron ya no conserva la regla «quien lo cargó no lo aprueba». El historial guarda qué faltaba y si lo aprobó quien lo registró. Detalle en el [ADR 0103](0103-el-administrador-aprueba-todo-sin-restricciones.md).

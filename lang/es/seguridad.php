@@ -696,6 +696,7 @@ return [
             'sol_departamentos' => 'Departamentos',
             'sol_provincias' => 'Provincias',
             'sol_solicitud_cambios_estado' => 'Historial de la solicitud',
+            'sol_solicitud_avances' => 'Fotos de avance del trabajo',
             'sol_solicitudes_servicio' => 'Solicitudes de servicio',
             'sol_terreno_fotos' => 'Fotos de propiedad',
             'sol_terrenos' => 'Propiedades',
@@ -760,6 +761,7 @@ return [
     'legal' => [
         'version_desactualizada' => 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.',
         'version_desactualizada_reaceptacion' => 'Los términos o la política de privacidad cambiaron mientras los leías. Vuelve a leerlos y acéptalos para seguir.',
+        'aceptacion_pendiente' => 'Antes de seguir, lee y acepta los términos y la política de privacidad. Cierra la app y vuelve a abrirla para verlos.',
         'mayoria_requerida' => 'Para usar la app debes ser mayor de 18 años.',
         'correo_requerido' => 'Escribe un correo de respaldo: ahí te llegará el código si olvidas tu contraseña.',
     ],
