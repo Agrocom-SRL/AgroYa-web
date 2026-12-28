@@ -35,7 +35,7 @@ const CLAVES_DEL_TRABAJO_ESCALONADO = [
 
 const CLAVES_DEL_SERVICIO_ASIGNADO = [
     'id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'cultivo', 'producto_indicado',
-    'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'observaciones', 'terreno', 'precio_ha_propuesto',
+    'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'limpieza', 'disposicion_lotes', 'observaciones', 'terreno', 'precio_ha_propuesto',
     'precio_ha_acordado', 'hectareas_ejecutadas', 'porcentaje_avance', 'contacto', 'updated_at',
 ];
 
@@ -47,6 +47,7 @@ function serviciosEsquema(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
+        'agrega_disposicion_lotes_a_sol_solicitudes_servicio',
         ...Esquema::PROPUESTAS,
         'create_flo_drones_table',
         'create_prv_proveedores_table',
@@ -230,6 +231,16 @@ test('un servicio finalizado trae su monto final y uno vivo no trae rescisión',
         ->and($porEstado['finalizada']['rescindida_por'])->toBeNull()
         ->and($porEstado['adjudicada']['monto_final'])->toBeNull()
         ->and($porEstado['adjudicada']['rescindida_en'])->toBeNull();
+});
+
+test('cada servicio trae los obstáculos, la disposición de los lotes y las observaciones, o nulo si no se declararon', function () {
+    $con = servicioSolicitud('adjudicada', 7, extra: ['limpieza' => 'algunos_obstaculos', 'disposicion_lotes' => 'separados', 'observaciones' => 'Entrar por el portón sur.']);
+    $sin = servicioSolicitud('adjudicada', 7, extra: ['limpieza' => null, 'disposicion_lotes' => null, 'observaciones' => null]);
+
+    $porId = array_column(misServicios(), null, 'id');
+
+    expect($porId[$con])->toMatchArray(['limpieza' => 'algunos_obstaculos', 'disposicion_lotes' => 'separados', 'observaciones' => 'Entrar por el portón sur.'])
+        ->and($porId[$sin])->toMatchArray(['limpieza' => null, 'disposicion_lotes' => null, 'observaciones' => null]);
 });
 
 /** La calificación del proveedor al cliente de la solicitud, como la deja `CalificarComoProveedor`. */

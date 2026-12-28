@@ -18,16 +18,16 @@ Toda transición pasa por `MaquinaEstadosSolicitud` (invariante 7), con fila de 
 | `en_acuerdo` | `abierta` o `con_ofertas` | cliente (`acuerdo/reabrir`) o sistema | El cliente vuelve a buscar, o cae la última conversación sin acuerdo (aviso `acuerdo_deshecho`) | La oleada vuelve al estado que tenía y se libera la cola; `con_ofertas` si queda alguna negociación en bandeja o conversación, si no `abierta` |
 | `abierta`, `con_ofertas`, `en_acuerdo` | `adjudicada` | cliente o proveedor | Se acepta la oferta vigente de la contraparte; equipo apto y libre (ver §3.6) | Fija `precio_ha_acordado`, `monto_estimado`, `proveedor_id`, `equipo_id`, `oferta_adjudicada_id`; la negociación pasa a `adjudicada` y las demás (también las de la cola) a `cerrada` con sus ofertas vigentes; abre contacto y chat; emite `SolicitudAdjudicada` |
 | `abierta`, `con_ofertas`, `en_acuerdo` | `cancelada` | cliente | Motivo opcional | Cierra negociaciones, ofertas vigentes y la oleada; sin registro de cancelación |
-| `adjudicada` | `finalizada` | cliente | `POST /solicitudes/{id}/finalizar` | Congela `hectareas_ejecutadas` (= solicitadas), `porcentaje_avance` (100) y `monto_final`; abre el plazo de calificación; emite `SolicitudFinalizadaPorCliente` (ADR 0052) |
+| `adjudicada` | `finalizada` | proveedor adjudicado (titular u operador); el cliente, solo desde las apps 1.0.2 (obsoleto, ADR 0102) | `POST /solicitudes/{id}/finalizar` | Congela `hectareas_ejecutadas` (= solicitadas), `porcentaje_avance` (100) y `monto_final`; abre el plazo de calificación; emite `SolicitudFinalizada` con quién finalizó (ADR 0102) |
 | `adjudicada` | `cancelada` | cliente o proveedor | `POST /solicitudes/{id}/rescindir` con motivo de 10 a 500 caracteres | Fija `rescindida_por`, `motivo_rescision` y `rescindida_en`, registra la penalización de quien rescinde, cierra las ofertas y avisa a la contraparte (ADR 0052). `cancelar` y `cancelar-proveedor` responden 409 `usar_rescindir` |
 | `adjudicada` | `cancelada` | soporte (panel) | Motivo obligatorio | Registra en `neg_cancelaciones` (parte `cliente`); sin penalidad en dinero |
-| `en_ejecucion` | `finalizada` o `cancelada` | cliente (finalizar) o cualquiera de las partes (rescindir) | Igual que desde `adjudicada` | Sin uso: ninguna ruta lleva una solicitud a `en_ejecucion` desde que `inicio` salió de la API (ADR 0052); el estado queda para revisarlo |
+| `en_ejecucion` | `finalizada` o `cancelada` | proveedor adjudicado (finalizar; el cliente, solo desde las apps 1.0.2) o cualquiera de las partes (rescindir) | Igual que desde `adjudicada` | Sin uso: ninguna ruta lleva una solicitud a `en_ejecucion` desde que `inicio` salió de la API (ADR 0052); el estado queda para revisarlo |
 | `finalizada` | `calificada` | sistema | El cliente registra su calificación | — |
 | `finalizada`, `calificada` | `en_reclamo` | cliente (plazo de reclamo) o proveedor (por motivo permitido) | Un reclamo por solicitud | Ver `reclamos.md` |
 | `en_reclamo` | `finalizada` o `calificada` | sistema, al resolver | Resolución distinta de reembolso total | Aplica `monto_ajustado` como precio final vigente |
 | `en_reclamo` | `cancelada` | sistema, al resolver | Reembolso total a favor del cliente | — |
 
-Tras adjudicar no hay cancelación: el cliente finaliza o una de las partes rescinde con penalización; si hay desacuerdo sobre el resultado, se abre un reclamo.
+Tras adjudicar no hay cancelación: el operador finaliza o una de las partes rescinde con penalización; si hay desacuerdo sobre el resultado, se abre un reclamo.
 
 La solicitud **no vence sola**: sigue `abierta`, `con_ofertas` o `en_acuerdo` hasta que se adjudica o el cliente la cancela (ADR 0045, punto 20); no hay estado `expirada` ni renovación. «En acuerdo» es una decisión explícita del cliente y no un cálculo; no se usa la palabra «tomada».
 
@@ -65,7 +65,7 @@ Reglas:
 
 ### 3.1 Precios
 - `precio_ha > 0` y `<= negociacion.precio_ha_maximo`; escala de 4 decimales.
-- `monto_estimado = hectareas_solicitadas × precio_ha_acordado`; `monto_final = hectareas_ejecutadas × precio_ha_acordado`, congelado en `finalizada` (redondeo a 2 decimales); como el cierre lo da el cliente, `hectareas_ejecutadas` es igual a las solicitadas (ADR 0052).
+- `monto_estimado = hectareas_solicitadas × precio_ha_acordado`; `monto_final = hectareas_ejecutadas × precio_ha_acordado`, congelado en `finalizada` (redondeo a 2 decimales); como el cierre no lleva hectáreas, `hectareas_ejecutadas` es igual a las solicitadas (ADR 0052 y 0102).
 - No hay precio de referencia: lo ponen el cliente y el proveedor.
 - **Total de solo lectura.** `monto_estimado` (hectáreas × precio por hectárea, decimal exacto, 2 decimales) lo calcula el servidor en cada oferta y en la solicitud y viaja en sus respuestas; ninguna petición lo recibe (si llega, se ignora). Es lo que la app presenta como «Total estimado».
 - **Justificación del precio** (ADR 0049). `justificacion_precio`, texto opcional de hasta 500 caracteres, saneado (sin etiquetas, sin caracteres de control, espacios colapsados; vacío es nulo) y visible para la contraparte. El cliente la escribe en la solicitud (`POST /solicitudes`, `POST /solicitudes/{id}/precio`); el proveedor y el cliente, en cada oferta o contraoferta (`POST /solicitudes/{id}/ofertas`, `POST /ofertas/{id}/contraofertar`). Cada parte escribe solo su fila: la oferta no se edita. Más de 500 caracteres responde 422.
@@ -217,20 +217,20 @@ La pasada de ampliación guarda su paso con `origen = ampliacion` y obedece las 
 
 **Panel.** Ve el departamento, el alcance y desde cuándo está ampliada, filtra por departamento y por alcance, y las métricas se agrupan por departamento y cuentan las solicitudes ampliadas y las aceptaciones de otro departamento. No hay acción de panel para ampliar (el administrador puede sugerirlo al cliente por teléfono).
 
-## 4. Cierre y rescisión (ADR 0052)
+## 4. Cierre y rescisión (ADR 0052 y 0102)
 
 La API no recibe registros de ejecución del operador: no hay `inicio`, `avance`, `cierre`, evidencias, pago confirmado ni precio final confirmado. Lo que ocurre en el lote lo acuerdan las partes en persona y Agrocom registra el resultado.
 
-- **Finalizar.** `POST /solicitudes/{id}/finalizar` (sin cuerpo) lo pide solo el cliente desde `adjudicada` o `en_ejecucion`. La solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × `precio_ha_acordado` (decimal exacto), y se abre el plazo de calificación. Quien no es el cliente de la solicitud recibe 404; un proveedor, 403.
+- **Finalizar.** `POST /solicitudes/{id}/finalizar` (sin cuerpo) lo pide el proveedor adjudicado, titular u operador, desde `adjudicada` o `en_ejecucion`, sin exigir «Trabajo iniciado» (ADR 0102). La solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × `precio_ha_acordado` (decimal exacto), y se abre el plazo de calificación. El historial registra quién finalizó y se avisa a la contraparte. Quien no es parte recibe 404. Obsoleto: se acepta también del cliente de la solicitud, solo por las apps 1.0.2 ya instaladas, hasta que se cumpla el criterio de retiro del ADR 0102.
 - **Rescindir.** `POST /solicitudes/{id}/rescindir` con `motivo` lo pide el cliente o el proveedor adjudicado. La solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision` y `rescindida_en`, y quien rescinde recibe la penalización (`cal_penalizaciones`).
-- **Servicios del proveedor.** `GET /proveedores/mi/servicios` entrega a la app del operador sus servicios en `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión, con el contacto del cliente, el monto final y `puede_calificar_cliente`. Reemplaza a `GET /sync/catalogo`.
+- **Servicios del proveedor.** `GET /proveedores/mi/servicios` entrega a la app del operador sus servicios en `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión, con el contacto del cliente, el monto final, los obstáculos (`limpieza`), la `disposicion_lotes`, las `observaciones` y `puede_calificar_cliente`. Reemplaza a `GET /sync/catalogo`.
 
 ## 5. Mensajes
 
-- Solo entre el cliente y la cuenta de proveedor adjudicada (titular y operador del equipo), desde `adjudicada`. Lectura y escritura hasta el cierre del plazo de calificación (7 días tras `finalizada`) o mientras haya un reclamo abierto; después, solo lectura.
+- Solo entre el cliente y la cuenta de proveedor adjudicada (titular y operador del equipo), desde `adjudicada`. Se escribe hasta que el trabajo termina (`finalizada`, ADR 0102) o mientras haya un reclamo abierto; después, solo lectura: el envío responde 409 `chat_cerrado`.
 - Cada mensaje tiene un `tipo`: `texto` (`texto` obligatorio, hasta 1000 caracteres), `foto` o `sistema`.
 - Foto: `POST /solicitudes/{id}/mensajes/fotos` (multipart: `uuid_cliente`, `archivo` jpg, png o webp, `texto` opcional como pie de hasta 280 caracteres). Menos de `medios.peso_maximo_kb` (300; la app la comprime antes, si no 422 `evidencia_muy_grande`), disco privado, hash y peso guardados, idempotente por `uuid_cliente`. El mensaje trae `url` (`GET /mensajes/{id}/archivo`, solo las dos partes; otra cuenta 404). Escriben el cliente y la cuenta del proveedor adjudicado, y avisan a la otra parte como un mensaje de texto.
-- Sistema: líneas que escribe el servidor cuando la negociación avisa de un hecho de la solicitud, sin autor (`autor_rol` `sistema`, `propio` falso, nunca se marcan leídas): `solicitud_adjudicada`, `servicio_finalizado` («El cliente finalizó el servicio.»); los mensajes anteriores a ADR 0052 pueden traer también `servicio_iniciado` y `precio_final_confirmado`. `evento` dice cuál y `texto` ya viene en español. Una por hecho (idempotente por la clave del aviso) y se escriben aunque el chat esté en solo lectura.
+- Sistema: líneas que escribe el servidor cuando la negociación avisa de un hecho de la solicitud, sin autor (`autor_rol` `sistema`, `propio` falso, nunca se marcan leídas): `solicitud_adjudicada`, `servicio_finalizado` («El operador finalizó el servicio.», o «El cliente…» si lo cerró una app 1.0.2); los mensajes anteriores a ADR 0052 pueden traer también `servicio_iniciado` y `precio_final_confirmado`. `evento` dice cuál y `texto` ya viene en español. Una por hecho (idempotente por la clave del aviso) y se escriben aunque el chat esté en solo lectura.
 - `GET /solicitudes/{id}/mensajes?despues={cursor}&limite=50` devuelve en orden de creación con cursor opaco; `POST` es idempotente por `uuid_cliente`; `POST /solicitudes/{id}/mensajes/leidos` marca hasta un cursor.
 - Entrega «instantánea»: el cliente consulta con sondeo corto (cada 5 segundos con el chat abierto) y recibe aviso push al llegar un mensaje. El contrato por cursor permite pasar a un canal en tiempo real sin cambiar los recursos (ADR 0040).
 

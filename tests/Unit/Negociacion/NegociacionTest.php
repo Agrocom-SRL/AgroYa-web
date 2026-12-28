@@ -648,7 +648,7 @@ test('los hechos de la solicitud dejan una línea de sistema en el chat, una sol
     [$solicitud] = negAdjudicada();
     $chat = app(Mensajeria::class);
     $oyente = app(RegistrarEventoEnElChat::class);
-    $aviso = new AvisoDeNegociacion('solicitud_finalizada', "solicitud_finalizada:{$solicitud}", ['solicitud' => $solicitud, 'monto' => '9263.00'], $solicitud, [NEG_CLIENTE]);
+    $aviso = new AvisoDeNegociacion('solicitud_finalizada', "solicitud_finalizada:{$solicitud}", ['solicitud' => $solicitud, 'monto' => '9263.00', 'finalizada_por' => 'proveedor'], $solicitud, [NEG_CLIENTE]);
 
     $oyente->handle($aviso);
     $oyente->handle($aviso);
@@ -662,23 +662,54 @@ test('los hechos de la solicitud dejan una línea de sistema en el chat, una sol
     // `ejecucion_iniciada` ya no deja línea en el chat: la ejecución salió de la API (ADR 0052).
     expect($pagina['mensajes'])->toHaveCount(2)
         ->and($fin->tipo)->toBe('sistema')->and($fin->evento)->toBe('servicio_finalizado')->and($fin->autor_rol)->toBe('sistema')
-        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: Bs 9.263,00.')
+        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El operador finalizó el servicio. Precio final: Bs 9.263,00.')
         ->and(Presentacion::mensaje($fin, NEG_CLIENTE))->toMatchArray(['tipo' => 'sistema', 'evento' => 'servicio_finalizado', 'propio' => false, 'url' => null])
         ->and($texto->tipo)->toBe('texto')
         ->and($chat->marcarLeidos(NEG_TITULAR_7, $solicitud, $texto->id))->toBe(1)
         ->and(DB::table('neg_mensajes')->where('tipo', 'sistema')->whereNotNull('leido_en')->count())->toBe(0);
 });
 
-test('el chat pasa a solo lectura al cerrarse el plazo de calificación', function () {
+test('si finaliza el cliente desde una app 1.0.2, la línea del chat lo dice', function () {
     negMundo();
     [$solicitud] = negAdjudicada();
-    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'finalizada', 'finalizada_en' => Carbon::now()->subDays(8)]);
 
-    expect(app(Mensajeria::class)->listar(NEG_CLIENTE, $solicitud, null, 50)['solo_lectura'])->toBeTrue()
-        ->and(negCodigo(fn () => app(Mensajeria::class)->enviar(NEG_CLIENTE, $solicitud, (string) Str::uuid(), 'Tarde')))->toBe('chat_cerrado:409');
+    $linea = app(Mensajeria::class)->registrarEvento($solicitud, 'servicio_finalizado', "solicitud_finalizada:{$solicitud}", ['monto' => '9263.00', 'finalizada_por' => 'cliente']);
 
-    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['finalizada_en' => Carbon::now()->subDays(2)]);
-    expect(app(Mensajeria::class)->listar(NEG_CLIENTE, $solicitud, null, 50)['solo_lectura'])->toBeFalse();
+    expect($linea->evento)->toBe('servicio_finalizado')
+        ->and($linea->texto)->toBe('El cliente finalizó el servicio. Precio final: Bs 9.263,00.');
+});
+
+test('el chat se cierra al finalizar el trabajo: el historial se lee y nadie más escribe', function (string $estado) {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+    $chat = app(Mensajeria::class);
+    $uuid = (string) Str::uuid();
+    $chat->enviar(NEG_CLIENTE, $solicitud, $uuid, 'Antes de terminar');
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => $estado, 'finalizada_en' => Carbon::now()]);
+
+    foreach ([NEG_CLIENTE, NEG_TITULAR_7, NEG_OPERADOR_7] as $cuenta) {
+        $pagina = $chat->listar($cuenta, $solicitud, null, 50);
+
+        expect($pagina['solo_lectura'])->toBeTrue()
+            ->and(collect($pagina['mensajes'])->pluck('texto'))->toContain('Antes de terminar')
+            ->and(negCodigo(fn () => $chat->enviar($cuenta, $solicitud, (string) Str::uuid(), 'Tarde')))->toBe('chat_cerrado:409')
+            ->and(negCodigo(fn () => $chat->enviarFoto($cuenta, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('x.jpg')->size(50), null)))->toBe('chat_cerrado:409');
+    }
+
+    // El reintento de un mensaje que ya había entrado sigue devolviéndolo.
+    expect($chat->enviar(NEG_CLIENTE, $solicitud, $uuid, 'Antes de terminar')[1])->toBeFalse();
+})->with(['finalizada', 'calificada']);
+
+test('con un reclamo abierto el chat sigue abierto y rescindido queda de solo lectura, como antes', function () {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+    $soloLectura = function (string $estado) use ($solicitud): bool {
+        DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => $estado]);
+
+        return app(Mensajeria::class)->listar(NEG_CLIENTE, $solicitud, null, 50)['solo_lectura'];
+    };
+
+    expect($soloLectura('en_ejecucion'))->toBeFalse()->and($soloLectura('en_reclamo'))->toBeFalse()->and($soloLectura('cancelada'))->toBeTrue();
 });
 
 test('el proveedor adjudicado ya no devuelve la solicitud: la única salida es rescindir', function () {

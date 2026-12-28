@@ -436,7 +436,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/precio', [SolicitudesController::class, 'precio'])
         ->whereNumber('id')
         ->name('api.solicitudes.precio');
-    // ADR 0052: el cliente finaliza el servicio; cualquiera de las dos partes lo rescinde (con penalización).
+    // ADR 0102: el operador finaliza el trabajo (el cliente, solo desde las apps 1.0.2). ADR 0052: cualquiera de las dos partes lo rescinde (con penalización).
     Route::post('/solicitudes/{id}/finalizar', [SolicitudesController::class, 'finalizar'])
         ->whereNumber('id')
         ->name('api.solicitudes.finalizar');

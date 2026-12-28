@@ -171,7 +171,8 @@ function familiasDinamicasIdioma(): array
         'seguridad.usuarios.estado_' => ['activo', 'bloqueado'],
         'metricas.tipo.' => valoresDeEnumIdioma(TipoProveedor::class),
         'mantenimiento.estado_bateria.' => valoresDeEnumIdioma(EstadoBateria::class),
-        'negociacion.chat_sistema.' => array_values(Mensajeria::EVENTOS_DE_SISTEMA),
+        'negociacion.chat_sistema.' => [...array_values(Mensajeria::EVENTOS_DE_SISTEMA), 'servicio_finalizado_por_cliente'],
+        'notificaciones.finalizada_por.' => ['cliente', 'proveedor'],
         'negociacion.errores.' => clavesDeNegociacionInvalida(),
         'proveedores.aprobacion.modal.' => array_map(
             static fn (string $accion): string => $accion,

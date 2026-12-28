@@ -10,7 +10,7 @@ use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
-use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarTrabajo;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
@@ -58,7 +58,7 @@ final class SolicitudesController
 {
     private const PERMISO = 'solicitudes.solicitud.gestionar';
 
-    /** El permiso del rol del token de proveedor: el otro lado del servicio que puede rescindir (ADR 0052). */
+    /** El permiso del rol del token de proveedor: el otro lado del servicio que puede rescindir (ADR 0052) y el que finaliza (ADR 0102). */
     private const PERMISO_PROVEEDOR = 'negociacion.oferta.proveedor';
 
     public function __construct(
@@ -74,7 +74,7 @@ final class SolicitudesController
         private readonly CancelarSolicitud $cancelar,
         private readonly CambiarPrecioPropuesto $cambiarPrecio,
         private readonly RescindirSolicitud $rescindir,
-        private readonly FinalizarPorCliente $finalizar,
+        private readonly FinalizarTrabajo $finalizar,
         private readonly IdentidadOperarioToken $identidad,
     ) {}
 
@@ -500,7 +500,7 @@ final class SolicitudesController
     )]
     public function rescindir(RescindirSolicitudRequest $request, int $id): JsonResponse
     {
-        abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
+        $this->exigirPermisoDeParte($request);
 
         try {
             $solicitud = $this->rescindir->ejecutar($this->usuarioId(), $id, (string) $request->validated('motivo'), (string) ($request->validated('causa') ?? 'propia'), $request->validated('version_consecuencia'));
@@ -516,22 +516,23 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/finalizar',
         operationId: 'finalizarSolicitud',
-        description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.',
-        summary: 'Finalizar el servicio (cliente)',
+        description: 'El operador marca «Trabajo terminado» (ADR 0102). Lo pide el proveedor adjudicado (titular u operador), con la misma regla de partes que `POST /api/solicitudes/{id}/rescindir`. Pasa de `adjudicada` o `en_ejecucion` a `finalizada`, sin exigir que se haya marcado «Trabajo iniciado». `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) y avisa a la contraparte de quien finalizó. Sin cuerpo: se envía vacío o `{}`. '
+            .'**Obsoleto:** el cliente de la solicitud todavía puede pedirlo, solo por compatibilidad con las apps 1.0.2 ya instaladas; una app nueva de cliente no debe usarlo y se retirará según el criterio del ADR 0102.',
+        summary: 'Marcar «Trabajo terminado» (operador)',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Servicio finalizado, con `monto_final` congelado.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
-            new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de cliente.'),
+            new OA\Response(response: 404, description: 'No existe o la cuenta no es parte del trabajo: no se confirma que existe (invariante 5).'),
             new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
         ],
     )]
     public function finalizar(Request $request, int $id): JsonResponse
     {
-        $this->exigirPermiso($request);
+        $this->exigirPermisoDeParte($request);
 
         try {
             $solicitud = $this->finalizar->ejecutar($this->usuarioId(), $id);
@@ -556,6 +557,12 @@ final class SolicitudesController
     private function usuarioId(): int
     {
         return (int) Auth::guard('sanctum')->id();
+    }
+
+    /** Cualquiera de las dos partes del trabajo: el cliente o el proveedor (titular u operador). */
+    private function exigirPermisoDeParte(Request $request): void
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
     }
 
     private function exigirPermiso(Request $request): void

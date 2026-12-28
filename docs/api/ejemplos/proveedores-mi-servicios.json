@@ -20,9 +20,11 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2027-01-11",
-                    "ventana_hasta": "2027-01-17",
+                    "ventana_desde": "2027-01-17",
+                    "ventana_hasta": "2027-01-23",
                     "urgente": false,
+                    "limpieza": "limpio",
+                    "disposicion_lotes": null,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
                         "nombre": "Lote Los Álamos",
@@ -44,23 +46,23 @@
                     },
                     "rescindida_por": "proveedor",
                     "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                    "rescindida_en": "2026-12-22T01:17:01+00:00",
+                    "rescindida_en": "2026-12-28T14:26:06+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": true,
                     "calificacion": {
                         "puede_calificar": true,
-                        "vence_en": "2026-12-29T01:17:01+00:00",
+                        "vence_en": "2027-01-04T14:26:06+00:00",
                         "ya_califico": false
                     },
-                    "inicio_desde": "2027-01-11",
-                    "inicio_hasta": "2027-01-17",
+                    "inicio_desde": "2027-01-17",
+                    "inicio_hasta": "2027-01-23",
                     "iniciada_en": null,
                     "iniciada_por": null,
                     "rescision_causa": "propia",
                     "rescision_tramo": "gracia",
                     "reprogramacion_pendiente": null,
                     "rescision_mutua_pendiente": null,
-                    "updated_at": "2026-12-22T01:17:01+00:00"
+                    "updated_at": "2026-12-28T14:26:06+00:00"
                 },
                 {
                     "id": 3,
@@ -72,9 +74,11 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2027-01-11",
-                    "ventana_hasta": "2027-01-17",
+                    "ventana_desde": "2027-01-17",
+                    "ventana_hasta": "2027-01-23",
                     "urgente": false,
+                    "limpieza": "limpio",
+                    "disposicion_lotes": null,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
                         "nombre": "Lote Los Álamos",
@@ -101,18 +105,18 @@
                     "puede_calificar_cliente": true,
                     "calificacion": {
                         "puede_calificar": true,
-                        "vence_en": "2026-12-29T01:16:51+00:00",
+                        "vence_en": "2027-01-04T14:26:06+00:00",
                         "ya_califico": false
                     },
-                    "inicio_desde": "2027-01-11",
-                    "inicio_hasta": "2027-01-17",
+                    "inicio_desde": "2027-01-17",
+                    "inicio_hasta": "2027-01-23",
                     "iniciada_en": null,
                     "iniciada_por": null,
                     "rescision_causa": null,
                     "rescision_tramo": null,
                     "reprogramacion_pendiente": null,
                     "rescision_mutua_pendiente": null,
-                    "updated_at": "2026-12-22T01:16:51+00:00"
+                    "updated_at": "2026-12-28T14:26:06+00:00"
                 },
                 {
                     "id": 1,
@@ -124,9 +128,11 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2027-01-11",
-                    "ventana_hasta": "2027-01-17",
+                    "ventana_desde": "2027-01-17",
+                    "ventana_hasta": "2027-01-23",
                     "urgente": false,
+                    "limpieza": "limpio",
+                    "disposicion_lotes": null,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
                         "nombre": "Lote Los Álamos",
@@ -153,18 +159,18 @@
                     "puede_calificar_cliente": true,
                     "calificacion": {
                         "puede_calificar": true,
-                        "vence_en": "2026-12-29T01:16:43+00:00",
+                        "vence_en": "2027-01-04T14:26:05+00:00",
                         "ya_califico": false
                     },
-                    "inicio_desde": "2027-01-11",
-                    "inicio_hasta": "2027-01-17",
+                    "inicio_desde": "2027-01-17",
+                    "inicio_hasta": "2027-01-23",
                     "iniciada_en": null,
                     "iniciada_por": null,
                     "rescision_causa": null,
                     "rescision_tramo": null,
                     "reprogramacion_pendiente": null,
                     "rescision_mutua_pendiente": null,
-                    "updated_at": "2026-12-22T01:16:43+00:00"
+                    "updated_at": "2026-12-28T14:26:05+00:00"
                 }
             ]
         }

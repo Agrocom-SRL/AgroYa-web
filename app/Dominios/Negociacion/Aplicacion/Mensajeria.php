@@ -22,9 +22,8 @@ use Ramsey\Uuid\Uuid;
  * Chat sencillo entre el cliente y el proveedor adjudicado (`negociacion-contrato.md` §5): mensajes
  * de texto, fotos (con las reglas de las evidencias: peso máximo y disco privado) y eventos de
  * sistema que el servidor escribe al cambiar la solicitud.
- * Desde `adjudicada`; se escribe hasta el cierre del plazo de calificación (7 días
- * después de `finalizada`) o mientras haya un reclamo abierto, y después queda de solo
- * lectura. La consulta es incremental por cursor (el id del último mensaje recibido): el
+ * Desde `adjudicada`; se escribe hasta que el trabajo termina (`finalizada`, ADR 0102) o mientras
+ * haya un reclamo abierto, y después queda de solo lectura. La consulta es incremental por cursor (el id del último mensaje recibido): el
  * cliente sondea cada pocos segundos con el chat abierto; un canal en tiempo real
  * podría reemplazar el sondeo sin cambiar los recursos.
  */
@@ -206,6 +205,9 @@ final class Mensajeria
             $parametros['monto'] = MontoDelServicio::conFormato((string) $parametros['monto']);
         }
 
+        // El cierre que pide el cliente es solo de las apps 1.0.2 (ADR 0102): la línea nombra a quien finalizó.
+        $clave = $evento === 'servicio_finalizado' && ($parametros['finalizada_por'] ?? null) === 'cliente' ? 'servicio_finalizado_por_cliente' : $evento;
+
         try {
             $mensaje = Mensaje::query()->create([
                 'uuid_cliente' => $uuid,
@@ -214,7 +216,7 @@ final class Mensajeria
                 'autor_rol' => 'sistema',
                 'tipo' => 'sistema',
                 'evento' => $evento,
-                'texto' => Texto::de("negociacion.chat_sistema.{$evento}", $parametros),
+                'texto' => Texto::de("negociacion.chat_sistema.{$clave}", $parametros),
             ]);
 
             $this->difundir($this->participantes->proveedorAdjudicado($solicitudId), $mensaje);
@@ -345,8 +347,6 @@ final class Mensajeria
 
         return match ($solicitud->estado) {
             'adjudicada', 'en_ejecucion', 'en_reclamo' => false,
-            'finalizada', 'calificada' => $solicitud->finalizadaEn === null
-                || Carbon::parse($solicitud->finalizadaEn)->addDays($this->parametros->plazoCalificacionDias())->lt(Carbon::now()),
             default => true,
         };
     }

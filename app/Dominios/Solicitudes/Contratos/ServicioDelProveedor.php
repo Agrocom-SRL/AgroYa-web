@@ -52,6 +52,8 @@ final readonly class ServicioDelProveedor
         public ?string $rescisionTramo = null,
         public ?array $reprogramacionPendiente = null,
         public ?array $rescisionMutuaPendiente = null,
+        public ?string $limpieza = null,
+        public ?string $disposicionLotes = null,
         public array $calificacion = ['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false],
     ) {}
 
@@ -71,6 +73,8 @@ final readonly class ServicioDelProveedor
             'ventana_desde' => $this->ventanaDesde,
             'ventana_hasta' => $this->ventanaHasta,
             'urgente' => $this->urgente,
+            'limpieza' => $this->limpieza,
+            'disposicion_lotes' => $this->disposicionLotes,
             'observaciones' => $this->observaciones,
             'terreno' => $this->terreno,
             'precio_ha_propuesto' => $this->precioHaPropuesto,

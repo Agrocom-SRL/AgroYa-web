@@ -79,7 +79,9 @@ return [
     // Líneas de sistema del chat (`neg_mensajes.tipo = sistema`), una por hecho de la solicitud.
     'chat_sistema' => [
         'solicitud_adjudicada' => 'La solicitud quedó adjudicada. Ya pueden coordinar por aquí.',
-        'servicio_finalizado' => 'El cliente finalizó el servicio. Precio final: :monto.',
+        'servicio_finalizado' => 'El operador finalizó el servicio. Precio final: :monto.',
+        // Solo desde las apps 1.0.2 (ADR 0102).
+        'servicio_finalizado_por_cliente' => 'El cliente finalizó el servicio. Precio final: :monto.',
     ],
 
     // Intervención del administrador desde el panel (ficha de la solicitud).

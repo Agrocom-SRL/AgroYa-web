@@ -1,6 +1,6 @@
 {
     "operationId": "finalizarSolicitud",
-    "descripcion": "El cliente da por finalizado un servicio adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.",
+    "descripcion": "El operador marca «Trabajo terminado» en un trabajo adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/solicitudes/3/finalizar",
@@ -19,8 +19,8 @@
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2027-01-11",
-                "ventana_hasta": "2027-01-17",
+                "ventana_desde": "2027-01-17",
+                "ventana_hasta": "2027-01-23",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -44,14 +44,14 @@
                 "estado": "finalizada",
                 "oferta_adjudicada_id": 4,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-22T01:16:45+00:00",
+                "publicada_en": "2026-12-28T14:26:05+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
-                "inicio_desde": "2027-01-11",
-                "inicio_hasta": "2027-01-17",
+                "inicio_desde": "2027-01-17",
+                "inicio_hasta": "2027-01-23",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": null,
@@ -90,35 +90,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:45+00:00"
+                        "creado_en": "2026-12-28T14:26:05+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:45+00:00"
+                        "creado_en": "2026-12-28T14:26:05+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:47+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:50+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "finalizada",
-                        "origen": "cliente",
+                        "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:52+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     }
                 ]
             }

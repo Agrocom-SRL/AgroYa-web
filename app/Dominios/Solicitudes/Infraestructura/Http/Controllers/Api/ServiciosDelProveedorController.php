@@ -35,7 +35,7 @@ use OpenApi\Attributes as OA;
     title: 'Servicio del proveedor',
     description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. '
         .'`rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. '
-        .'`hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).',
+        .'`hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del trabajo (hectáreas solicitadas y 100).',
     required: ['id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado', 'aporta_producto', 'urgente', 'terreno', 'puede_calificar_cliente', 'calificacion', 'updated_at'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 31),
@@ -50,6 +50,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'ventana_desde', type: 'string', format: 'date', nullable: true, example: '2026-12-01'),
         new OA\Property(property: 'ventana_hasta', type: 'string', format: 'date', nullable: true, example: '2026-12-10'),
         new OA\Property(property: 'urgente', type: 'boolean', example: false),
+        new OA\Property(property: 'limpieza', description: 'Obstáculos del terreno que declaró el cliente (los nombres están en `GET /api/catalogos/productos`). Nulo si no lo declaró.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true, example: 'algunos_obstaculos'),
+        new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), separados pero cercanos (`separados`) o distantes entre sí (`distantes`). Nulo si el cliente no la declaró.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true, example: 'continuos'),
         new OA\Property(property: 'observaciones', type: 'string', nullable: true),
         new OA\Property(property: 'terreno', ref: '#/components/schemas/TerrenoDeServicio'),
         new OA\Property(property: 'precio_ha_propuesto', description: 'Lo que propuso el cliente al abrir la solicitud.', type: 'string', nullable: true, example: '125.0000'),

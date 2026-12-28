@@ -18,7 +18,7 @@ use App\Dominios\Negociacion\Infraestructura\Console\AvanzarOleadasDeAvisosComma
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
-use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarSolicitudEditada;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
@@ -29,7 +29,7 @@ use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudEditada;
-use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
@@ -61,7 +61,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(SolicitudAbierta::class, AvisarNuevaSolicitud::class);
         Event::listen(SolicitudCancelada::class, CerrarNegociacionPorCancelacion::class);
         Event::listen(SolicitudRescindida::class, CerrarNegociacionPorRescision::class);
-        Event::listen(SolicitudFinalizadaPorCliente::class, AvisarFinalizacionPorCliente::class);
+        Event::listen(SolicitudFinalizada::class, AvisarFinalizacion::class);
         Event::listen(PrecioPropuestoCambiado::class, AvisarCambioDePrecio::class);
         Event::listen(SolicitudEditada::class, AvisarSolicitudEditada::class);
         Event::listen(AvisoDeNegociacion::class, RegistrarEventoEnElChat::class);
