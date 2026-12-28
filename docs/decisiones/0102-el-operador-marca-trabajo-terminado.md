@@ -33,7 +33,7 @@ Al retirarla, el cliente de la solicitud recibe 403 y se borran la rama `cliente
 - El cliente ya no controla el momento del cierre. Si el operador finaliza un trabajo que no terminó, el cliente abre un reclamo (72 horas) y lo califica.
 - Un trabajo que el operador no cierra queda `adjudicada` o `en_ejecucion`: el cliente con una app nueva no puede calificar ni reclamar hasta que un administrador lo finalice (punto 8). No hay cierre automático.
 - Al pedir eliminar su cuenta, un cliente con un trabajo en curso recibe todavía la acción `finalizar_o_rescindir_servicio`: el código no cambia para no romper las apps instaladas.
-- Los términos publicados (`lang/es/legal.php` y `leg_versiones`) todavía dicen que lo marca el cliente. No se cambian aquí: publicar una versión nueva es una decisión del dueño, aparte (desde la enmienda del 22/12/2026 al ADR 0077, ya no obliga a aceptarlos otra vez).
+- Los términos dicen desde el 28/12/2026 que lo marca el operador y que el chat queda solo para leer (decisión del dueño). La migración `2027_02_14_100000_corrige_quien_marca_trabajo_terminado_en_terminos` publica la versión nueva donde ya hay una publicada, cambiando solo esas frases; no obliga a aceptarlos otra vez (enmienda del 22/12/2026 al ADR 0077).
 - `GET /api/proveedores/mi/servicios` suma `limpieza` y `disposicion_lotes`, para que el operador vea en su trabajo lo mismo que vio al ofertar.
 
 ## Alternativas descartadas
