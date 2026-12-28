@@ -104,6 +104,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://agroya.com.bo` por defecto (ADR 0084) | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
 | Acceso de las apps (ADR 0089) | El código de acceso llega **solo por correo**; Firebase no interviene en el acceso. Firebase sigue solo para el push (FCM, `FIREBASE_CREDENTIALS` y `FIREBASE_PROJECT_ID`), que funciona en el plan gratuito. Lo que sí es obligatorio es el servidor de correo (SMTP, panel > Configuración > Correo): sin él nadie se registra ni entra | Sí (SMTP) | [`correo.md`](correo.md), ADR 0089 |
 | `VERIFICACION_CELULAR_ACTIVO` | `true`: interruptor del registro y la entrada con código por correo; en `false` esas rutas responden `503 canal_no_disponible` | Sí | `.env.example`, `config/verificacion.php` |
+| `APPS_CLIENTE_ANDROID_MINIMA`, `APPS_CLIENTE_IOS_MINIMA`, `APPS_OPERADOR_ANDROID_MINIMA`, `APPS_OPERADOR_IOS_MINIMA`, `APPS_BLOQUEAR_SIN_CABECERAS` | vacías (valen `1.0.0`) y `false`; se cambian según [`despliegue.md` § Retirar versiones viejas de las apps](despliegue.md#retirar-versiones-viejas-de-las-apps) | No | `config/apps.php`; ADR 0106 |
 | `VERIFICACION_TELEFONO_OBLIGATORIA` | `false` | No | `.env.example` |
 | `R2_*`, `SENTRY_LARAVEL_DSN` | `<POR COMPLETAR: si producción usa R2 y Sentry>` | No (`FILESYSTEM_DISK=local` por defecto) | `.env.example` |
 
@@ -135,6 +136,9 @@ FIREBASE_CREDENTIALS FIREBASE_PROJECT_ID
 # Código de verificación, solo por correo (ADR 0089)
 VERIFICACION_SMS_ADAPTADOR
 VERIFICACION_TELEFONO_OBLIGATORIA
+# Versiones de las apps (ADR 0106)
+APPS_CLIENTE_ANDROID_MINIMA APPS_CLIENTE_IOS_MINIMA APPS_OPERADOR_ANDROID_MINIMA APPS_OPERADOR_IOS_MINIMA
+APPS_BLOQUEAR_SIN_CABECERAS
 # Otras
 L5_SWAGGER_GENERATE_ALWAYS OPERACIONES_TOLERANCIA_SOLAPE_HECTAREAS SENTRY_LARAVEL_DSN VITE_APP_NAME
 ```

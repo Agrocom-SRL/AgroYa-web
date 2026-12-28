@@ -19,7 +19,8 @@ final class VersionDeLasAppsController
         operationId: 'verVersionDeLaApp',
         description: 'Versión mínima (obligatoria) y recomendada (opcional) de la app y plataforma indicadas, y el enlace a su tienda. '
             .'La app la consulta al abrir. Además, la app envía en cada petición las cabeceras `X-App` (`cliente` u `operador`), `X-App-Plataforma` (`android` o `ios`) y `X-App-Version` (`x.y.z`, con o sin `+build`): '
-            .'si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. Sin esas cabeceras no se comprueba nada. Solo lectura y sin token.',
+            .'si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. '
+            .'Sin ninguna de esas cabeceras no se comprueba nada, salvo que el servidor tenga encendido el bloqueo de versiones viejas (ADR 0106): entonces el acceso y las rutas con token responden el mismo `426`, con `minima` y `url_tienda` en `null`. Solo lectura y sin token.',
         summary: 'Versión mínima y recomendada de la app',
         tags: ['Apps'],
         parameters: [
