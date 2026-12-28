@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Flota\Aplicacion;
 
+use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
@@ -95,7 +96,7 @@ final class GarantizaEquipoDeIndependiente
     }
 
     /**
-     * `$dronId` dejó de estar aprobado: cada operador que volaba con él pasa a otro de sus drones aprobados. Sin otro, su equipo
+     * `$dronId` dejó de estar aprobado: cada operador que volaba con él pasa a otro de sus drones aprobados y recibe un aviso. Sin otro, su equipo
      * queda como está: no sirve para ofertar, pero lo recupera si el dron se rehabilita.
      */
     public function reemplazarDronNoApto(DatosProveedor $proveedor, int $dronId, ?int $actorUsuarioId): void
@@ -113,16 +114,35 @@ final class GarantizaEquipoDeIndependiente
                 ->where('estado', EstadoAprobacion::Aprobado->value)
                 ->whereKeyNot($dronId)
                 ->orderBy('id')
-                ->pluck('id');
+                ->get();
 
             foreach ($candidatos as $candidato) {
-                $this->vincular($proveedor, $operador, (int) $candidato, $actorUsuarioId);
+                $this->vincular($proveedor, $operador, $candidato->id, $actorUsuarioId);
 
-                if ($this->vigentesOFuturos()->where('operador_id', $operador->id)->where('dron_id', $candidato)->exists()) {
+                $equipo = $this->vigentesOFuturos()->where('operador_id', $operador->id)->where('dron_id', $candidato->id)->first();
+
+                if ($equipo !== null) {
+                    $this->avisarCambio($operador, $equipo, $candidato, $dronId);
+
                     break;
                 }
             }
         }
+    }
+
+    /** Cambiarlo él mismo no avisa: esto es solo para el cambio que hizo el sistema. */
+    private function avisarCambio(DatosOperador $operador, Equipo $equipo, Dron $nuevo, int $dronAnteriorId): void
+    {
+        $anterior = Dron::query()->findOrFail($dronAnteriorId);
+
+        event(new AvisoDeSujeto(
+            'dron_principal_cambiado',
+            "dron_principal_cambiado:{$equipo->id}",
+            ['nuevo' => trim("{$nuevo->marca} {$nuevo->modelo}"), 'anterior' => trim("{$anterior->marca} {$anterior->modelo}")],
+            'dron',
+            $nuevo->id,
+            [$operador->usuarioId],
+        ));
     }
 
     /** @throws OperacionDeFlotaInvalida */

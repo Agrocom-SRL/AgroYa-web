@@ -221,6 +221,10 @@ it('si el principal deja de estar aprobado, pasa a otro y el operador sigue ofer
     dpResolver($a, AccionAprobacion::Suspender);
     expect(dpPrincipales())->toBe([$b])
         ->and(app(LecturaEquipos::class)->tieneEquipoApto(1))->toBeTrue();
+    $aviso = DB::table('ntf_notificaciones')->where('tipo', 'dron_principal_cambiado')->sole();
+    expect((int) $aviso->usuario_id)->toBe(DP_TITULAR)
+        ->and((int) $aviso->recurso_id)->toBe($b)
+        ->and(json_decode((string) $aviso->parametros, true))->toEqual(['nuevo' => 'DJI T50', 'anterior' => 'DJI T40']);
 
     // Rehabilitarlo no le quita el lugar al que lo reemplazó.
     dpResolver($a, AccionAprobacion::Rehabilitar);
@@ -232,7 +236,8 @@ it('sin otro dron aprobado queda sin principal, y lo recupera al rehabilitarlo',
     dpDron('T50', aprobado: false);
 
     dpResolver($a, AccionAprobacion::Suspender);
-    expect(dpPrincipales())->toBe([]);
+    expect(dpPrincipales())->toBe([])
+        ->and(DB::table('ntf_notificaciones')->where('tipo', 'dron_principal_cambiado')->exists())->toBeFalse();
 
     dpResolver($a, AccionAprobacion::Rehabilitar);
     expect(dpPrincipales())->toBe([$a]);

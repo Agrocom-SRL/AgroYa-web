@@ -83,6 +83,8 @@ enum TipoNotificacion: string
     case CuentaEnEspera = 'cuenta_en_espera';
     case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
     case DocumentosPendientes = 'documentos_pendientes';
+    /** El sistema cambió su dron principal porque el anterior dejó de estar aprobado (ADR 0105). */
+    case DronPrincipalCambiado = 'dron_principal_cambiado';
     case CambioDeDatosAprobado = 'cambio_de_datos_aprobado';
     case CambioDeDatosRechazado = 'cambio_de_datos_rechazado';
 
@@ -145,6 +147,7 @@ enum TipoNotificacion: string
             self::CuentaEnEspera => 'pause_circle',
             self::CuentaFueraDeEspera => 'play_circle',
             self::DocumentosPendientes => 'upload_file',
+            self::DronPrincipalCambiado => 'flight',
             self::CambioDeDatosAprobado => 'how_to_reg',
             self::CambioDeDatosRechazado => 'person_cancel',
         };

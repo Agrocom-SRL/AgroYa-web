@@ -23,6 +23,8 @@ return [
         'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud de cambio de datos: tus datos ya están actualizados.',
         'cambio_de_datos_rechazado' => 'Rechazamos tu solicitud de cambio de datos. Motivo: :motivo',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
+        // El dron con el que oferta (ADR 0105).
+        'dron_principal_cambiado' => 'Tu dron principal ahora es «:nuevo», porque «:anterior» ya no está aprobado. Puedes elegir otro en tus drones.',
         'oferta_no_adjudicada' => ':Referencia se adjudicó a otro proveedor. Tu oferta quedó cerrada.',
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en :referencia. Acéptala, haz una contraoferta o recházala antes de que venza.',
