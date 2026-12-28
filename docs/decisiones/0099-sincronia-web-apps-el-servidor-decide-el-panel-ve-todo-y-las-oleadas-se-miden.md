@@ -37,6 +37,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 3. **Contenido legal, soporte y contacto se editan desde el panel**, con versiones, y los consumen la web pública y las apps.
 4. **Los flujos compartidos son iguales en las dos apps** y viven en `nucleo` de la app: registro con aceptación previa, estado de la cuenta, verificación y eliminación.
 5. **Versión mínima.** El servidor informa una versión mínima y una recomendada por app y por plataforma. Bajo la mínima, la app se bloquea con una pantalla «Actualiza AgroYa» que lleva a la tienda, y la API responde `426`; bajo la recomendada, la app muestra un aviso que se puede cerrar. No hay forma vieja del contrato que conservar: el producto está en beta y nada está lanzado, así que los cambios de contrato se aplican directos, con la web y las dos apps en PR gemelos.
+   **Nota (2026-12-28):** la app que no envía las cabeceras de versión (1.0.1 y anteriores) también se puede bloquear, con un interruptor apagado por defecto ([ADR 0106](0106-bloqueo-de-las-apps-que-no-dicen-su-version.md)).
 6. **Tren de release.** La web y las apps salen juntas, con prueba en teléfono antes de `master`.
 7. **Las apps nunca muestran Agrocom ni «propio».** La prioridad de los proveedores propios existe solo en el servidor y en el panel.
 

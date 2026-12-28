@@ -41,6 +41,12 @@ final class VersionDeLasApps
         return $instalada !== null && $minima !== null && version_compare($instalada, $minima, '<');
     }
 
+    /** Interruptor del ADR 0106: tratar como versión vieja a la app que no envía ninguna cabecera `X-App*`. */
+    public function bloqueaSinCabeceras(): bool
+    {
+        return (bool) config('apps.bloquear_sin_cabeceras');
+    }
+
     private function valor(string $app, string $plataforma, string $campo): ?string
     {
         $valor = config("apps.{$app}.{$plataforma}.{$campo}");
