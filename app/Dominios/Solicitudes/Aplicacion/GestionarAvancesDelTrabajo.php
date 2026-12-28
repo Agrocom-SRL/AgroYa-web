@@ -35,6 +35,7 @@ final class GestionarAvancesDelTrabajo
         private readonly PartesDelServicio $partes,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GeneradorDeDerivados $imagenes,
     ) {}
 
     /**
@@ -61,7 +62,7 @@ final class GestionarAvancesDelTrabajo
 
     /**
      * Idempotente por `uuid_cliente`. La fila de la solicitud queda bloqueada mientras se guarda: ni dos subidas a la vez
-     * pasan el tope, ni una foto entra después de finalizar.
+     * pasan el tope, ni una foto entra después de finalizar. El original se guarda sin EXIF, ubicación ni otros metadatos.
      *
      * @return array{0: AvanceDelTrabajo, 1: bool} la foto y si se creó ahora (`false` = reintento del mismo uuid).
      *
@@ -90,16 +91,19 @@ final class GestionarAvancesDelTrabajo
 
             $comentario = trim((string) $comentario);
             $avisar = $this->tocaAvisar($solicitudId);
-            $ruta = $this->almacen->guardar($archivo, "servicios/{$solicitudId}/avances", $uuidCliente);
+            // El operador no comparte su ubicación: la foto se guarda sin sus metadatos o no se guarda (ADR 0104).
+            $limpia = $this->imagenes->sinMetadatos($archivo) ?? throw SolicitudInvalida::fotoDeAvanceIlegible();
+            $ruta = null;
 
             try {
+                $ruta = $this->almacen->guardar($limpia, "servicios/{$solicitudId}/avances", $uuidCliente);
                 $avance = AvanceDelTrabajo::query()->create([
                     'uuid_cliente' => $uuidCliente,
                     'solicitud_id' => $solicitudId,
                     'autor_usuario_id' => $usuarioId,
                     'archivo' => $ruta,
-                    'hash' => (string) hash_file('sha256', $archivo->getRealPath()),
-                    'bytes' => (int) $archivo->getSize(),
+                    'hash' => (string) hash_file('sha256', $limpia->getRealPath()),
+                    'bytes' => (int) $limpia->getSize(),
                     'comentario' => $comentario === '' ? null : $comentario,
                     'avisado_en' => $avisar ? Carbon::now() : null,
                 ]);
@@ -107,6 +111,8 @@ final class GestionarAvancesDelTrabajo
                 $this->almacen->borrar($ruta);
 
                 throw $falla;
+            } finally {
+                @unlink($limpia->getPathname());
             }
 
             $this->anunciar($solicitud, $avance, $avisar);

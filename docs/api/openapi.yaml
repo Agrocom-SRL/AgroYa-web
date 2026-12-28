@@ -5550,7 +5550,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Subir una foto del avance (operador)'
-      description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.'
+      description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. El servidor guarda la foto sin EXIF, ubicación ni otros metadatos y con la orientación ya aplicada; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.'
       operationId: subirAvanceDelTrabajo
       parameters:
         -
@@ -5615,7 +5615,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '422':
-          description: 'Archivo inválido o muy pesado, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).'
+          description: 'Archivo inválido, muy pesado o que el servidor no puede procesar para quitarle los metadatos, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).'
           content:
             application/json:
               schema:
@@ -11550,11 +11550,11 @@ components:
           example: 'Terminamos el lote norte.'
         url:
           type: string
-          description: 'URL firmada relativa del original, de corta vida (15 minutos): vuelve a listar para renovarla.'
+          description: 'URL firmada relativa de la foto a su tamaño, sin EXIF, ubicación ni otros metadatos, de corta vida (15 minutos): vuelve a listar para renovarla.'
           example: '/api/solicitudes/avances/31/archivo?expires=1798500000&signature=abc'
         url_miniatura:
           type: string
-          description: 'Derivado chico para la lista. Nulo si el servidor no puede convertir el formato (HEIC, HEIF o AVIF): usa `url`.'
+          description: 'Derivado chico para la lista. Si viene nulo, usa `url`.'
           nullable: true
         url_media:
           type: string
@@ -11562,7 +11562,7 @@ components:
           nullable: true
         bytes:
           type: integer
-          description: 'Peso del original.'
+          description: 'Peso del archivo guardado, ya sin metadatos: puede ser distinto del que se subió.'
           example: 184320
         propio:
           type: boolean

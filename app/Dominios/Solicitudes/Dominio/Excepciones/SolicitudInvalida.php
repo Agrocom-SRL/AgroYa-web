@@ -206,6 +206,12 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.avances_llenos', ['maximo' => $maximo]), false, 'archivo');
     }
 
+    /** El servidor no puede leer la foto de avance para quitarle los metadatos: no se guarda (ADR 0104). */
+    public static function fotoDeAvanceIlegible(): self
+    {
+        return new self(Texto::de('solicitudes.errores.avance_ilegible'), false, 'archivo');
+    }
+
     /** El `uuid_cliente` de una foto de avance ya se usó en otro trabajo, por otra cuenta o en una foto quitada. */
     public static function uuidDeAvanceEnUso(): self
     {

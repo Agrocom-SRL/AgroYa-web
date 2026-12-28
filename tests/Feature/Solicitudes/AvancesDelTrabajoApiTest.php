@@ -237,6 +237,79 @@ test('quitar borra el archivo y sus derivados, solo la propia, y su uuid no se r
     avanceSubir($this->operador, $this->solicitud, ['uuid_cliente' => $uuid])->assertUnprocessable();
 });
 
+/** Un JPG de 60 x 40 con la cámara girada (orientación 6), GPS en el EXIF y otra vez la ubicación en el XMP. */
+function avanceFotoConGps(): UploadedFile
+{
+    $lienzo = imagecreatetruecolor(60, 40);
+    imagefilledrectangle($lienzo, 0, 0, 29, 39, (int) imagecolorallocate($lienzo, 220, 20, 20));
+    imagefilledrectangle($lienzo, 30, 0, 59, 39, (int) imagecolorallocate($lienzo, 20, 20, 220));
+    ob_start();
+    imagejpeg($lienzo, null, 95);
+    $jpg = (string) ob_get_clean();
+
+    $entrada = fn (int $etiqueta, int $tipo, int $cuenta, string $valor): string => pack('vvV', $etiqueta, $tipo, $cuenta).str_pad($valor, 4, "\0");
+    // TIFF: cabecera (8), IFD0 con orientación y puntero al GPS (30), IFD GPS con 4 entradas (54) y sus racionales.
+    $grados = pack('V6', 17, 1, 47, 1, 1234, 100);
+    $tiff = 'II'.pack('vV', 42, 8)
+        .pack('v', 2).$entrada(0x0112, 3, 1, pack('v', 6)).$entrada(0x8825, 4, 1, pack('V', 38)).pack('V', 0)
+        .pack('v', 4).$entrada(1, 2, 2, 'S').$entrada(2, 5, 3, pack('V', 92)).$entrada(3, 2, 2, 'W').$entrada(4, 5, 3, pack('V', 116)).pack('V', 0)
+        .$grados.$grados;
+    $segmento = fn (string $datos): string => "\xFF\xE1".pack('n', strlen($datos) + 2).$datos;
+    $xmp = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><exif:GPSLatitude>17,47.2S</exif:GPSLatitude></x:xmpmeta>";
+
+    return UploadedFile::fake()->createWithContent('lote.jpg', substr($jpg, 0, 2).$segmento("Exif\0\0".$tiff).$segmento($xmp).substr($jpg, 2));
+}
+
+test('la foto se guarda y se entrega sin GPS ni otros metadatos, con la orientación aplicada', function () {
+    $foto = avanceFotoConGps();
+    $exif = exif_read_data($foto->getRealPath());
+    expect($exif['Orientation'])->toBe(6)->and($exif)->toHaveKeys(['GPSLatitude', 'GPSLongitude']);
+
+    $avance = avanceSubir($this->titular, $this->solicitud, ['archivo' => $foto])->assertCreated()->json('avance');
+
+    $guardado = (string) Storage::disk('local')->get((string) DB::table('sol_solicitud_avances')->value('archivo'));
+    $servido = $this->get($avance['url'])->assertOk()->streamedContent();
+
+    expect($servido)->toBe($guardado)
+        ->and($guardado)->not->toContain("Exif\0\0")->not->toContain('GPSLatitude')->not->toContain('xmpmeta')
+        ->and(array_slice((array) getimagesizefromstring($guardado), 0, 2))->toBe([40, 60])
+        ->and($avance['bytes'])->toBe(strlen($guardado))
+        ->and(DB::table('sol_solicitud_avances')->value('hash'))->toBe(hash('sha256', $guardado));
+
+    // Girada a la derecha: la mitad izquierda (roja) queda arriba.
+    $imagen = imagecreatefromstring($guardado);
+    $arriba = imagecolorsforindex($imagen, (int) imagecolorat($imagen, 20, 10));
+    $abajo = imagecolorsforindex($imagen, (int) imagecolorat($imagen, 20, 50));
+    expect($arriba['red'])->toBeGreaterThan($arriba['blue'])->and($abajo['blue'])->toBeGreaterThan($abajo['red']);
+});
+
+test('una foto que el servidor no puede limpiar se rechaza y no queda guardada', function () {
+    $heic = UploadedFile::fake()->createWithContent('lote.heic', "\0\0\0\x18ftypheic\0\0\0\0mif1heic".str_repeat("\0", 64));
+
+    avanceSubir($this->titular, $this->solicitud, ['archivo' => $heic])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.archivo.0', 'No pudimos procesar esta foto. Súbela en JPG o PNG.');
+
+    expect(DB::table('sol_solicitud_avances')->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+test('un PNG conserva su formato y su transparencia', function () {
+    $lienzo = imagecreatetruecolor(20, 20);
+    imagealphablending($lienzo, false);
+    imagesavealpha($lienzo, true);
+    imagefill($lienzo, 0, 0, (int) imagecolorallocatealpha($lienzo, 0, 0, 0, 127));
+    ob_start();
+    imagepng($lienzo);
+
+    avanceSubir($this->titular, $this->solicitud, ['archivo' => UploadedFile::fake()->createWithContent('lote.png', (string) ob_get_clean())])->assertCreated();
+
+    $ruta = (string) DB::table('sol_solicitud_avances')->value('archivo');
+    $imagen = imagecreatefromstring((string) Storage::disk('local')->get($ruta));
+    expect($ruta)->toEndWith('.png')
+        ->and(imagecolorsforindex($imagen, (int) imagecolorat($imagen, 5, 5))['alpha'])->toBe(127);
+});
+
 test('una tanda de fotos avisa al cliente una vez y cada cambio refresca a las dos partes', function () {
     $primera = avanceSubir($this->titular, $this->solicitud)->json('avance');
     $this->travel(10)->minutes();
