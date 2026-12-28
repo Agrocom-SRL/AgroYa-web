@@ -318,7 +318,7 @@ return [
                     ['si' => 'redes', 'texto' => 'En nuestras redes sociales oficiales: :valor.'],
                 ],
                 'parrafos_finales' => [
-                    'Un cambio rige desde la fecha indicada. No te pediremos aceptar la nueva versión en la app. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
+                    'Un cambio rige desde la fecha indicada. No te pediremos aceptar la nueva versión en la app. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Cada trabajo se rige por la versión que estaba publicada el día en que se adjudicó, salvo que la nueva sea más favorable para ti.',
                 ],
             ],
             [
