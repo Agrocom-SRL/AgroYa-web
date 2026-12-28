@@ -61,3 +61,7 @@ Ese síntoma puntual (equipo faltante) fue la última pieza de un problema más 
 - Un independiente con dos drones ve, después de este ADR, que el segundo dron aprobado no le suma equipo apto hasta que alguien resuelva a mano cuál de los dos opera: antes ninguno de los dos lo hacía, así que no hay regresión, solo un primer caso que antes no se daba.
 - Mientras el encargo del punto 1 no corra, un documento de identidad de un independiente puede seguir llegando con `sujeto_tipo = 'proveedor'`: `SujetosEquivalentesDeProveedor` lo sigue haciendo contar para la ficha de operador, así que no hay regresión funcional en lo que ya andaba.
 - Mientras el encargo del punto 2 no corra, `categoria_habilitacion`/`licencia_*` se siguen pidiendo y mostrando donde ya se pedían y se mostraban: este ADR fija que van a salir, no los saca todavía.
+
+## Nota (2026-12-28, ADR 0103)
+
+La cascada aprueba también los drones sin fotos, y si el equipo vigente usa un dron sin aprobar, pasa al aprobado. Detalle en el [ADR 0103](0103-el-administrador-aprueba-todo-sin-restricciones.md).

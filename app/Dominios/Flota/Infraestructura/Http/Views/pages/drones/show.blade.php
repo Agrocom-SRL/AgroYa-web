@@ -45,7 +45,7 @@
 
             <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$acciones" :estado="$dron->estado" modal-base="dron" />
 
-            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$dron->estado" :nombre="$nombreDron" :url-resolver="route('panel.cuentas.drones.resolver', $dron)" modal-base="dron" />
+            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$dron->estado" :nombre="$nombreDron" :aprobar-sin-fotos="! $fotosCompletas" :url-resolver="route('panel.cuentas.drones.resolver', $dron)" modal-base="dron" />
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">

@@ -5,7 +5,6 @@ namespace App\Dominios\Flota\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
@@ -129,7 +128,7 @@ final class DronesController
         ]);
     }
 
-    /** `POST /panel/cuentas/drones`: registra el dron `pendiente`; quien lo carga no podrá aprobarlo. */
+    /** `POST /panel/cuentas/drones`: registra el dron `pendiente`. */
     public function store(RegistrarDronDesdePanelRequest $request, RegistrarDron $registrar): RedirectResponse
     {
         $datos = $request->validated();
@@ -210,8 +209,8 @@ final class DronesController
             : redirect()->route('panel.cuentas.drones.show', $dron);
 
         try {
-            $resolver->ejecutar($dron->id, $accion, (int) Auth::guard('interno')->id(), $request->validated('motivo'));
-        } catch (TransicionDeAprobacionInvalida|MotivoRequerido|OperacionDeFlotaInvalida|AprobacionPropia $excepcion) {
+            $resolver->ejecutar($dron->id, $accion, (int) Auth::guard('interno')->id(), $request->validated('motivo'), motivoInterno: $request->validated('motivo_sin_fotos'));
+        } catch (TransicionDeAprobacionInvalida|MotivoRequerido $excepcion) {
             return $volver->withErrors(['aprobacion' => $excepcion->getMessage()]);
         }
 

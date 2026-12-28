@@ -10,6 +10,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Flota\Contratos\DatosEquipoApto;
+use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
@@ -53,6 +54,7 @@ final class Negociar
         private readonly PasosDeSolicitud $solicitudes,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaEquipos $equipos,
+        private readonly FlotaDeLaCuenta $flota,
         private readonly MaquinaEstadosOferta $estados,
         private readonly ParametrosDeNegociacion $parametros,
         private readonly Avisador $avisos,
@@ -515,7 +517,8 @@ final class Negociar
             }
         }
 
-        throw NegociacionInvalida::dato('equipo_no_apto', 'equipo_id');
+        // El código no cambia; el texto dice la causa concreta (ADR 0103).
+        throw NegociacionInvalida::equipoNoApto($this->flota->motivosDeNoAptitud($proveedorId, $equipoId));
     }
 
     private function equipoDeLaOferta(int $proveedorId, int $equipoId): ?DatosEquipoApto

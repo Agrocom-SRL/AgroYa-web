@@ -25,6 +25,28 @@ final class MaquinaEstadosFotoDeDron
         ]);
     }
 
+    /** Aprueba las fotos del dron que esperan revisión. */
+    public function aprobarEnRevision(int $dronId, int $revisorUsuarioId): void
+    {
+        $this->aprobarLasQueEstan('en_revision', $dronId, $revisorUsuarioId);
+    }
+
+    /** Solo para «Aprobar todo» (ADR 0103), cuando el dron no tiene ninguna otra foto. */
+    public function aprobarRechazadas(int $dronId, int $revisorUsuarioId): void
+    {
+        $this->aprobarLasQueEstan('rechazada', $dronId, $revisorUsuarioId);
+    }
+
+    private function aprobarLasQueEstan(string $estado, int $dronId, int $revisorUsuarioId): void
+    {
+        DB::table('flo_dron_fotos')
+            ->where('dron_id', $dronId)
+            ->where('estado', $estado)
+            ->whereNull('deleted_at')
+            ->pluck('id')
+            ->each(fn (mixed $fotoId) => $this->revisar((int) $fotoId, true, null, $revisorUsuarioId));
+    }
+
     /** @return int filas afectadas (0 si la foto no existe). */
     public function revisar(int $fotoId, bool $aprobar, ?string $motivo, int $revisorUsuarioId): int
     {

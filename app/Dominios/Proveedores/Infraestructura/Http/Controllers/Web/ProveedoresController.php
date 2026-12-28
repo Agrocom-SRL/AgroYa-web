@@ -37,7 +37,7 @@ use Illuminate\View\View;
  * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/operadores/crear`,
  * `POST /panel/cuentas/operadores`; las rutas viejas bajo `/panel/cuentas/proveedores` solo
  * redirigen, salvo el `POST`, que sigue aceptando): reutiliza {@see RegistrarProveedor}, deja al
- * proveedor `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
+ * proveedor `pendiente` y a quien lo registró como autor.
  *
  * Gateada por `proveedores.proveedor.ver`; el alta, por `proveedores.proveedor.crear`, y el cambio del celular
  * del titular (`POST /panel/cuentas/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por

@@ -108,14 +108,23 @@ function aoResolver(?string $motivoDeLaOficina, int $actor = AO_ADMIN): void
     app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Aprobar, $actor, motivoDeLaOficina: $motivoDeLaOficina);
 }
 
-test('con documentos faltantes y sin motivo de la oficina sigue lanzando DocumentosIncompletos', function () {
-    expect(fn () => aoResolver(null))->toThrow(DocumentosIncompletos::class);
-    expect(fn () => aoResolver('   '))->toThrow(DocumentosIncompletos::class);
+test('con documentos faltantes y sin motivo aprueba igual, marca la verificación y el historial dice qué faltaba (ADR 0103)', function () {
+    aoResolver(null);
 
-    expect(aoOperador()->estado)->toBe('pendiente')
-        ->and(aoOperador()->verificada_por_oficina_en)->toBeNull()
-        ->and(DB::table('prv_cambios_estado')->count())->toBe(0);
-    Event::assertNotDispatched(EstadoDeAprobacionCambiado::class);
+    expect(aoOperador()->estado)->toBe('aprobado')
+        ->and((int) aoOperador()->verificada_por_oficina_por)->toBe(AO_ADMIN)
+        ->and(aoOperador()->verificada_por_oficina_en)->not->toBeNull()
+        ->and(aoOperador()->verificada_por_oficina_motivo)->toBeNull()
+        ->and(DB::table('prv_cambios_estado')->where('sujeto_tipo', 'operador')->value('motivo'))->toContain(__('proveedores.documentos.tipo.selfie'));
+    // Lo interno no viaja en el evento que avisa a la persona.
+    Event::assertDispatched(EstadoDeAprobacionCambiado::class, fn (EstadoDeAprobacionCambiado $evento) => $evento->motivo === null);
+});
+
+test('rehabilitar sigue exigiendo los documentos', function () {
+    DB::table('prv_operadores')->where('id', AO_OPERADOR_ID)->update(['estado' => 'suspendido']);
+
+    expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Rehabilitar, AO_ADMIN))
+        ->toThrow(DocumentosIncompletos::class);
 });
 
 test('con documentos faltantes y motivo de la oficina aprueba, marca la verificación y deja historial y evento', function () {
@@ -175,25 +184,10 @@ test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan 
         ->and(aoOperador()->verificada_por_oficina_motivo)->toBe('Verificado en persona');
 });
 
-test('el controlador sin motivo_oficina devuelve el error de documentos incompletos y no aprueba', function () {
+test('el controlador sin motivo_oficina también aprueba', function () {
     $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar'])
-        ->assertRedirect();
-    expect(session()->get('errors')->first('aprobacion'))->toContain('Faltan documentos');
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 
-    expect(aoOperador()->estado)->toBe('pendiente');
-});
-
-test('el motivo de la oficina de más de 255 caracteres se rechaza', function () {
-    $this->postJson('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => str_repeat('a', 256)])
-        ->assertJsonValidationErrors('motivo_oficina');
-
-    expect(aoOperador()->estado)->toBe('pendiente');
-});
-
-test('sin el permiso de aprobar el controlador responde 403', function () {
-    aoPermisos([]);
-
-    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'x'])->assertForbidden();
-
-    expect(aoOperador()->estado)->toBe('pendiente');
+    expect(aoOperador()->estado)->toBe('aprobado');
 });

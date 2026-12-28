@@ -42,6 +42,15 @@ final class TransicionesAprobacion
     }
 
     /**
+     * «Aprobar todo» (ADR 0103) aprueba también lo rechazado, porque su confirmación lo lista. No es una transición más de la
+     * tabla: por la aprobación suelta, un rechazado sigue volviendo por el reenvío. Lo suspendido y lo dado de baja, nunca.
+     */
+    public static function aprobableEnTotal(EstadoAprobacion $desde): bool
+    {
+        return $desde === EstadoAprobacion::Pendiente || $desde === EstadoAprobacion::Rechazado;
+    }
+
+    /**
      * Acciones disponibles para un sujeto en `$desde`, en el orden en que el
      * panel las ofrece.
      *

@@ -2,16 +2,15 @@
 
 namespace App\Dominios\Flota\Aplicacion;
 
-use App\Dominios\Compartido\Aplicacion\SeparacionDeFunciones;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Compartido\Dominio\ConstanciaDeAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
+use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosDron;
-use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -21,9 +20,12 @@ use Illuminate\Support\Facades\DB;
  * Único camino para cambiar el estado de aprobación de un dron (invariante 7;
  * ADR 0029 y 0032). Misma regla que `ResolverAprobacion` de Proveedores: la
  * transición se valida contra la tabla compartida, rechazar, suspender y dar de
- * baja exigen motivo, aprobar exige al menos una foto aprobada (ADR 0091; el dron
- * no lleva documentos, ADR 0053), y cada cambio deja su fila de
+ * baja exigen motivo, y cada cambio deja su fila de
  * historial y el aviso al titular del dueño.
+ *
+ * Aprobar no exige fotos ni que lo haya registrado otra persona (ADR 0103): lo que
+ * faltaba, el motivo si lo hay y quién lo registró quedan en el historial del panel,
+ * no en el aviso que recibe el operador.
  *
  * Al aprobar el dron de un proveedor `independiente`, garantiza también su
  * equipo automático (ADR 0101): si registrarlo no llegó a crearlo (datos
@@ -42,8 +44,8 @@ final class ResolverAprobacionDron
     /**
      * @throws TransicionDeAprobacionInvalida
      * @throws MotivoRequerido
-     * @throws AprobacionPropia si el actor aprueba lo que él mismo registró en el panel.
-     * @throws OperacionDeFlotaInvalida si se aprueba sin al menos una foto aprobada (ADR 0091).
+     *
+     * `$motivoInterno` es el del administrador al aprobar; `$aprobacionTotal`, que viene de «Aprobar todo» y vale también desde `rechazado`.
      */
     public function ejecutar(
         int $dronId,
@@ -51,21 +53,16 @@ final class ResolverAprobacionDron
         ?int $actorUsuarioId,
         ?string $motivo = null,
         OrigenCambio $origen = OrigenCambio::Administrador,
+        ?string $motivoInterno = null,
+        bool $aprobacionTotal = false,
     ): void {
-        DB::transaction(function () use ($dronId, $accion, $actorUsuarioId, $motivo, $origen): void {
+        DB::transaction(function () use ($dronId, $accion, $actorUsuarioId, $motivo, $origen, $motivoInterno, $aprobacionTotal): void {
             $dron = Dron::query()->lockForUpdate()->findOrFail($dronId);
             $anterior = $dron->estado;
 
-            $destino = $this->estados->destino($dron, $accion, $motivo);
+            $destino = $this->estados->destino($dron, $accion, $motivo, $aprobacionTotal);
 
-            SeparacionDeFunciones::exigir($accion, $dron->created_by, $actorUsuarioId, esDron: true);
-
-            if ($destino === EstadoAprobacion::Aprobado) {
-                // Rehabilitar a uno que ya estuvo aprobado no vuelve a pedir las fotos: las pidió la primera vez.
-                if ($accion === AccionAprobacion::Aprobar && ! $this->fotos->completas($dronId)) {
-                    throw OperacionDeFlotaInvalida::fotosIncompletas();
-                }
-            }
+            $sinFotos = $accion === AccionAprobacion::Aprobar && ! $this->fotos->completas($dronId);
 
             $this->estados->aplicar($dron, $accion, $destino, $actorUsuarioId, $motivo);
 
@@ -79,6 +76,13 @@ final class ResolverAprobacionDron
 
             $motivoLimpio = $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null;
 
+            $constancia = $accion !== AccionAprobacion::Aprobar ? null : ConstanciaDeAprobacion::texto(
+                $sinFotos ? [Texto::de('aprobacion.constancia.fotos')] : [],
+                $motivoInterno,
+                $dron->created_by,
+                $actorUsuarioId,
+            );
+
             $historial = new HistorialEstadoDron([
                 'dron_id' => $dronId,
                 'estado_anterior' => $anterior,
@@ -86,7 +90,7 @@ final class ResolverAprobacionDron
                 'accion' => $accion,
                 'origen' => $origen,
                 'actor_usuario_id' => $actorUsuarioId,
-                'motivo' => $motivoLimpio,
+                'motivo' => trim("{$motivoLimpio} {$constancia}") ?: null,
             ]);
             $historial->save();
 

@@ -30,12 +30,14 @@ final class ResolverAprobacionDronRequest extends FormRequest
         return [
             'accion' => ['required', Rule::in($acciones)],
             'motivo' => ["required_if:accion,{$conMotivo}", 'nullable', 'string', 'max:500'],
+            // Opcional, al aprobar un dron sin ninguna foto aprobada (ADR 0103).
+            'motivo_sin_fotos' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['motivo' => __('proveedores.campos.motivo')];
+        return ['motivo' => __('proveedores.campos.motivo'), 'motivo_sin_fotos' => __('proveedores.campos.motivo')];
     }
 }

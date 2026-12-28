@@ -37,12 +37,6 @@ final class OperacionDeFlotaInvalida extends RuntimeException
         return new self(Texto::de('flota.errores.motivo_requerido'), 'motivo');
     }
 
-    /** El dron no tiene ninguna foto aprobada (ADR 0091). */
-    public static function fotosIncompletas(): self
-    {
-        return new self(Texto::de('flota.errores.fotos_incompletas'), 'fotos');
-    }
-
     public static function dronAjeno(): self
     {
         return new self(Texto::de('flota.errores.dron_ajeno'), null, true);

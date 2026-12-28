@@ -31,9 +31,9 @@ final class MaquinaEstadosDron
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
      * @throws MotivoRequerido si rechazar, suspender o dar de baja llega sin motivo.
      */
-    public function destino(Dron $dron, AccionAprobacion $accion, ?string $motivo): EstadoAprobacion
+    public function destino(Dron $dron, AccionAprobacion $accion, ?string $motivo, bool $aprobacionTotal = false): EstadoAprobacion
     {
-        return DecisionDeAprobacion::validar($dron->estado, $accion, $motivo);
+        return DecisionDeAprobacion::validar($dron->estado, $accion, $motivo, $aprobacionTotal);
     }
 
     public function aplicar(Dron $dron, AccionAprobacion $accion, EstadoAprobacion $destino, ?int $actorUsuarioId, ?string $motivo): void

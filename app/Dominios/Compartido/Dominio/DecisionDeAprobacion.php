@@ -17,8 +17,12 @@ final class DecisionDeAprobacion
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
      * @throws MotivoRequerido si rechazar, suspender o dar de baja llega sin motivo.
      */
-    public static function validar(EstadoAprobacion $actual, AccionAprobacion $accion, ?string $motivo): EstadoAprobacion
+    public static function validar(EstadoAprobacion $actual, AccionAprobacion $accion, ?string $motivo, bool $aprobacionTotal = false): EstadoAprobacion
     {
+        if ($aprobacionTotal && $accion === AccionAprobacion::Aprobar && TransicionesAprobacion::aprobableEnTotal($actual)) {
+            return EstadoAprobacion::Aprobado;
+        }
+
         if (! TransicionesAprobacion::aplicable($actual, $accion)) {
             throw TransicionDeAprobacionInvalida::desde($actual, $accion);
         }

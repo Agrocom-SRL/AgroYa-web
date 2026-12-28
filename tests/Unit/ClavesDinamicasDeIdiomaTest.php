@@ -19,6 +19,7 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
+use App\Dominios\Flota\Dominio\MotivoNoApto;
 use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Mantenimiento\Dominio\EstadoBateria;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
@@ -135,6 +136,8 @@ function familiasDinamicasIdioma(): array
         'seguridad.dashboard.pendiente.' => $pendientes,
         'notificaciones.titulo.' => valoresDeEnumIdioma(TipoNotificacion::class),
         'aprobacion.estado.' => valoresDeEnumIdioma(EstadoAprobacion::class),
+        'flota.aptitud.cuenta.' => valoresDeEnumIdioma(MotivoNoApto::class),
+        'flota.aptitud.panel.' => valoresDeEnumIdioma(MotivoNoApto::class),
         'aprobacion.accion.' => valoresDeEnumIdioma(AccionAprobacion::class),
         'aprobacion.sujeto.' => valoresDeEnumIdioma(TipoSujeto::class),
         'proveedores.aprobacion.resuelta.' => valoresDeEnumIdioma(AccionAprobacion::class),

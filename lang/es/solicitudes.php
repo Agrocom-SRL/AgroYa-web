@@ -415,10 +415,6 @@ return [
         // Solo se muestra si el cliente declaró una empresa de referencia (ADR 0096, punto 3); si no, va solo el badge de estado.
         'detalle_subtitulo' => 'Empresa: :empresa',
         'aprobar' => 'Aprobar',
-        'aprobar_oficina' => 'Aprobar sin su documento',
-        'aprobar_oficina_titulo' => 'Aprobar a «:cliente» sin su selfie y su documento',
-        'aprobar_oficina_mensaje' => 'Aún no tiene aprobadas su selfie y su documento de identidad. Si comprobaste su identidad en persona, apruébalo con el motivo: la cuenta queda «verificada por la oficina» y la app le pide completar su verificación cuando entre.',
-        'aprobar_oficina_motivo' => 'Cómo comprobaste su identidad',
         'verificada_por_oficina' => 'Verificada por la oficina el :fecha. Motivo: :motivo',
         'rechazar' => 'Rechazar',
         'aprobado' => 'El cliente quedó aprobado: ya puede publicar solicitudes y negociar.',

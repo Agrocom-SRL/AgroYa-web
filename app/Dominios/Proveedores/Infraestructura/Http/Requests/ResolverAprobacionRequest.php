@@ -34,7 +34,7 @@ final class ResolverAprobacionRequest extends FormRequest
         return [
             'accion' => ['required', Rule::in($acciones)],
             'motivo' => ["required_if:accion,{$conMotivo}", 'nullable', 'string', 'max:500'],
-            // Solo al aprobar a un operador sin todos sus documentos: la comprobación de identidad en persona (ADR 0062).
+            // Opcional, al aprobar sin todos los documentos (ADR 0062 y 0103).
             'motivo_oficina' => ['nullable', 'string', 'max:255'],
         ];
     }

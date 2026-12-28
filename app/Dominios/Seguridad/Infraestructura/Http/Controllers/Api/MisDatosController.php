@@ -73,6 +73,22 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 've_solicitudes', type: 'boolean', example: false),
             new OA\Property(property: 'puede_ofertar', type: 'boolean', example: false),
         ], type: 'object'),
+        new OA\Property(property: 'requisitos', description: 'Los documentos obligatorios de la cuenta con el estado de cada uno, para explicarle a la persona qué le falta (ADR 0103); vacío si no hay ficha. `aprobado` también si hay un reemplazo esperando revisión.', type: 'array', items: new OA\Items(required: ['codigo', 'estado', 'motivo_rechazo'], properties: [
+            new OA\Property(property: 'codigo', type: 'string', example: 'cedula_anverso'),
+            new OA\Property(property: 'estado', type: 'string', enum: ['sin_subir', 'pendiente_verificacion', 'aprobado', 'rechazado'], example: 'rechazado'),
+            new OA\Property(property: 'motivo_rechazo', description: 'Solo con `rechazado`: lo que escribió quien lo revisó; se puede mostrar.', type: 'string', nullable: true, example: 'La foto está borrosa.'),
+        ], type: 'object')),
+        new OA\Property(property: 'drones', description: 'Los drones de la cuenta de operador, sin los dados de baja; siempre vacío en una cuenta de cliente. `faltan_fotos` es solo un aviso: con el dron aprobado no impide ofertar (ADR 0103).', type: 'array', items: new OA\Items(required: ['id', 'nombre', 'estado', 'fotos', 'faltan_fotos'], properties: [
+            new OA\Property(property: 'id', type: 'integer', example: 7),
+            new OA\Property(property: 'nombre', description: 'Marca y modelo.', type: 'string', example: 'DJI Agras T40'),
+            new OA\Property(property: 'estado', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado'], example: 'aprobado'),
+            new OA\Property(property: 'fotos', description: 'Fotos aprobadas o en revisión; las rechazadas no cuentan.', type: 'integer', example: 0),
+            new OA\Property(property: 'faltan_fotos', type: 'boolean', example: true),
+        ], type: 'object')),
+        new OA\Property(property: 'aptitud', description: 'Si hoy hay un equipo apto para ofertar (la misma regla que responde `422 equipo_no_apto`) y, si no, por qué; `null` en una cuenta de cliente o sin ficha. No mira la espera ni las restricciones: esas van en `en_espera` y `permisos`.', required: ['apto', 'motivos'], properties: [
+            new OA\Property(property: 'apto', type: 'boolean', example: false),
+            new OA\Property(property: 'motivos', description: 'Códigos estables, vacío si es apto.', type: 'array', items: new OA\Items(type: 'string', enum: ['proveedor_no_aprobado', 'operador_no_aprobado', 'dron_no_aprobado', 'documentos_operador_incompletos', 'sin_dron', 'sin_equipo', 'fuera_de_vigencia']), example: ['dron_no_aprobado']),
+        ], type: 'object', nullable: true),
         new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.', properties: [
             new OA\Property(property: 'nombres', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'apellidos', ref: '#/components/schemas/CampoEditable'),

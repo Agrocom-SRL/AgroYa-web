@@ -43,7 +43,7 @@ final class RegistrarDron
 
     /**
      * El alta que carga la oficina desde el panel: el mismo registro, sobre un proveedor
-     * elegido por su id y con quien lo carga como autor (no podrá aprobarlo).
+     * elegido por su id y con quien lo carga como autor.
      *
      * @param  array{marca: string, modelo: string, capacidad_tanque_l: string}  $datos
      *

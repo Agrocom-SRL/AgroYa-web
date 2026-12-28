@@ -6,7 +6,6 @@ use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
@@ -363,13 +362,10 @@ it('el cliente ve y sube solo lo suyo: la verificación de otro no aparece', fun
         ->and(Documento::query()->where('sujeto_id', clienteDe('luis.antelo')->id)->count())->toBe(1);
 });
 
-it('el administrador no aprueba al cliente sin su verificación salvo con el motivo de la comprobación en persona', function () {
+it('el administrador aprueba al cliente sin su verificación y queda verificada por la oficina, con el motivo si lo dio (ADR 0103)', function () {
     clienteConToken('luis.antelo', '70012345');
     $cliente = clienteDe('luis.antelo');
     $cambiar = app(CambiarEstadoDeCliente::class);
-
-    expect(fn () => $cambiar->aprobar($cliente->id, ADMIN_VERIFICACION))->toThrow(DocumentosIncompletos::class)
-        ->and($cliente->refresh()->estado)->toBe(EstadoAprobacion::Pendiente);
 
     $aprobado = $cambiar->aprobar($cliente->id, ADMIN_VERIFICACION, 'Vino a la oficina con su carnet');
 

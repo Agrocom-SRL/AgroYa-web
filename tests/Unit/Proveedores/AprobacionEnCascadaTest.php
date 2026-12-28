@@ -3,7 +3,6 @@
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Notificaciones\Infraestructura\Broadcast\CuentaActualizada;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
@@ -138,19 +137,17 @@ test('con dos drones pendientes, al aprobar al operador queda un equipo con uno 
     expect(DB::table('flo_equipos')->where('dron_id', $sinEquipo)->exists())->toBeFalse();
 });
 
-test('si falta un documento obligatorio que no se subió, la aprobación falla y no aprueba nada (ni los documentos en revisión ni el dron)', function () {
+test('si falta un documento obligatorio y el dron no tiene fotos, aprueba igual y arma el equipo (ADR 0103)', function () {
     acDocumentosObligatoriosEnRevision('operador', AC_OPERADOR_ID, excepto: ['cedula_reverso']);
     $dronId = acDron('T40');
-    acFotoEnRevision($dronId);
 
-    expect(fn () => acResolver())->toThrow(DocumentosIncompletos::class);
+    acResolver();
 
-    expect(acOperador()->estado)->toBe('pendiente')
-        // La transacción se revirtió entera: lo que la cascada ya había aprobado también se deshace.
-        ->and(DB::table('ver_documentos')->where('sujeto_id', AC_OPERADOR_ID)->where('estado', 'en_revision')->count())->toBe(2)
-        ->and(DB::table('ver_documentos')->where('sujeto_id', AC_OPERADOR_ID)->where('estado', 'aprobado')->count())->toBe(0)
-        ->and(DB::table('flo_drones')->where('id', $dronId)->value('estado'))->toBe('pendiente')
-        ->and(DB::table('flo_dron_fotos')->where('dron_id', $dronId)->value('estado'))->toBe('en_revision');
+    expect(acOperador()->estado)->toBe('aprobado')
+        ->and(acOperador()->verificada_por_oficina_en)->not->toBeNull()
+        ->and(DB::table('ver_documentos')->where('sujeto_id', AC_OPERADOR_ID)->where('estado', 'aprobado')->count())->toBe(2)
+        ->and(DB::table('flo_drones')->where('id', $dronId)->value('estado'))->toBe('aprobado')
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronId)->whereNull('vigente_hasta')->exists())->toBeTrue();
 });
 
 test('rechazar al operador no aprueba nada en cascada', function () {

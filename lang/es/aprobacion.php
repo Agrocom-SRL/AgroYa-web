@@ -36,6 +36,39 @@ return [
         'dron' => 'Dron',
         'cliente' => 'Cliente',
     ],
+    // «Aprobar todo» (ADR 0103): lo de una cuenta en una sola decisión.
+    'total' => [
+        'boton' => 'Aprobar todo',
+        'titulo' => 'Aprobar todo lo de «:nombre»',
+        'mensaje' => 'Queda aprobado de una vez, aunque falte algo.',
+        'por_aprobar' => 'Se aprueba',
+        'faltan' => 'Falta, pero no lo impide',
+        'no_se_tocan' => 'No cambia',
+        'cuenta' => 'La cuenta',
+        'empresa' => 'La empresa :nombre',
+        'dron' => 'Dron :nombre',
+        'fotos_del_dron' => 'Fotos del dron :nombre',
+        'rechazado' => ':nombre (rechazado antes)',
+        'dron_en_estado' => 'Dron :nombre, :estado',
+        'sin_dron' => 'Un dron registrado: sin él no puede ofertar',
+        'equipo' => 'El equipo con el que puede ofertar',
+        'motivo_etiqueta' => 'Motivo (opcional)',
+        'motivo_ayuda' => 'Queda en el historial con tu nombre; la persona no lo ve. Máximo 255 caracteres.',
+        'hecho' => 'Todo quedó aprobado.',
+        'nada' => 'No quedaba nada por aprobar.',
+        'errores' => [
+            'imposible' => 'No se aprobó nada. :causa',
+            'cambio' => 'No se aprobó nada: los datos cambiaron mientras confirmabas. Revísalos y vuelve a aprobar.',
+            'estado' => 'La cuenta o su empresa está en estado «:estado» y esta acción no lo cambia.',
+        ],
+    ],
+    // Lo que queda en el historial del panel al aprobar; nunca lo ve la persona.
+    'constancia' => [
+        'faltaba' => 'Faltaba: :faltaba.',
+        'motivo' => 'Motivo: :motivo',
+        'propio' => 'Lo aprobó la misma persona que lo registró.',
+        'fotos' => 'fotos del dron',
+    ],
     'errores' => [
         'transicion_invalida' => 'No se puede :accion: el estado actual es «:estado».',
         'motivo_requerido' => 'Indica el motivo para :accion.',
@@ -51,7 +84,6 @@ return [
         'cuenta_en_espera_proveedor' => 'Tu cuenta está en espera: no recibes ni puedes ofertar en solicitudes nuevas por ahora. Tus trabajos en curso siguen igual.',
         'cuenta_no_aprobada_aprobado' => 'Tu cuenta está aprobada.',
         'aprobacion_propia' => 'No puedes aprobar tu propia cuenta. Pide a otra persona de la oficina que la revise y la apruebe.',
-        'aprobacion_propia_dron' => 'No puedes aprobar lo que registraste tú. Pide a otra persona de la oficina que lo revise y lo apruebe.',
     ],
 
     // Cuenta «en espera» (ADR 0066): marca manual de un administrador que no bloquea la cuenta.
