@@ -43,6 +43,7 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
                 && $cliente->en_espera_desde === null
                 && $cliente->publicacion_limitada_en === null
                 && $this->restricciones->restriccionVigente($cliente->usuario_id) === null,
+            requisitos: $this->verificacion->requisitosDe('cliente', $cliente->id),
         );
     }
 }

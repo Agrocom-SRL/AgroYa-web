@@ -58,6 +58,10 @@ Route::post('/panel/cuentas/clientes/{cliente}/aprobar', [ClientesController::cl
     ->whereNumber('cliente')
     ->name('panel.cuentas.clientes.aprobar');
 
+Route::post('/panel/cuentas/clientes/{cliente}/aprobar-todo', [ClientesController::class, 'aprobarTodo'])
+    ->whereNumber('cliente')
+    ->name('panel.cuentas.clientes.aprobar-todo');
+
 Route::post('/panel/cuentas/clientes/{cliente}/rechazar', [ClientesController::class, 'rechazar'])
     ->whereNumber('cliente')
     ->name('panel.cuentas.clientes.rechazar');

@@ -23,9 +23,13 @@ final class MaquinaEstadosDocumento
     }
 
     /** @throws RegistroInvalido si el documento ya no está en revisión. */
-    public function aprobar(Documento $documento, int $actorUsuarioId): Documento
+    public function aprobar(Documento $documento, int $actorUsuarioId, bool $aprobacionTotal = false): Documento
     {
-        $this->transicionar($documento, EstadoDocumento::Aprobado);
+        if ($aprobacionTotal && TransicionesDocumento::aprobableEnTotal($documento->estado)) {
+            $documento->estado = EstadoDocumento::Aprobado;
+        } else {
+            $this->transicionar($documento, EstadoDocumento::Aprobado);
+        }
 
         $documento->revisado_por = $actorUsuarioId;
         $documento->revisado_en = Carbon::now();

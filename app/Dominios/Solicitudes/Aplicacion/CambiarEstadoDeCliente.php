@@ -5,11 +5,11 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
+use App\Dominios\Compartido\Dominio\ConstanciaDeAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
-use App\Dominios\Compartido\Dominio\TipoDocumento;
+use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
@@ -35,16 +35,18 @@ final class CambiarEstadoDeCliente
     ) {}
 
     /**
+     * `$constancia` va solo al historial del panel; `$motivo`, además, se le muestra al cliente.
+     *
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
      * @throws MotivoRequerido si rechazar, suspender o dar de baja llega sin motivo.
      */
-    public function ejecutar(int $clienteId, AccionAprobacion $accion, ?string $motivo, ?int $actorUsuarioId, OrigenCambio $origen = OrigenCambio::Administrador): Cliente
+    public function ejecutar(int $clienteId, AccionAprobacion $accion, ?string $motivo, ?int $actorUsuarioId, OrigenCambio $origen = OrigenCambio::Administrador, ?string $constancia = null, bool $aprobacionTotal = false): Cliente
     {
-        return DB::transaction(function () use ($clienteId, $accion, $motivo, $actorUsuarioId, $origen): Cliente {
+        return DB::transaction(function () use ($clienteId, $accion, $motivo, $actorUsuarioId, $origen, $constancia, $aprobacionTotal): Cliente {
             $cliente = Cliente::query()->lockForUpdate()->findOrFail($clienteId);
 
-            $destino = $this->estados->destino($cliente, $accion, $motivo);
-            $historial = $this->estados->aplicar($cliente, $accion, $destino, $actorUsuarioId, $motivo, $origen);
+            $destino = $this->estados->destino($cliente, $accion, $motivo, $aprobacionTotal);
+            $historial = $this->estados->aplicar($cliente, $accion, $destino, $actorUsuarioId, $motivo ?? $constancia, $origen);
 
             event(new EstadoDeAprobacionCambiado(
                 sujetoTipo: 'cliente',
@@ -64,31 +66,36 @@ final class CambiarEstadoDeCliente
     }
 
     /**
-     * Aprueba al cliente desde el panel (ADR 0046, punto 16): hace falta su verificación de identidad aprobada, es decir, la selfie
-     * y el documento con foto aprobada. Si la persona está en la oficina y no los tiene, el administrador la aprueba igual con el
-     * motivo de la comprobación en persona: la verificación queda marcada «verificada por la oficina», con su autor y su motivo, y
-     * la app le pide completar su selfie y su documento cuando entre (punto 19).
+     * Aprueba al cliente desde el panel, con los documentos que tenga en revisión. Que falten su selfie o su documento no lo impide
+     * (ADR 0103): la verificación queda marcada «verificada por la oficina», con su autor y el motivo si se dio, y la app le pide
+     * completarla (ADR 0046, punto 19). `$aprobacionTotal` viene de «Aprobar todo» ({@see AprobarTodoDelCliente}).
      *
-     * @throws DocumentosIncompletos si falta la verificación y no hay motivo de la oficina.
-     * @throws TransicionDeAprobacionInvalida si el cliente no está pendiente.
+     * @throws TransicionDeAprobacionInvalida si el estado del cliente no lo admite.
      */
-    public function aprobar(int $clienteId, ?int $actorUsuarioId, ?string $motivoDeLaOficina = null): Cliente
+    public function aprobar(int $clienteId, ?int $actorUsuarioId, ?string $motivoDeLaOficina = null, bool $aprobacionTotal = false): Cliente
     {
-        return DB::transaction(function () use ($clienteId, $actorUsuarioId, $motivoDeLaOficina): Cliente {
+        return DB::transaction(function () use ($clienteId, $actorUsuarioId, $motivoDeLaOficina, $aprobacionTotal): Cliente {
+            if ($actorUsuarioId !== null) {
+                $this->verificacion->aprobarEnRevision('cliente', $clienteId, $actorUsuarioId);
+            }
+
             $faltantes = $this->verificacion->faltantes('cliente', $clienteId);
             $motivoDeLaOficina = trim((string) $motivoDeLaOficina);
 
-            if ($faltantes !== [] && $motivoDeLaOficina === '') {
-                throw new DocumentosIncompletos(array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $faltantes));
-            }
+            $constancia = ConstanciaDeAprobacion::texto(
+                array_map(static fn (string $tipo): string => Texto::de('proveedores.documentos.tipo.'.$tipo), $faltantes),
+                $motivoDeLaOficina,
+                Cliente::query()->findOrFail($clienteId)->created_by,
+                $actorUsuarioId,
+            );
 
-            $cliente = $this->ejecutar($clienteId, AccionAprobacion::Aprobar, null, $actorUsuarioId);
+            $cliente = $this->ejecutar($clienteId, AccionAprobacion::Aprobar, null, $actorUsuarioId, constancia: $constancia, aprobacionTotal: $aprobacionTotal);
 
             if ($faltantes !== []) {
                 $cliente->forceFill([
                     'verificada_por_oficina_en' => Carbon::now(),
                     'verificada_por_oficina_por' => $actorUsuarioId,
-                    'verificada_por_oficina_motivo' => mb_substr($motivoDeLaOficina, 0, 255),
+                    'verificada_por_oficina_motivo' => mb_substr($motivoDeLaOficina, 0, 255) ?: null,
                 ])->save();
 
                 // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).

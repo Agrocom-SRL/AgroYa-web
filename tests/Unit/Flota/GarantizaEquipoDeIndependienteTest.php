@@ -164,14 +164,38 @@ test('un segundo dron del independiente no desplaza el equipo del primero, y el 
         ->and(DB::table('flo_drones')->where('id', $dronB->id)->exists())->toBeTrue();
 });
 
-test('aprobar el segundo dron tampoco pisa el equipo del primero, y la aprobación igual se completa', function () {
+test('aprobar el segundo dron no pisa el equipo del primero si el primero ya está aprobado', function () {
     $dronA = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T40'));
+    app(ResolverAprobacionDron::class)->ejecutar($dronA->id, AccionAprobacion::Aprobar, 999);
     $dronB = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T50'));
-    geiFotoAprobada($dronB->id);
 
     app(ResolverAprobacionDron::class)->ejecutar($dronB->id, AccionAprobacion::Aprobar, 999);
 
     expect(DB::table('flo_drones')->where('id', $dronB->id)->value('estado'))->toBe('aprobado')
         ->and(DB::table('flo_equipos')->where('dron_id', $dronB->id)->exists())->toBeFalse()
-        ->and(DB::table('flo_equipos')->where('dron_id', $dronA->id)->exists())->toBeTrue();
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronA->id)->whereNull('vigente_hasta')->whereNull('deleted_at')->exists())->toBeTrue();
+});
+
+test('si el equipo tiene un dron sin aprobar y se aprueba otro, el equipo pasa al aprobado (ADR 0103)', function () {
+    $dronA = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T40'));
+    $dronB = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T50'));
+
+    app(ResolverAprobacionDron::class)->ejecutar($dronB->id, AccionAprobacion::Aprobar, 999);
+
+    $vigentes = DB::table('flo_equipos')->whereNull('vigente_hasta')->whereNull('deleted_at')->pluck('dron_id')->all();
+    expect($vigentes)->toBe([$dronB->id])
+        ->and(DB::table('flo_drones')->where('id', $dronA->id)->value('estado'))->toBe('pendiente');
+});
+
+test('quien registró el dron lo aprueba sin fotos y el historial lo dice (ADR 0103)', function () {
+    $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron());
+    DB::table('flo_drones')->where('id', $dron->id)->update(['created_by' => 999]);
+
+    app(ResolverAprobacionDron::class)->ejecutar($dron->id, AccionAprobacion::Aprobar, 999, motivoInterno: 'Lo vi en la oficina');
+
+    expect(DB::table('flo_drones')->where('id', $dron->id)->value('estado'))->toBe('aprobado')
+        ->and(DB::table('flo_dron_cambios_estado')->where('dron_id', $dron->id)->latest('id')->value('motivo'))
+        ->toContain(__('aprobacion.constancia.fotos'))
+        ->toContain('Lo vi en la oficina')
+        ->toContain(__('aprobacion.constancia.propio'));
 });

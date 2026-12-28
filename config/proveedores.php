@@ -62,8 +62,8 @@ return [
 
     /*
      * Separación de funciones: nadie aprueba su propia cuenta de proveedor u
-     * operador, y quien registra a mano un dron en el panel no lo aprueba él
-     * mismo. `false` lo permite (decisión del dueño).
+     * operador. Lo que un administrador cargó sí lo aprueba él mismo (ADR 0103).
+     * `false` permite también lo primero.
      */
     'separar_funciones' => (bool) env('PROVEEDORES_SEPARAR_FUNCIONES', true),
 ];

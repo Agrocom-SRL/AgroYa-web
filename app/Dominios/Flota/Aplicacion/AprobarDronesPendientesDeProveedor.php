@@ -9,7 +9,6 @@ use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosFotoDeDron;
 use App\Dominios\Flota\Contratos\AprobacionEnCascadaDeDrones;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Implementación de {@see AprobacionEnCascadaDeDrones} (ADR 0101, decisión del dueño del 2026-12-21): la
@@ -20,7 +19,6 @@ final class AprobarDronesPendientesDeProveedor implements AprobacionEnCascadaDeD
 {
     public function __construct(
         private readonly LecturaProveedores $proveedores,
-        private readonly FotosObligatorias $fotos,
         private readonly MaquinaEstadosFotoDeDron $fotosEstados,
         private readonly ResolverAprobacionDron $aprobacionDron,
     ) {}
@@ -61,26 +59,8 @@ final class AprobarDronesPendientesDeProveedor implements AprobacionEnCascadaDeD
         $pendientes = $consulta->get();
 
         foreach ($pendientes as $dron) {
-            if (! $this->fotos->completas($dron->id)) {
-                $this->aprobarFotosEnRevision($dron->id, $actorUsuarioId);
-            }
-
-            // Sin ninguna foto subida no hay nada que aprobar: no se aprueba lo que no existe.
-            if (! $this->fotos->completas($dron->id)) {
-                continue;
-            }
-
+            $this->fotosEstados->aprobarEnRevision($dron->id, $actorUsuarioId);
             $this->aprobacionDron->ejecutar($dron->id, AccionAprobacion::Aprobar, $actorUsuarioId, $motivo, OrigenCambio::Administrador);
         }
-    }
-
-    private function aprobarFotosEnRevision(int $dronId, int $actorUsuarioId): void
-    {
-        DB::table('flo_dron_fotos')
-            ->where('dron_id', $dronId)
-            ->where('estado', 'en_revision')
-            ->whereNull('deleted_at')
-            ->get(['id'])
-            ->each(fn (object $foto) => $this->fotosEstados->revisar((int) $foto->id, true, null, $actorUsuarioId));
     }
 }

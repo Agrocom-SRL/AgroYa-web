@@ -36,11 +36,15 @@ beforeEach(function () {
         'create_sec_menus_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
+        'agrega_verificacion_por_oficina_a_prv_operadores',
+        'agrega_cuenta_en_espera_a_prv_operadores',
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
         'create_prv_cambios_estado_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
+        'create_flo_dron_fotos_table',
+        'create_flo_dron_cambios_estado_table',
         'create_sec_tokens_dispositivo_table',
         'create_ntf_dispositivos_table',
         'agrega_app_y_sesion_a_ntf_dispositivos',
@@ -163,11 +167,11 @@ it('aprueba al operador independiente cuyos documentos quedaron subidos como pro
 
     // La ficha ya no dice que faltan documentos: los cuenta aunque estén bajo el sujeto `proveedor`.
     // (La ficha ya no muestra un KPI "Documentos" — decisión del dueño, 2026-12-22 — así que la completitud
-    // se comprueba por la ausencia del aviso de faltantes y del botón de aprobación por la oficina.)
+    // se comprueba por la ausencia del aviso de faltantes y de lo que «Aprobar todo» daría por faltante.)
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
         ->assertDontSee(Str::before(__('proveedores.documentos.faltantes'), ':documentos'), false)
-        ->assertDontSee(__('proveedores.aprobacion.oficina.boton'));
+        ->assertSee(__('aprobacion.total.boton'));
 
     $this->post("/panel/cuentas/operadores/{$operadorId}/resolver", ['accion' => 'aprobar'])
         ->assertRedirect("/panel/cuentas/operadores/{$operadorId}")
@@ -176,13 +180,14 @@ it('aprueba al operador independiente cuyos documentos quedaron subidos como pro
     expect(DB::table('prv_operadores')->where('id', $operadorId)->value('estado'))->toBe('aprobado');
 });
 
-it('sigue pidiendo los documentos a un operador de una empresa sin proveedor propio', function () {
+it('aprueba sin documentos a un operador de una empresa y lo deja verificado por la oficina (ADR 0103)', function () {
     fdiEntrar($this, $this->admin, 'administrador');
     [, $operadorId] = fdiEmpresaConOperador();
 
     $this->post("/panel/cuentas/operadores/{$operadorId}/resolver", ['accion' => 'aprobar'])
         ->assertRedirect("/panel/cuentas/operadores/{$operadorId}")
-        ->assertSessionHasErrors('aprobacion');
+        ->assertSessionHasNoErrors();
 
-    expect(DB::table('prv_operadores')->where('id', $operadorId)->value('estado'))->toBe('pendiente');
+    $operador = DB::table('prv_operadores')->where('id', $operadorId)->first();
+    expect($operador->estado)->toBe('aprobado')->and($operador->verificada_por_oficina_en)->not->toBeNull();
 });

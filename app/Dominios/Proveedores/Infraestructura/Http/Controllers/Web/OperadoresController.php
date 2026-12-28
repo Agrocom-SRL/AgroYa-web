@@ -6,9 +6,10 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
+use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
@@ -116,7 +117,8 @@ final class OperadoresController
         ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
-        LecturaEquipos $equipos,
+        FlotaDeLaCuenta $flota,
+        AprobarTodoDelOperador $aprobarTodo,
         LecturaSesionesDeUsuario $sesiones,
         LecturaAceptacionesDeUsuario $aceptaciones,
         LecturaEliminacionDeUsuario $eliminaciones,
@@ -164,6 +166,8 @@ final class OperadoresController
                 ->orderBy('id')
                 ->get();
         }
+        $motivosDeNoAptitud = $flota->motivosDeNoAptitud($proveedor->id);
+        $resumenTotal = $this->autorizacion->tienePermiso($request, 'proveedores.operador.aprobar') ? $aprobarTodo->resumen($operador) : null;
         $nombresOperadores = $cuentas->porIds($operadoresVinculados->pluck('usuario_id')->all());
 
         // F6 (ADR 0096): las mismas secciones que absorbió la ficha de Clientes (#648), montadas acá con el
@@ -185,7 +189,7 @@ final class OperadoresController
             'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => $faltantes,
             'acciones' => $acciones,
-            // «Aprobar por la oficina» solo cuando faltan documentos y la ficha admite aprobar (ADR 0062).
+            // La confirmación de «Aprobar» avisa que faltan documentos (ADR 0062 y 0103).
             'aprobarPorOficina' => $faltantes !== [] && in_array(AccionAprobacion::Aprobar, $acciones, true),
             'verificadaPor' => $autorOficina === null ? null : ($cuentas->porIds([$autorOficina])[$autorOficina]->nombre ?? "#{$autorOficina}"),
             'espera' => $this->datosDeEspera($request, $this->autorizacion, $cuentas, $operador, 'proveedores.operador.suspender', route('panel.cuentas.operadores.espera', $operador)),
@@ -201,7 +205,11 @@ final class OperadoresController
             'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
             'operadoresVinculados' => $operadoresVinculados,
             'nombresOperadores' => $nombresOperadores,
-            'aptoParaOfertas' => $equipos->tieneEquipoApto($proveedor->id),
+            'aptoParaOfertas' => $motivosDeNoAptitud === [],
+            'motivosDeNoAptitud' => $motivosDeNoAptitud,
+            // Sus drones y «Aprobar todo» (ADR 0103).
+            'drones' => $this->autorizacion->tienePermiso($request, 'flota.dron.ver') ? $flota->dronesDe($proveedor->id, $operador->id) : null,
+            'aprobarTodo' => $resumenTotal?->disponible ? $resumenTotal : null,
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($operador->usuario_id), 'url' => route('panel.cuentas.operadores.celular', $operador)]

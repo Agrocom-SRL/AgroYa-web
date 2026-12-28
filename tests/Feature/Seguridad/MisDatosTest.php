@@ -44,6 +44,7 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'create_prv_documentos_table',
         'create_flo_drones_table',
+        'create_flo_equipos_table',
         'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         'agrega_cuenta_en_espera_a_prv_operadores',

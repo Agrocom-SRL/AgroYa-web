@@ -3,14 +3,19 @@
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
+use App\Dominios\Compartido\Dominio\Excepciones\AprobacionTotalImposible;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
+use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
+use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\ResolverAprobacionRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +62,34 @@ final class AprobacionController
     public function operador(ResolverAprobacionRequest $request, int $id): RedirectResponse
     {
         return $this->resolver($request, TipoSujeto::Operador, $id);
+    }
+
+    /**
+     * `POST /panel/cuentas/operadores/{operador}/aprobar-todo` (ADR 0103): documentos, cuenta, drones y equipo en una sola decisión. El
+     * permiso es el de aprobar al operador; si con él se aprueba también a su empresa, hace falta además el de aprobarla.
+     */
+    public function todoDelOperador(Request $request, Operador $operador, AprobarTodoDelOperador $aprobarTodo): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, 'proveedores.operador.aprobar'), 403);
+
+        $proveedor = $operador->proveedor;
+        abort_if(
+            $proveedor->tipo !== TipoProveedor::Independiente
+                && $proveedor->estado !== EstadoAprobacion::Aprobado
+                && ! $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.aprobar'),
+            403,
+        );
+
+        $datos = $request->validate(['motivo' => ['nullable', 'string', 'max:255'], 'huella' => ['required', 'string']]);
+        $volver = redirect()->route('panel.cuentas.operadores.show', $operador);
+
+        try {
+            $cambio = $aprobarTodo->ejecutar($operador->id, (int) Auth::guard('interno')->id(), $datos['motivo'] ?? null, $datos['huella']);
+        } catch (AprobacionTotalImposible $excepcion) {
+            return $volver->withErrors(['aprobacion' => $excepcion->getMessage()]);
+        }
+
+        return $volver->with('estado', __($cambio ? 'aprobacion.total.hecho' : 'aprobacion.total.nada'));
     }
 
     public function esperaProveedor(Request $request, int $id): RedirectResponse
@@ -114,7 +147,7 @@ final class AprobacionController
                 $accion,
                 (int) Auth::guard('interno')->id(),
                 $request->validated('motivo'),
-                motivoDeLaOficina: $tipo === TipoSujeto::Operador ? $request->validated('motivo_oficina') : null,
+                motivoDeLaOficina: $request->validated('motivo_oficina'),
             );
         } catch (TransicionDeAprobacionInvalida|MotivoRequerido|DocumentosIncompletos|AprobacionPropia $excepcion) {
             return $volver->withErrors(['aprobacion' => $excepcion->getMessage()]);

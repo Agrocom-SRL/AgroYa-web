@@ -24,3 +24,7 @@ Tras el ADR 0090 el dron ya no lleva datos de registro, pero sus fotos seguían 
 - El registro del dron pide menos y no expone datos privados del piloto.
 - El administrador decide con las fotos que el proveedor eligió; si no le alcanzan, rechaza con motivo y el proveedor sube otras.
 - La app deja de pedir fotos por tipo en su propio cambio (ADR 0054 de `AgroYa`), que consume este contrato.
+
+## Nota (2026-12-28, ADR 0103)
+
+La foto aprobada deja de ser requisito para aprobar el dron; que falte es un aviso. Detalle en el [ADR 0103](0103-el-administrador-aprueba-todo-sin-restricciones.md).

@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
+use App\Dominios\Compartido\Dominio\Excepciones\AprobacionTotalImposible;
 use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
@@ -20,6 +20,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Solicitudes\Aplicacion\AprobarTodoDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarCelularDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarCorreoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
@@ -161,8 +162,11 @@ final class ClientesController
         CambioDeCorreo $correo,
         LecturaSesionesDeUsuario $sesiones,
         LecturaEliminacionDeUsuario $eliminaciones,
+        AprobarTodoDelCliente $aprobarTodo,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+
+        $resumenTotal = $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR) ? $aprobarTodo->resumen($cliente) : null;
 
         // Su verificación de identidad (selfie y documento) vive con los documentos del proveedor y se revisa con el mismo permiso.
         $documentos = $lecturaDocumentos->de('cliente', $cliente->id);
@@ -194,6 +198,7 @@ final class ClientesController
             'lineaDeTiempo' => $this->lineaDeTiempo($cliente, $cuentas, $cascara['zonaHoraria'] ?? null),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
+            'aprobarTodo' => $resumenTotal?->disponible ? $resumenTotal : null,
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
             // F7 (ADR 0096): el KPI de propiedades enlaza a Cuentas › Propiedades, filtrado por este cliente.
             'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
@@ -252,16 +257,33 @@ final class ClientesController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
 
-        // Sin selfie ni documento aprobados solo se aprueba con el motivo de la comprobación en persona (ADR 0046, punto 19).
+        // Opcional: que falten su selfie o su documento no impide aprobar (ADR 0103).
         $motivoDeLaOficina = $request->validate(['motivo_oficina' => ['nullable', 'string', 'max:255']])['motivo_oficina'] ?? null;
 
         try {
             $cambiar->aprobar($cliente->id, (int) Auth::guard('interno')->id(), $motivoDeLaOficina);
-        } catch (TransicionDeAprobacionInvalida|DocumentosIncompletos $excepcion) {
+        } catch (TransicionDeAprobacionInvalida $excepcion) {
             return $this->volver($request, $cliente)->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.aprobado'));
+    }
+
+    /** `POST /panel/cuentas/clientes/{cliente}/aprobar-todo` (ADR 0103): sus documentos y su cuenta en una sola decisión. */
+    public function aprobarTodo(Request $request, Cliente $cliente, AprobarTodoDelCliente $aprobarTodo): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
+
+        $datos = $request->validate(['motivo' => ['nullable', 'string', 'max:255'], 'huella' => ['required', 'string']]);
+        $volver = redirect()->route('panel.cuentas.clientes.show', $cliente);
+
+        try {
+            $cambio = $aprobarTodo->ejecutar($cliente->id, (int) Auth::guard('interno')->id(), $datos['motivo'] ?? null, $datos['huella']);
+        } catch (AprobacionTotalImposible $excepcion) {
+            return $volver->withErrors(['estado' => $excepcion->getMessage()]);
+        }
+
+        return $volver->with('estado', __($cambio ? 'aprobacion.total.hecho' : 'aprobacion.total.nada'));
     }
 
     /** `POST /panel/cuentas/clientes/{cliente}/rechazar`: con motivo; el cliente lo ve en su app y puede corregir y reenviar. */

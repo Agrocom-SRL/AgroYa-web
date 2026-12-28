@@ -59,9 +59,10 @@ enum SiguientePasoDelRegistro: string
         return match ($estado) {
             EstadoAprobacion::Aprobado => match (true) {
                 $conDron === false => self::RegistrarDron,
-                $conDron === true && ! $fotosDelDronSubidas => self::SubirFotosDron,
-                $conDron === true && ! $dronAprobado => self::EsperarRevisionDron,
-                default => self::Listo,
+                // Con un dron aprobado ya puede trabajar: que falten sus fotos es un aviso, no un paso pendiente (ADR 0103).
+                $conDron === null || $dronAprobado => self::Listo,
+                ! $fotosDelDronSubidas => self::SubirFotosDron,
+                default => self::EsperarRevisionDron,
             },
             EstadoAprobacion::Pendiente => match (true) {
                 $documentosFaltantes !== [] => self::SubirDocumentos,

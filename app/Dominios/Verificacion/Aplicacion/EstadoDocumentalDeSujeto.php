@@ -60,13 +60,45 @@ final class EstadoDocumentalDeSujeto implements VerificacionDocumental
 
     public function sinSubir(string $sujetoTipo, int $sujetoId): array
     {
-        $enRevision = $this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)
+        return array_values(array_diff($this->faltantes($sujetoTipo, $sujetoId), $this->enRevision($sujetoTipo, $sujetoId)));
+    }
+
+    public function enRevision(string $sujetoTipo, int $sujetoId): array
+    {
+        return array_values(array_unique($this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)
             ->where('estado', EstadoDocumento::EnRevision->value)
             ->get(['tipo'])
             ->map(static fn (Documento $documento): string => $documento->tipo->value)
-            ->all();
+            ->all()));
+    }
 
-        return array_values(array_diff($this->faltantes($sujetoTipo, $sujetoId), $enRevision));
+    public function requisitosDe(string $sujetoTipo, int $sujetoId): array
+    {
+        $faltantes = $this->faltantes($sujetoTipo, $sujetoId);
+        $versiones = $this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)->orderByDesc('id')->get(['id', 'tipo', 'estado', 'motivo_rechazo']);
+        $requisitos = [];
+
+        foreach ($this->requisitos()->paraSujeto(TipoSujeto::from($sujetoTipo)) as $tipo) {
+            $delTipo = $versiones->filter(static fn (Documento $documento): bool => $documento->tipo === $tipo);
+            // Lo que espera revisión manda sobre un rechazo: la persona ya lo volvió a subir.
+            $actual = $delTipo->first(static fn (Documento $documento): bool => $documento->estado === EstadoDocumento::EnRevision)
+                ?? $delTipo->first(static fn (Documento $documento): bool => ! $documento->estado->esHistoria());
+
+            $estado = match (true) {
+                ! in_array($tipo->value, $faltantes, true) => 'aprobado',
+                $actual?->estado === EstadoDocumento::EnRevision => 'pendiente_verificacion',
+                $actual?->estado === EstadoDocumento::Rechazado => 'rechazado',
+                default => 'sin_subir',
+            };
+
+            $requisitos[] = [
+                'codigo' => $tipo->value,
+                'estado' => $estado,
+                'motivo_rechazo' => $estado === 'rechazado' ? $actual->motivo_rechazo : null,
+            ];
+        }
+
+        return $requisitos;
     }
 
     public function aprobarEnRevision(string $sujetoTipo, int $sujetoId, int $actorUsuarioId): void
@@ -87,6 +119,27 @@ final class EstadoDocumentalDeSujeto implements VerificacionDocumental
             }
 
             $this->estados->aprobar($documento, $actorUsuarioId);
+
+            event(new DocumentoAprobado($documento->id, $documento->sujeto_tipo->value, $documento->sujeto_id, $documento->tipo->value));
+        }
+    }
+
+    public function aprobarRechazados(string $sujetoTipo, int $sujetoId, int $actorUsuarioId): void
+    {
+        $tipos = array_column(array_filter(
+            $this->requisitosDe($sujetoTipo, $sujetoId),
+            static fn (array $requisito): bool => $requisito['estado'] === 'rechazado',
+        ), 'codigo');
+
+        foreach ($tipos as $tipo) {
+            $documento = $this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)
+                ->where('tipo', $tipo)
+                ->where('estado', EstadoDocumento::Rechazado->value)
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->estados->aprobar($documento, $actorUsuarioId, aprobacionTotal: true);
 
             event(new DocumentoAprobado($documento->id, $documento->sujeto_tipo->value, $documento->sujeto_id, $documento->tipo->value));
         }

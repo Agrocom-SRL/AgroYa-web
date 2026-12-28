@@ -26,5 +26,7 @@ final readonly class DatosPropiosDelCliente
         public ?string $enEsperaMotivo = null,
         /** Si hoy puede publicar solicitudes nuevas: aprobada, sin espera, sin publicación limitada y sin restricción. La decide el servidor. */
         public bool $puedePublicar = false,
+        /** @var list<array{codigo: string, estado: string, motivo_rechazo: string|null}> El estado de cada documento obligatorio (ADR 0103). */
+        public array $requisitos = [],
     ) {}
 }

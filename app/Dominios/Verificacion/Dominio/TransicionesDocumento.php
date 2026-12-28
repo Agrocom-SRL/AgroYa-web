@@ -23,6 +23,12 @@ final class TransicionesDocumento
         'archivado' => [],
     ];
 
+    /** «Aprobar todo» (ADR 0103) puede aprobar el último documento rechazado: su confirmación lo lista. Fuera de ahí, `rechazado` es terminal. */
+    public static function aprobableEnTotal(EstadoDocumento $desde): bool
+    {
+        return $desde === EstadoDocumento::Rechazado;
+    }
+
     public static function permitida(EstadoDocumento $desde, EstadoDocumento $hacia): bool
     {
         return in_array($hacia, self::PERMITIDAS[$desde->value], true);

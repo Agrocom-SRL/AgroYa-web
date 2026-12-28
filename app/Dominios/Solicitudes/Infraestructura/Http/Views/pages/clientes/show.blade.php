@@ -45,19 +45,13 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
-                    {{-- Aprobación (ADR 0046): un cliente pendiente espera una decisión. --}}
+                    {{-- «Aprobar todo» (ADR 0103): la cuenta y sus documentos, aunque falte alguno. --}}
+                    @if ($aprobarTodo !== null)
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-aprobar-todo-modal" variant="primary" icon="done_all">
+                            {{ __('aprobacion.total.boton') }}
+                        </x-atoms.button>
+                    @endif
                     @if ($puedeAprobar && $pendiente)
-                        @if ($documentosFaltantes === [])
-                            <form method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}">
-                                @csrf
-                                <x-atoms.button type="submit" variant="primary" icon="check_circle">{{ __('solicitudes.clientes.aprobar') }}</x-atoms.button>
-                            </form>
-                        @else
-                            {{-- Sin selfie ni documento aprobados: solo se aprueba con el motivo de la comprobación en persona. --}}
-                            <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-aprobar-oficina-modal" variant="primary" icon="check_circle">
-                                {{ __('solicitudes.clientes.aprobar_oficina') }}
-                            </x-atoms.button>
-                        @endif
                         <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-rechazar-modal" variant="alert-outline" icon="cancel">
                             {{ __('solicitudes.clientes.rechazar') }}
                         </x-atoms.button>
@@ -77,29 +71,8 @@
                 </x-slot:actions>
             </x-organisms.page-header>
 
-            @if ($puedeAprobar && $pendiente && $documentosFaltantes !== [])
-                <form id="cliente-aprobar-oficina-form" method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}" hidden>
-                    @csrf
-                </form>
-
-                <x-molecules.confirm-modal
-                    id="cliente-aprobar-oficina-modal"
-                    form-id="cliente-aprobar-oficina-form"
-                    :title="__('solicitudes.clientes.aprobar_oficina_titulo', ['cliente' => $cliente->razon_social])"
-                    :message="__('solicitudes.clientes.aprobar_oficina_mensaje')"
-                    :confirm-label="__('solicitudes.clientes.aprobar')"
-                    tone="neutral"
-                >
-                    <x-atoms.textarea
-                        name="motivo_oficina"
-                        id="cliente-aprobar-oficina-motivo"
-                        form="cliente-aprobar-oficina-form"
-                        :label="__('solicitudes.clientes.aprobar_oficina_motivo')"
-                        :help="__('solicitudes.clientes.motivo_ayuda')"
-                        :rows="3"
-                        required
-                    />
-                </x-molecules.confirm-modal>
+            @if ($aprobarTodo !== null)
+                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$cliente->razon_social" :url="route('panel.cuentas.clientes.aprobar-todo', $cliente)" modal-base="cliente" />
             @endif
 
             @if ($puedeAprobar && $pendiente)
@@ -176,7 +149,7 @@
 
             @if ($cliente->verificada_por_oficina_en)
                 <x-molecules.alert-strip variant="info" icon="verified_user">
-                    {{ __('solicitudes.clientes.verificada_por_oficina', ['fecha' => $cliente->verificada_por_oficina_en->format('d/m/Y'), 'motivo' => $cliente->verificada_por_oficina_motivo]) }}
+                    {{ __('solicitudes.clientes.verificada_por_oficina', ['fecha' => $cliente->verificada_por_oficina_en->format('d/m/Y'), 'motivo' => $cliente->verificada_por_oficina_motivo ?: '—']) }}
                 </x-molecules.alert-strip>
             @endif
 
