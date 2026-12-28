@@ -16,6 +16,7 @@ return [
     'demasiados_intentos' => 'Demasiados intentos. Espera un momento y vuelve a intentarlo.',
     'error_servidor' => 'Ocurrió un error en el servidor. Vuelve a intentarlo en un momento.',
     'en_mantenimiento' => 'El sistema está en mantenimiento. Vuelve a intentarlo en unos minutos.',
+    'actualizacion_requerida' => 'Esta versión de AgroYa ya no funciona. Actualiza la app desde Google Play o App Store para seguir.',
     'solicitud_invalida' => 'No se pudo procesar la solicitud.',
 
 ];
