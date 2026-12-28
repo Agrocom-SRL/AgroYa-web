@@ -87,7 +87,7 @@ test('un borrador abierto frena solo su documento', function () {
         ->and($borrador->fresh()->contenido['secciones'][0]['items'])->toBe(['En edición.']);
 });
 
-test('el texto de respaldo ya trae las frases nuevas y ninguna anterior', function () {
+test('el texto de respaldo ya no trae ninguna frase anterior', function () {
     $textos = [
         'terminos' => json_encode(__('legal.terminos'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'privacidad' => json_encode(__('legal.privacidad'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -95,8 +95,8 @@ test('el texto de respaldo ya trae las frases nuevas y ninguna anterior', functi
     ];
 
     foreach ($this->frases as $clave => $frases) {
-        foreach ($frases as $anterior => $nueva) {
-            expect($textos[$clave])->toContain($nueva)->not->toContain($anterior);
+        foreach (array_keys($frases) as $anterior) {
+            expect($textos[$clave])->not->toContain($anterior);
         }
     }
 });

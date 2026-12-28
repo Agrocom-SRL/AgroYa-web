@@ -66,7 +66,7 @@ La persona elimina su cuenta desde la app: `GET /api/cuenta/eliminacion` informa
 
 ## Aceptación de términos y privacidad
 
-El registro exige la versión vigente de los términos y de la privacidad (`GET /api/legal/vigentes`); se guarda en `sec_aceptaciones` la versión y la fecha por cuenta, y cuando cambia la versión la sesión trae `legal_pendiente` y la app pide aceptar antes de operar en el mercado.
+La app pide marcar la aceptación de los términos y la privacidad antes de crear la cuenta (`GET /api/legal/vigentes`). El servidor no la exige ni la guarda, y `legal_pendiente` es siempre `null`: no se vuelve a pedir cuando cambia la versión (enmienda del 2026-12-22 al ADR 0077).
 
 ## Verificación de identidad
 

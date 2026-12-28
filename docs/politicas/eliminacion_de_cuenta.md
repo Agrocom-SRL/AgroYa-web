@@ -48,7 +48,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
 | Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
-| Aceptación de términos y privacidad, y declaración de mayoría de edad | Se conservan como prueba de lo aceptado: la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, y la fecha de la declaración de mayoría de edad. Se borran 36 meses después de ejecutar la eliminación (`retencion.aceptaciones_meses`) |
+| Aceptación de términos y privacidad, y declaración de mayoría de edad | Desde el 2026-12-22 no se guardan (enmienda del ADR 0077). Las filas anteriores a esa fecha se conservan (versión, fecha y app), sin el identificador del dispositivo y sin purga programada |
 | Logs de la aplicación | Rotan cada día y se borran a los 14 días |
 | Respaldos | Rotan en 30 días |
 
@@ -68,7 +68,7 @@ Una persona que eliminó su cuenta puede registrarse de nuevo y empieza de cero:
 
 ## Auditoría y parámetros
 
-Cada paso deja un evento sin datos personales; cada purga por retención deja uno con los conteos. Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `retencion.servicio_meses` (12), `retencion.aceptaciones_meses` (36), `LOG_DAILY_DAYS` (14) y `respaldos.retencion_dias` (30).
+Cada paso deja un evento sin datos personales; cada purga por retención deja uno con los conteos. Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `retencion.servicio_meses` (12), `LOG_DAILY_DAYS` (14) y `respaldos.retencion_dias` (30).
 
 ## Por qué el borrado lógico y los respaldos de retiro no sirven
 
