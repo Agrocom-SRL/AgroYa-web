@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-13', '2026-12-28'],
-    'privacidad' => ['privacidad', '2026-12', '2026-12-22'],
+    'términos' => ['terminos', '2026-14', '2026-12-28'],
+    'privacidad' => ['privacidad', '2026-13', '2026-12-28'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -160,7 +160,10 @@ it('los términos no prometen seguimiento del operador ni botón de auxilio, y d
         ->assertSee('rescindir')
         ->assertDontSee('última ubicación de la app del operador')
         ->assertDontSee('avisa a soporte con la ubicación')
-        ->assertDontSee('sube fotos de su avance')
+        ->assertSee('El operador puede subir fotos del avance del trabajo para que el cliente las vea')
+        ->assertSee('La app no mide el avance en el lote')
+        ->assertSee('puede hacerlo un administrador de Agrocom')
+        ->assertDontSee('no recibe fotos de avance')
         ->assertDontSee('no impone penalidades')
         ->assertDontSee('la pantalla para aceptar la nueva versión');
 });
@@ -182,8 +185,23 @@ it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones
         ->assertSee('menor precio, por mejor calificación o por más reciente')
         ->assertSee('no pedimos tu fecha de nacimiento')
         ->assertDontSee('hasta tres operadores')
-        ->assertDontSee('no tienen prioridad')
-        ->assertDontSee('foto de avance');
+        ->assertDontSee('no tienen prioridad');
+});
+
+it('la política dice qué se guarda de las fotos del avance, quién las ve y cuándo se borran', function () {
+    $this->get('/privacidad')
+        ->assertOk()
+        ->assertSee('sin la ubicación donde se tomó')
+        ->assertSee('Las fotos del avance las ve además, en el panel, el personal autorizado de Agrocom')
+        ->assertSee('las fotos de su avance y el texto de sus reclamos se borran 12 meses')
+        ->assertSee('las fotos del avance que subiste')
+        ->assertSee('en cada solicitud, el cultivo, los obstáculos del terreno');
+
+    $this->get('/eliminar-cuenta')
+        ->assertOk()
+        ->assertSee('Fotos del avance del trabajo')
+        ->assertSee('espera a que el operador lo marque como terminado')
+        ->assertDontSee('finalízalo si eres el cliente');
 });
 
 it('la política nombra solo al correo como canal del código, las preferencias de notificaciones y el proceso manual de derechos', function () {

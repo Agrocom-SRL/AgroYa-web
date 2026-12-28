@@ -315,7 +315,7 @@ return [
             'titulo' => 'Cuándo todavía no se puede',
             'texto' => 'La app te explica el motivo y qué hacer:',
             'items' => [
-                'Tienes un servicio adjudicado: finalízalo si eres el cliente; si eres operador, rescíndelos todos de una sola vez con «Rescindir todos mis trabajos».',
+                'Tienes un trabajo en marcha: si eres el cliente, espera a que el operador lo marque como terminado o rescíndelo; si eres operador, márcalo como terminado cuando acabes o rescinde todos de una sola vez con «Rescindir todos mis trabajos».',
                 'Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la otra parte, espera a que se resuelva.',
                 'Eres el encargado de una cuenta de operador con otros operadores vinculados: pide a un administrador el cambio de encargado.',
             ],
@@ -353,6 +353,7 @@ return [
                 ['dato' => 'Datos de empresa, contactos de referencia, documentos de operador, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
                 ['dato' => 'Propiedades', 'destino' => 'Las que no tuvieron trabajos se borran con sus fotos. En las que sí, se borran la ubicación, las fotos, los accesos, los colindantes, el municipio y la comunidad.'],
                 ['dato' => 'Mensajes y fotos del chat', 'destino' => 'Se borran el texto que escribiste y las fotos que enviaste. Los mensajes de la otra parte se borran 12 meses después de cerrado el trabajo y vencido el plazo de reclamo, salvo que haya un reclamo abierto.'],
+                ['dato' => 'Fotos del avance del trabajo', 'destino' => 'Se borran las que subiste. Las que subió la otra parte se borran 12 meses después de cerrado el trabajo y vencidos los plazos de reclamo y calificación, salvo que haya un reclamo abierto.'],
                 ['dato' => 'Reclamos', 'destino' => 'Se borra el texto que escribiste. El resto del texto se borra con el chat, 12 meses después de cerrado el trabajo; el resultado del reclamo se conserva.'],
                 ['dato' => 'Tickets de soporte, motivos de rescisión y reprogramación, pruebas y apelaciones de una penalización', 'destino' => 'Se borra el texto que escribiste y las capturas de soporte.'],
                 ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de operador), se conservan hasta que también la elimines.'],
