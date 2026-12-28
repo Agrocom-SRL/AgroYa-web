@@ -5,7 +5,7 @@
 ## Antes de operar
 
 - Solo ofrece y opera un equipo con operador y dron aprobados y documentos vigentes.
-- El cliente declara los colindantes sensibles (apiarios, cultivos orgánicos, viviendas, fuentes de agua) al crear el terreno; el operador los ve antes de ofertar.
+- El cliente declara los colindantes sensibles (apiarios, cultivos orgánicos, viviendas, fuentes de agua) en las observaciones de la solicitud; el operador las ve antes de ofertar.
 - Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; la plataforma no los controla.
 
 ## Durante el servicio

@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-14', '2026-12-28'],
-    'privacidad' => ['privacidad', '2026-13', '2026-12-28'],
+    'términos' => ['terminos', '2026-15', '2026-12-28'],
+    'privacidad' => ['privacidad', '2026-14', '2026-12-28'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -130,7 +130,11 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertSee('rotan cada 30 días')
         ->assertSee('solo un hash con una clave del servidor')
         ->assertSee('se borran 12 meses después de que el trabajo se cierra')
-        ->assertSee('se borran 36 meses después de ejecutar la eliminación')
+        ->assertDontSee('36 meses')
+        ->assertSee('Hoy no guardamos qué versión de los términos y la privacidad aceptaste')
+        ->assertSee('los operadores registrados, aunque su cuenta siga en revisión')
+        ->assertDontSee('operadores habilitados')
+        ->assertSee('donde declaras los colindantes sensibles')
         ->assertSee('se borran a los 14 días')
         ->assertSee('ticket de soporte sin cerrar sobre ese trabajo')
         ->assertDontSee('sin plazo de borrado automático. Si eliminas')
@@ -227,3 +231,16 @@ it('los términos, soporte y eliminación de cuenta dicen que el código llega s
         ->assertDontSee('Firebase Authentication')
         ->assertDontSee('WhatsApp');
 })->with(['/terminos', '/soporte', '/eliminar-cuenta', '/']);
+
+it('los términos no prometen pedir de nuevo la aceptación ni guardar su constancia', function () {
+    $this->get('/terminos')
+        ->assertOk()
+        ->assertSee('No te pediremos aceptarla de nuevo en la app')
+        ->assertDontSee('la app te pedirá aceptarla')
+        ->assertDontSee('como prueba de tu aceptación')
+        ->assertSee('salvo mientras haya un reclamo abierto')
+        ->assertSee('en las observaciones de la solicitud')
+        ->assertSee('y las del avance del trabajo no deben mostrar personas identificables');
+
+    $this->get('/eliminar-cuenta')->assertOk()->assertDontSee('36 meses');
+});
