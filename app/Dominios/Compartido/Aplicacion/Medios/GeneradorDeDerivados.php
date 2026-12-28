@@ -191,7 +191,8 @@ final class GeneradorDeDerivados
                 $imagen->profileImage('icc', $color['icc']);
             }
 
-            $imagen->setImageFormat($destino);
+            // Con transparencia, PNG de 32 bits: ImageMagick la reduciría a un color clave, que GD (el de las miniaturas) pierde.
+            $imagen->setImageFormat($destino === 'png' && $imagen->getImageAlphaChannel() ? 'png32' : $destino);
 
             if ($destino !== 'png') {
                 $imagen->setImageCompressionQuality(self::CALIDAD_SIN_METADATOS);
