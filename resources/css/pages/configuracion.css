@@ -85,28 +85,67 @@
     color: var(--ag-color-text-muted);
 }
 
-/* Pestaña de revisión: tabla de cuentas */
-.ag-configuracion__revision {
+/* Pestaña de revisión: el interruptor junto a su explicación, a todo el ancho del cuadro. */
+.ag-configuracion__interruptor {
     display: flex;
-    flex-direction: column;
-    gap: var(--ag-space-3);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ag-space-3) var(--ag-space-5);
+    margin-bottom: var(--ag-space-4);
 }
 
-.ag-configuracion__revision-header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ag-space-2);
+.ag-configuracion__interruptor > .ag-configuracion__ayuda {
+    flex: 0 1 44rem;
 }
 
 .ag-configuracion__switch {
     margin-bottom: 0;
 }
 
-.ag-configuracion__cuentas {
-    margin: var(--ag-space-5) 0;
+/* La tabla y el formulario se reparten según el ancho del cuadro, no el de la ventana:
+   la barra lateral le quita espacio. La columna de acciones es fija y alcanza para
+   «Generar otro código» y «Quitar» en una línea. */
+.ag-configuracion__revision {
+    --ag-configuracion-acciones-width: 20rem;
+
+    container-type: inline-size;
+}
+
+.ag-configuracion__reparto {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ag-space-5);
+    align-items: start;
+}
+
+@container (min-width: 74rem) {
+    .ag-configuracion__reparto {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+}
+
+.ag-configuracion__cuentas .ag-button {
+    white-space: nowrap;
+}
+
+/* Sin ancho para las cuatro columnas, cada cuenta se apila como en el teléfono. */
+@container (max-width: 47.99rem) {
+    .ag-configuracion__cuentas .ag-index-table__head {
+        display: none;
+    }
+
+    .ag-configuracion__cuentas .ag-index-table__row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ag-space-2);
+    }
+
+    .ag-configuracion__cuentas .ag-index-table__acciones {
+        justify-content: flex-start;
+    }
 }
 
 .ag-configuracion__correo {
+    overflow-wrap: anywhere;
     font-weight: 500;
     display: block;
     margin-bottom: var(--ag-space-1);
@@ -128,23 +167,9 @@
 }
 
 /* Formulario de agregar cuenta de revisión */
-.ag-configuracion__form-agregar {
-    margin-top: var(--ag-space-5);
-    padding-top: var(--ag-space-4);
-    border-top: 1px solid var(--ag-color-border-card);
-}
-
 .ag-configuracion__campos {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc(50% - var(--ag-space-4) / 2)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc(50% - var(--ag-space-5) / 2)), 1fr));
     gap: var(--ag-space-4) var(--ag-space-5);
     margin-bottom: var(--ag-space-4);
-}
-
-.ag-row-action {
-    display: contents;
-}
-
-.ag-row-action button {
-    width: 100%;
 }
