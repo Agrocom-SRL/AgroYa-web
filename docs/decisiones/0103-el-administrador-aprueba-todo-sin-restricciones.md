@@ -29,4 +29,4 @@ La cuenta dueña de un proveedor o de un operador sigue sin poder aprobarse a s�
 
 - Una persona sola puede cargar y aprobar una cuenta completa. El control pasa de impedirlo a poder auditarlo.
 - Los clientes pueden recibir ofertas de un dron sin fotos.
-- Elegir el dron principal queda para otro cambio; el equipo vigente es el punto donde se aplicará.
+- Elegir el dron principal lo resuelve el [ADR 0105](0105-dron-principal-del-operador.md), sobre el equipo vigente.

@@ -7,6 +7,7 @@ final readonly class DatosDronDeCuenta
 {
     /**
      * @param  int  $fotos  Fotos que valen: aprobadas o en revisión, sin las rechazadas.
+     * @param  bool  $principal  El dron con el que oferta y el que ve el cliente (ADR 0105); a lo sumo uno por cuenta.
      */
     public function __construct(
         public int $id,
@@ -15,6 +16,7 @@ final readonly class DatosDronDeCuenta
         public int $fotos,
         public int $fotosEnRevision,
         public int $fotosRechazadas = 0,
+        public bool $principal = false,
     ) {}
 
     /** Solo un aviso: que falten fotos no impide ofertar con un dron aprobado. */

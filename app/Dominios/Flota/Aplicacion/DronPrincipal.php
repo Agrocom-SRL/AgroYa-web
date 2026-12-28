@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Dominios\Flota\Aplicacion;
+
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Flota\Dominio\Excepciones\DronPrincipalInvalido;
+use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
+use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
+use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
+use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * El dron principal de un operador (ADR 0105): el de su equipo vigente, si está aprobado. No se guarda aparte: es el
+ * dron con el que oferta y el que ve el cliente, y un operador tiene un solo equipo vigente.
+ */
+final class DronPrincipal
+{
+    public function __construct(
+        private readonly LecturaProveedores $proveedores,
+        private readonly GarantizaEquipoDeIndependiente $equipos,
+    ) {}
+
+    public function delOperador(int $operadorId): ?int
+    {
+        $hoy = Carbon::today();
+        $dronId = Equipo::query()
+            ->where('operador_id', $operadorId)
+            ->whereDate('vigente_desde', '<=', $hoy)
+            ->where(static fn (Builder $vigencia) => $vigencia->whereNull('vigente_hasta')->orWhereDate('vigente_hasta', '>=', $hoy))
+            ->whereHas('dron', static fn (Builder $dron) => $dron->where('estado', EstadoAprobacion::Aprobado->value))
+            ->orderByDesc('id')
+            ->value('dron_id');
+
+        return $dronId === null ? null : (int) $dronId;
+    }
+
+    /** El principal de la cuenta titular: el de su propia ficha de operador o, si no vuela, el del único operador que tiene. */
+    public function delTitular(int $proveedorId): ?int
+    {
+        $proveedor = $this->proveedores->proveedor($proveedorId);
+        $operador = $proveedor === null ? null : $this->operadorDelTitular($proveedor);
+
+        return $operador === null ? null : $this->delOperador($operador->id);
+    }
+
+    /**
+     * Idempotente: marcar el que ya es principal no cambia nada. Las ofertas y los trabajos conservan el equipo, y por lo
+     * tanto el dron, con el que nacieron.
+     *
+     * @throws OperacionDeFlotaInvalida si la cuenta no es titular o el dron no es suyo.
+     * @throws DronPrincipalInvalido
+     */
+    public function marcar(int $actorUsuarioId, int $dronId): Dron
+    {
+        $proveedor = $this->proveedores->proveedorDelTitular($actorUsuarioId) ?? throw OperacionDeFlotaInvalida::sinProveedor();
+
+        return DB::transaction(function () use ($proveedor, $actorUsuarioId, $dronId): Dron {
+            // Se bloquean todos sus drones: dos cambios a la vez, o un cambio y una suspensión, van uno detrás del otro.
+            $drones = Dron::query()->where('operador_proveedor_id', $proveedor->id)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $dron = $drones->get($dronId) ?? throw OperacionDeFlotaInvalida::dronAjeno();
+
+            if ($dron->estado !== EstadoAprobacion::Aprobado) {
+                throw DronPrincipalInvalido::dronNoAprobado();
+            }
+
+            $operador = $this->operadorDelTitular($proveedor);
+
+            if ($operador === null || ! $proveedor->admiteAltas() || ! in_array($operador->estado, ['pendiente', 'aprobado'], true)) {
+                throw DronPrincipalInvalido::operadorNoDisponible();
+            }
+
+            if ($this->delOperador($operador->id) === $dronId) {
+                return $dron;
+            }
+
+            try {
+                $this->equipos->cambiarDron($proveedor, $operador, $dronId, $actorUsuarioId);
+            } catch (OperacionDeFlotaInvalida) {
+                // El dron es del proveedor, está aprobado y el operador quedó libre: solo puede tenerlo otro operador.
+                throw DronPrincipalInvalido::dronEnOtroEquipo();
+            }
+
+            return $dron;
+        }, 3);
+    }
+
+    private function operadorDelTitular(DatosProveedor $proveedor): ?DatosOperador
+    {
+        $operadores = $this->proveedores->operadoresDe($proveedor->id);
+
+        foreach ($operadores as $operador) {
+            if ($operador->usuarioId === $proveedor->usuarioTitularId) {
+                return $operador;
+            }
+        }
+
+        return count($operadores) === 1 ? $operadores[0] : null;
+    }
+}

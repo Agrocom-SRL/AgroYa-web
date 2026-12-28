@@ -5,9 +5,11 @@ namespace App\Dominios\Flota\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Flota\Aplicacion\ActualizarDron;
+use App\Dominios\Flota\Aplicacion\DronPrincipal;
 use App\Dominios\Flota\Aplicacion\ReenviarDron;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Flota\Dominio\Excepciones\DronPrincipalInvalido;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
@@ -17,6 +19,7 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
@@ -36,6 +39,7 @@ final class DronesController
         private readonly RegistrarDron $registrar,
         private readonly ActualizarDron $actualizar,
         private readonly ReenviarDron $reenviar,
+        private readonly DronPrincipal $principal,
     ) {}
 
     #[OA\Get(
@@ -63,8 +67,9 @@ final class DronesController
         $drones = $proveedor === null
             ? collect()
             : Dron::query()->where('operador_proveedor_id', $proveedor->id)->orderBy('id')->get();
+        $principal = $proveedor === null ? null : $this->principal->delTitular($proveedor->id);
 
-        return response()->json(['data' => DronResource::collection($drones)->resolve($request)]);
+        return response()->json(['data' => $this->lista($request, $drones, $principal === null ? [] : [$principal])]);
     }
 
     #[OA\Post(
@@ -149,6 +154,47 @@ final class DronesController
         return response()->json(['dron' => (new DronResource($dron))->resolve($request)]);
     }
 
+    #[OA\Put(
+        path: '/api/proveedores/drones/{id}/principal',
+        operationId: 'marcarDronPrincipal',
+        description: 'El titular elige con cuál de sus drones aprobados oferta desde ahora; el anterior deja de ser el principal. '
+            .'Idempotente. Las ofertas enviadas y los trabajos en curso conservan el dron con el que nacieron (ADR 0105).',
+        summary: 'Marca un dron como principal',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Flota'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'El dron, ya principal.', content: new OA\JsonContent(required: ['dron'], properties: [new OA\Property(property: 'dron', ref: '#/components/schemas/Dron')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
+            new OA\Response(response: 404, description: 'El dron no existe o no es de esta cuenta.'),
+            new OA\Response(
+                response: 409,
+                description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador de la empresa. '
+                    .'`operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.',
+                content: new OA\JsonContent(required: ['message', 'codigo'], properties: [
+                    new OA\Property(property: 'message', type: 'string', example: 'Solo un dron aprobado puede ser el principal.'),
+                    new OA\Property(property: 'codigo', type: 'string', enum: ['dron_no_aprobado', 'dron_en_otro_equipo', 'operador_no_disponible'], example: 'dron_no_aprobado'),
+                ], type: 'object'),
+            ),
+            new OA\Response(response: 422, description: 'La cuenta no es titular de un proveedor.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function principal(Request $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+
+        try {
+            $dron = $this->principal->marcar($this->usuarioId($request), $id);
+        } catch (OperacionDeFlotaInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        } catch (DronPrincipalInvalido $excepcion) {
+            return response()->json(['message' => $excepcion->getMessage(), 'codigo' => $excepcion->codigo], 409);
+        }
+
+        return response()->json(['dron' => (new DronResource($dron, true))->resolve($request)]);
+    }
+
     #[OA\Post(
         path: '/api/proveedores/drones/{id}/reenviar',
         operationId: 'reenviarDron',
@@ -197,7 +243,18 @@ final class DronesController
         $dronIds = $equipos === [] ? [] : Equipo::query()->whereIn('id', $equipos)->pluck('dron_id')->all();
 
         $drones = $dronIds === [] ? collect() : Dron::query()->whereIn('id', $dronIds)->orderBy('id')->get();
+        $principales = array_map($this->principal->delOperador(...), $this->proveedores->registrosDeCuenta($this->usuarioId($request))['operadores']);
 
-        return response()->json(['data' => DronResource::collection($drones)->resolve($request)]);
+        return response()->json(['data' => $this->lista($request, $drones, array_values(array_filter($principales)))]);
+    }
+
+    /**
+     * @param  Collection<int, Dron>  $drones
+     * @param  list<int>  $principales
+     * @return list<array<string, mixed>>
+     */
+    private function lista(Request $request, Collection $drones, array $principales): array
+    {
+        return array_values($drones->map(static fn (Dron $dron): array => (new DronResource($dron, in_array($dron->id, $principales, true)))->resolve($request))->all());
     }
 }

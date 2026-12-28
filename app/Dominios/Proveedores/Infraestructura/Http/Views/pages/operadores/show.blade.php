@@ -186,7 +186,7 @@
                                     </x-slot:head>
                                     @foreach ($drones as $dron)
                                         <div class="ag-index-table__row" role="row">
-                                            <span role="cell">{{ $dron->nombre }}</span>
+                                            <span role="cell">{{ $dron->nombre }}@if ($dron->principal) <x-atoms.badge variant="success">{{ __('flota.del_operador.principal') }}</x-atoms.badge>@endif</span>
                                             <span role="cell">{{ trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos]) }}</span>
                                             <span role="cell"><x-atoms.badge :variant="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()">{{ __('aprobacion.estado.'.$dron->estado) }}</x-atoms.badge></span>
                                             <span role="cell" class="ag-index-table__acciones">

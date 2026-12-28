@@ -266,6 +266,10 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::put('/proveedores/drones/{id}', [DronesController::class, 'update'])
         ->whereNumber('id')
         ->name('api.proveedores.drones.update');
+    // El dron con el que oferta por defecto (ADR 0105).
+    Route::put('/proveedores/drones/{id}/principal', [DronesController::class, 'principal'])
+        ->whereNumber('id')
+        ->name('api.proveedores.drones.principal');
     Route::post('/proveedores/drones/{id}/reenviar', [DronesController::class, 'reenviar'])
         ->whereNumber('id')
         ->name('api.proveedores.drones.reenviar');

@@ -25,7 +25,8 @@ final class VerServicioDelProveedor
         return $this->servicios->porId(
             $solicitudId,
             $this->proveedores->proveedorDelTitular($usuarioId)?->id,
-            $this->equipos->equiposDeCuenta($usuarioId),
+            // También los equipos ya cerrados: cambiar de dron no le quita el trabajo a quien lo ejecuta (ADR 0105).
+            $this->equipos->equiposDeCuenta($usuarioId, soloVigentes: false),
         );
     }
 }
