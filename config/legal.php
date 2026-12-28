@@ -24,8 +24,8 @@ return [
     /* Respaldo transitorio: ver nota de arriba. */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-12',
-            'vigente_desde' => '2026-12-22',
+            'version' => '2026-13',
+            'vigente_desde' => '2026-12-28',
         ],
         'privacidad' => [
             'version' => '2026-12',

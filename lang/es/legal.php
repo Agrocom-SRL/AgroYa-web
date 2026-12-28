@@ -206,14 +206,14 @@ return [
                 ],
                 'items' => [
                     'Al adjudicar, la app muestra un monto estimado: las hectáreas solicitadas por el precio acordado.',
-                    'Cuando el cliente marca el servicio como terminado, el monto final es las hectáreas solicitadas por el precio acordado, redondeado a 2 decimales: la app no registra las hectáreas realmente aplicadas. Cliente y operador ven el mismo monto. Si hay desacuerdo, se puede abrir un reclamo.',
+                    'Cuando el operador marca el trabajo como terminado, el monto final es las hectáreas solicitadas por el precio acordado, redondeado a 2 decimales: la app no registra las hectáreas realmente aplicadas. Cliente y operador ven el mismo monto. Si hay desacuerdo, se puede abrir un reclamo.',
                     'Los reembolsos que resulten de un reclamo se liquidan entre las partes, fuera de la app. Los impuestos y la facturación del servicio de fumigación corresponden a quien lo presta.',
                 ],
             ],
             [
                 'titulo' => 'Durante el servicio',
                 'items' => [
-                    'Después de adjudicar, el cliente y el operador coordinan el trabajo por el chat de la solicitud. Cuando el servicio termina, el cliente lo marca como terminado en la app, y desde ese momento se abre el plazo para calificar y, si hace falta, para reclamar.',
+                    'Después de adjudicar, el cliente y el operador coordinan el trabajo por el chat de la solicitud. Cuando el trabajo termina, el operador lo marca como terminado en la app. Desde ese momento el chat queda solo para leer y se abre el plazo para calificar y, si hace falta, para reclamar.',
                     'La app no registra el avance del trabajo en el lote, no recibe fotos de avance y no sigue ni muestra la ubicación del operador: el cliente no ve dónde está el operador. El cliente ve el estado de la solicitud y los mensajes con el operador adjudicado.',
                     'Cuando el trabajo empieza, cualquiera de las partes puede marcarlo como «iniciado». Si hace falta cambiar el inicio, la otra parte tiene 48 horas para responder a la propuesta de reprogramación. Terminar de común acuerdo no penaliza a nadie.',
                     'Puedes elegir qué notificaciones recibir, por categoría, o apagarlas todas, salvo las de tu cuenta (aprobación, documentos, restricciones y seguridad), que siempre te llegan. Apagar una notificación no la borra: sigue en la campana de la app.',
@@ -234,7 +234,7 @@ return [
                     'Por reincidencia (puntos firmes en 90 días), el sistema baja tu prioridad en las notificaciones y en el comparador de ofertas y, desde 6 puntos, propone una suspensión que siempre confirma un administrador; puedes apelar. Los trabajos ya adjudicados siguen.',
                     'La otra parte puede calificar a quien rescindió durante los 7 días siguientes (no si fue por mutuo acuerdo).',
                     'Si tu solicitud quedó cancelada, el cliente puede volver a publicarla. Se crea una solicitud nueva con los mismos datos; la cancelada conserva su historial y, si hubo rescisión, su penalización. El operador que rescindió no recibe la notificación de la solicitud nueva.',
-                    'Una vez que el cliente marca el servicio como terminado ya no se rescinde: si hay desacuerdo, se abre un reclamo.',
+                    'Una vez que el operador marca el trabajo como terminado ya no se rescinde: si hay desacuerdo, se abre un reclamo.',
                 ],
             ],
             [
