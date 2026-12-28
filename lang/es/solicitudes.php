@@ -117,14 +117,13 @@ return [
         'rescision_mutua_pendiente' => 'Ya hay una propuesta de terminar de común acuerdo esperando respuesta.',
         'sin_rescision_mutua_pendiente' => 'No hay una propuesta de terminar de común acuerdo esperando tu respuesta.',
         'estado_no_permite_rescindir' => 'Solo se puede rescindir un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
-        'estado_no_permite_finalizar' => 'Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
+        'estado_no_permite_finalizar' => 'Solo puedes marcar «Trabajo terminado» en un trabajo adjudicado o en ejecución. Este ya no está en ese punto.',
         'estado_no_permite_edicion' => 'La solicitud solo se edita antes de adjudicarla. Si el trabajo cambió, rescíndelo y vuelve a publicarla.',
         'producto_requerido' => 'Escribe el producto o marca al menos un producto del catálogo.',
         'producto_no_es_del_tipo' => 'Los productos marcados no corresponden al tipo de insumo elegido.',
         'estado_no_permite_republicar' => 'Solo puedes volver a publicar una solicitud cancelada.',
         'terreno_no_disponible' => 'El terreno de esta solicitud ya no existe. Crea una solicitud nueva con otro terreno.',
         'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
-        'sin_permiso_para_finalizar' => 'Solo el cliente de la solicitud puede finalizar el servicio.',
     ],
 
     // Edición de la solicitud antes de adjudicar (ADR 0065).

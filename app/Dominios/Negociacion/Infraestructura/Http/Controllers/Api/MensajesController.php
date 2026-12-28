@@ -75,7 +75,7 @@ final class MensajesController
             new OA\Response(response: 200, description: 'Mensajes.', content: new OA\JsonContent(required: ['mensajes', 'cursor', 'solo_lectura'], properties: [
                 new OA\Property(property: 'mensajes', type: 'array', items: new OA\Items(ref: '#/components/schemas/Mensaje')),
                 new OA\Property(property: 'cursor', type: 'integer', nullable: true),
-                new OA\Property(property: 'solo_lectura', description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.', type: 'boolean'),
+                new OA\Property(property: 'solo_lectura', description: 'Verdadero si el chat no admite escribir: el trabajo terminó (`finalizada` o `calificada`, ADR 0102) o se rescindió, o hay un bloqueo entre las partes. El historial se sigue leyendo.', type: 'boolean'),
                 new OA\Property(property: 'cerrado_por_bloqueo', description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.', type: 'boolean'),
                 new OA\Property(property: 'bloqueaste', description: 'El bloqueo lo hiciste tú: la app puede ofrecer «Desbloquear» con `bloqueo_id`.', type: 'boolean'),
                 new OA\Property(property: 'bloqueo_id', description: 'Solo cuando `bloqueaste`: el id para `POST /api/bloqueos/{id}/desbloquear`.', type: 'integer', nullable: true),
@@ -118,7 +118,7 @@ final class MensajesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/mensajes',
         operationId: 'enviarMensaje',
-        description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.',
+        description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.',
         summary: 'Enviar un mensaje',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['uuid_cliente', 'texto'], properties: [
@@ -154,7 +154,7 @@ final class MensajesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/mensajes/fotos',
         operationId: 'enviarFotoDeMensaje',
-        description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.',
+        description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.',
         summary: 'Enviar una foto',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['uuid_cliente', 'archivo'], properties: [

@@ -72,7 +72,7 @@ Con `bin/demo` es `bin/demo reset`.
 4. **Negociación.** El cliente compara (`GET /api/solicitudes/{id}/ofertas`), contraoferta (`POST /api/ofertas/{id}/contraofertar`), rechaza o acepta (`POST /api/ofertas/{id}/aceptar`). Aceptar adjudica: las demás ofertas se cierran y se abren el contacto y el chat.
 5. **Chat.** Cliente y proveedor conversan (`GET` y `POST /api/solicitudes/{id}/mensajes`, con `despues` como cursor).
 6. **Mis servicios.** El proveedor y su operador ven lo que les adjudicaron, con el contacto del cliente (`GET /api/proveedores/mi/servicios`). Cómo se trabaja en el lote lo acuerdan las partes en persona: la API no recibe avance, fotos ni ubicación (ADR 0052).
-7. **Cierre.** El cliente finaliza (`POST /api/solicitudes/{id}/finalizar`): la solicitud queda `finalizada` con el monto a pagar, que se acuerda fuera de la app. Cualquiera de las partes puede en cambio rescindir con motivo (`POST /api/solicitudes/{id}/rescindir`).
+7. **Cierre.** El operador finaliza (`POST /api/solicitudes/{id}/finalizar`): la solicitud queda `finalizada` con el monto a pagar, que se acuerda fuera de la app. Cualquiera de las partes puede en cambio rescindir con motivo (`POST /api/solicitudes/{id}/rescindir`).
 8. **Calificación.** El cliente califica al proveedor y al operador (`POST /api/solicitudes/{id}/calificaciones`); el proveedor califica al cliente en privado (`POST /api/solicitudes/{id}/calificar-cliente`) y ve su reputación (`GET /api/reputacion`). Cualquiera de las partes puede abrir un reclamo.
 
 El contrato de cada endpoint es `docs/api/openapi.yaml`.

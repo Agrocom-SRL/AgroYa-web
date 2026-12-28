@@ -9,7 +9,7 @@
     "respuesta": {
         "estado": 409,
         "cuerpo": {
-            "message": "Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.",
+            "message": "Solo puedes marcar «Trabajo terminado» en un trabajo adjudicado o en ejecución. Este ya no está en ese punto.",
             "codigo": "estado_no_permite_finalizar"
         }
     }

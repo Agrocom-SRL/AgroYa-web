@@ -4,7 +4,7 @@
 
 ## Qué registra la plataforma del servicio
 
-Quién acordó qué, a qué precio y cómo terminó: la oferta aceptada, la conversación, el cierre por el cliente o la rescisión, las calificaciones y los reclamos. No hay seguimiento de la ejecución: la plataforma no recibe el avance, las fotos de avance, las hectáreas que el operador dice haber cubierto ni su ubicación (ADR 0052). Cómo trabaja, cuándo vuela y con qué condiciones lo acuerdan en persona el cliente y el operador.
+Quién acordó qué, a qué precio y cómo terminó: la oferta aceptada, la conversación, el cierre por el operador o la rescisión, las calificaciones y los reclamos. No hay seguimiento de la ejecución: la plataforma no recibe el avance, las fotos de avance, las hectáreas que el operador dice haber cubierto ni su ubicación (ADR 0052). Cómo trabaja, cuándo vuela y con qué condiciones lo acuerdan en persona el cliente y el operador.
 
 ## Qué ve el cliente
 

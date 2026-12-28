@@ -1535,7 +1535,7 @@ paths:
                     nullable: true
                   solo_lectura:
                     type: boolean
-                    description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.'
+                    description: 'Verdadero si el chat no admite escribir: el trabajo terminó (`finalizada` o `calificada`, ADR 0102) o se rescindió, o hay un bloqueo entre las partes. El historial se sigue leyendo.'
                   cerrado_por_bloqueo:
                     type: boolean
                     description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.'
@@ -1573,7 +1573,7 @@ paths:
       tags:
         - Mensajes
       summary: 'Enviar un mensaje'
-      description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.'
+      description: 'Escribe un mensaje de texto a la otra parte (las fotos van por `POST /api/solicitudes/{id}/mensajes/fotos`). Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.'
       operationId: enviarMensaje
       parameters:
         -
@@ -1647,7 +1647,7 @@ paths:
       tags:
         - Mensajes
       summary: 'Enviar una foto'
-      description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. Con el plazo cerrado responde 409 `chat_cerrado`.'
+      description: 'Envía una foto a la otra parte (multipart): menos de 300 KB (la app la comprime antes; si no, 422 `evidencia_muy_grande`), jpg, png o webp, con un pie opcional de hasta 280 caracteres. Se guarda en el disco privado y se descarga con `GET /api/mensajes/{id}/archivo`. Idempotente por `uuid_cliente`: reintentar responde 200 con el mismo mensaje. Se avisa a la otra parte. El chat se cierra al finalizar el trabajo (ADR 0102): desde ahí responde 409 `chat_cerrado`, salvo que haya un reclamo abierto.'
       operationId: enviarFotoDeMensaje
       parameters:
         -
@@ -6929,8 +6929,8 @@ paths:
     post:
       tags:
         - Solicitudes
-      summary: 'Finalizar el servicio (cliente)'
-      description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.'
+      summary: 'Marcar «Trabajo terminado» (operador)'
+      description: 'El operador marca «Trabajo terminado» (ADR 0102). Lo pide el proveedor adjudicado (titular u operador), con la misma regla de partes que `POST /api/solicitudes/{id}/rescindir`. Pasa de `adjudicada` o `en_ejecucion` a `finalizada`, sin exigir que se haya marcado «Trabajo iniciado». `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) y avisa a la contraparte de quien finalizó. Sin cuerpo: se envía vacío o `{}`. **Obsoleto:** el cliente de la solicitud todavía puede pedirlo, solo por compatibilidad con las apps 1.0.2 ya instaladas; una app nueva de cliente no debe usarlo y se retirará según el criterio del ADR 0102.'
       operationId: finalizarSolicitud
       parameters:
         -
@@ -6954,9 +6954,9 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de proveedor ni de cliente.'
         '404':
-          description: 'No existe o es de otro cliente.'
+          description: 'No existe o la cuenta no es parte del trabajo: no se confirma que existe (invariante 5).'
         '409':
           description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).'
           content:
@@ -11229,7 +11229,7 @@ components:
     ServicioDelProveedor:
       type: object
       title: 'Servicio del proveedor'
-      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).'
+      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del trabajo (hectáreas solicitadas y 100).'
       properties:
         id:
           type: integer
@@ -11287,6 +11287,24 @@ components:
         urgente:
           type: boolean
           example: false
+        limpieza:
+          type: string
+          description: 'Obstáculos del terreno que declaró el cliente (los nombres están en `GET /api/catalogos/productos`). Nulo si no lo declaró.'
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+          example: algunos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), separados pero cercanos (`separados`) o distantes entre sí (`distantes`). Nulo si el cliente no la declaró.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
+          example: continuos
         observaciones:
           type: string
           nullable: true

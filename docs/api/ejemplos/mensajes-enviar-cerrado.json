@@ -1,0 +1,20 @@
+{
+    "operationId": "enviarMensaje",
+    "descripcion": "Terminado el trabajo, el chat queda de solo lectura: escribir responde 409 `chat_cerrado`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/1/mensajes",
+        "autenticada": true,
+        "cuerpo": {
+            "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e24",
+            "texto": "Gracias por el trabajo."
+        }
+    },
+    "respuesta": {
+        "estado": 409,
+        "cuerpo": {
+            "message": "El chat de este servicio ya se cerró: solo puedes leer los mensajes.",
+            "codigo": "chat_cerrado"
+        }
+    }
+}
