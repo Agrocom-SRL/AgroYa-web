@@ -1686,7 +1686,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no usa el chat.'
+          description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no es de la cuenta.'
         '409':
@@ -1764,7 +1764,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no usa el chat.'
+          description: 'El rol del token no usa el chat. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no es de la cuenta.'
         '409':
@@ -2391,7 +2391,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2708,7 +2708,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2759,7 +2759,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -3727,11 +3727,11 @@ paths:
                   example: true
                 acepta_terminos_version:
                   type: string
-                  description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  description: 'Versión de los términos que la app mostró (`GET /api/legal/vigentes`) y la persona aceptó. Se guarda con la fecha; si no llega, se anota la vigente. Nunca rechaza el registro (ADR 0108).'
                   example: 2026-2
                 acepta_privacidad_version:
                   type: string
-                  description: 'Versión de la privacidad aceptada; debe ser la vigente.'
+                  description: 'Versión de la privacidad que la app mostró y la persona aceptó; igual que la de los términos.'
                   example: 2026-2
                 uuid_dispositivo:
                   type: string
@@ -3814,7 +3814,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo). `version_legal_desactualizada` ya no se responde aquí (ADR 0108); el esquema se conserva por las apps instaladas.'
           content:
             application/json:
               schema:
@@ -4191,8 +4191,8 @@ paths:
     post:
       tags:
         - Legal
-      summary: 'Retirada: no hace nada, responde la cuenta al día'
-      description: 'Retirada (2026-12-22): la aceptación de los documentos legales por cuenta ya no existe (no se exige al registrar ni se guarda). La ruta se conserva sin hacer nada, para que una app instalada que todavía la llame no reciba un error: siempre responde `200` con `legal_pendiente: null`. Límite de 10 por minuto.'
+      summary: 'Acepta los términos y la privacidad, una sola vez'
+      description: 'La cuenta que creó la oficina acepta en su primer ingreso las versiones vigentes de los términos y de la privacidad que la app le mostró (las de `legal_pendiente`). Se guarda la versión y la fecha, una sola vez: no se vuelve a pedir aunque los documentos cambien. Si la cuenta no debe nada, no hace nada y responde `200`. Si falta una versión o no es la vigente, `422` con `codigo: version_legal_desactualizada` y las vigentes: la app recarga los textos. Límite de 10 por minuto.'
       operationId: aceptarDocumentosLegales
       requestBody:
         content:
@@ -4202,16 +4202,16 @@ paths:
               properties:
                 terminos_version:
                   type: string
-                  description: 'Se ignora.'
+                  description: 'Versión de los términos que la app mostró.'
                   example: 2026-6
                 privacidad_version:
                   type: string
-                  description: 'Se ignora.'
+                  description: 'Versión de la política de privacidad que la app mostró.'
                   example: 2026-7
         required: false
       responses:
         '200':
-          description: 'Siempre: no hace nada.'
+          description: 'La cuenta quedó al día (o ya lo estaba).'
           content:
             application/json:
               schema:
@@ -4219,13 +4219,19 @@ paths:
                 properties:
                   legal_pendiente:
                     type: object
-                    description: 'Siempre `null`.'
+                    description: 'Siempre `null`: la cuenta no debe nada.'
                     nullable: true
                     example: null
                 required:
                   - legal_pendiente
         '401':
           description: 'Token ausente, revocado o caducado.'
+        '422':
+          description: 'Falta una versión o no es la vigente (`codigo: version_legal_desactualizada`, con los campos en `errors` y las `vigentes`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionLegalDesactualizada'
         '429':
           description: 'Más de 10 intentos por minuto; reintentar tras `Retry-After` segundos.'
       security:
@@ -6244,11 +6250,11 @@ paths:
                   example: true
                 acepta_terminos_version:
                   type: string
-                  description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  description: 'Versión de los términos que la app mostró (`GET /api/legal/vigentes`) y la persona aceptó. Se guarda con la fecha; si no llega, se anota la vigente. Nunca rechaza el registro (ADR 0108).'
                   example: 2026-2
                 acepta_privacidad_version:
                   type: string
-                  description: 'Versión de la privacidad aceptada; debe ser la vigente.'
+                  description: 'Versión de la privacidad que la app mostró y la persona aceptó; igual que la de los términos.'
                   example: 2026-2
                 uuid_dispositivo:
                   type: string
@@ -6324,7 +6330,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo). `version_legal_desactualizada` ya no se responde aquí (ADR 0108); el esquema se conserva por las apps instaladas.'
           content:
             application/json:
               schema:
@@ -6585,7 +6591,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'El terreno no existe o es de otro cliente.'
         '422':
@@ -6835,7 +6841,7 @@ paths:
         '401':
           description: 'Sin token de dispositivo.'
         '403':
-          description: 'La cuenta no puede gestionar solicitudes.'
+          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
         '409':
@@ -6917,7 +6923,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -6984,7 +6990,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.'
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -7110,7 +7116,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -10699,11 +10705,11 @@ components:
     LegalPendiente:
       type: object
       title: 'Documentos legales pendientes de aceptar'
-      description: 'Solo los documentos que la cuenta todavía no aceptó en su versión vigente (ADR 0077). En la sesión (`/api/auth/token`, `/api/auth/sesion`, `/api/auth/renovar`) el campo `legal_pendiente` es este objeto o `null` si la cuenta está al día; la API siempre lo envía.'
+      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o una empresa y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
       properties:
         terminos:
           type: object
-          description: 'Presente solo si los términos están pendientes.'
+          description: 'Los términos vigentes.'
           properties:
             version:
               type: string
@@ -10717,7 +10723,7 @@ components:
             - url
         privacidad:
           type: object
-          description: 'Presente solo si la privacidad está pendiente.'
+          description: 'La política de privacidad vigente.'
           properties:
             version:
               type: string
@@ -10729,6 +10735,23 @@ components:
           required:
             - version
             - url
+    AceptacionPendiente:
+      type: object
+      title: 'Aceptación de los documentos legales pendiente'
+      description: 'Cuerpo del `403 aceptacion_pendiente` (ADR 0108): la cuenta la creó la oficina y todavía no aceptó los términos ni la privacidad.'
+      properties:
+        message:
+          type: string
+        codigo:
+          type: string
+          enum:
+            - aceptacion_pendiente
+        legal_pendiente:
+          $ref: '#/components/schemas/LegalPendiente'
+      required:
+        - message
+        - codigo
+        - legal_pendiente
     DatosPersonalesEditables:
       type: object
       title: 'Datos personales editables'
@@ -10936,7 +10959,7 @@ components:
     VersionLegalDesactualizada:
       type: object
       title: 'Versión legal desactualizada'
-      description: 'Respuesta 422 de un registro cuya versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.'
+      description: 'Respuesta 422 de `POST /api/cuenta/aceptaciones` cuando la versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.'
       properties:
         message:
           type: string
@@ -10948,7 +10971,7 @@ components:
           example: version_legal_desactualizada
         errors:
           type: object
-          description: 'El campo o los campos cuya versión no es la vigente (`acepta_terminos_version`, `acepta_privacidad_version`).'
+          description: 'El campo o los campos cuya versión no es la vigente (`terminos_version`, `privacidad_version`).'
           additionalProperties:
             type: array
             items:

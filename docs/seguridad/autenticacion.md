@@ -66,7 +66,7 @@ La persona elimina su cuenta desde la app: `GET /api/cuenta/eliminacion` informa
 
 ## Aceptación de términos y privacidad
 
-La app pide marcar la aceptación de los términos y la privacidad antes de crear la cuenta (`GET /api/legal/vigentes`). El servidor no la exige ni la guarda, y `legal_pendiente` es siempre `null`: no se vuelve a pedir cuando cambia la versión (enmienda del 2026-12-22 al ADR 0077).
+La app pide marcar la aceptación de los términos y la privacidad antes de crear la cuenta (`GET /api/legal/vigentes`). El servidor guarda la versión y la fecha. Una cuenta creada por la oficina o por el encargado de una empresa acepta en su primer ingreso: la sesión trae `legal_pendiente` y, hasta aceptar con `POST /api/cuenta/aceptaciones`, publicar, negociar, escribir y subir fotos o documentos responden `403 aceptacion_pendiente`. Se acepta una sola vez: no se vuelve a pedir cuando cambia la versión (ADR 0108).
 
 ## Verificación de identidad
 

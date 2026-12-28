@@ -37,14 +37,14 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'VersionLegalDesactualizada',
     title: 'Versión legal desactualizada',
-    description: 'Respuesta 422 de un registro cuya versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.',
+    description: 'Respuesta 422 de `POST /api/cuenta/aceptaciones` cuando la versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.',
     required: ['message', 'codigo', 'errors', 'vigentes'],
     properties: [
         new OA\Property(property: 'message', type: 'string', example: 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.'),
         new OA\Property(property: 'codigo', type: 'string', enum: ['version_legal_desactualizada'], example: 'version_legal_desactualizada'),
         new OA\Property(
             property: 'errors',
-            description: 'El campo o los campos cuya versión no es la vigente (`acepta_terminos_version`, `acepta_privacidad_version`).',
+            description: 'El campo o los campos cuya versión no es la vigente (`terminos_version`, `privacidad_version`).',
             type: 'object',
             additionalProperties: new OA\AdditionalProperties(type: 'array', items: new OA\Items(type: 'string')),
         ),

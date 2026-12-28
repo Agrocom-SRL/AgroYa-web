@@ -22,9 +22,8 @@ use Illuminate\Support\Facades\DB;
  * proveedor `pendiente` con su propio operador, y la sesión del dispositivo.
  * Si algo falla, nada queda escrito y el token no se gasta. El documento, el correo y lo demás se completan con la
  * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) ya no tiene ruta pública: queda para el alta del panel.
- * Hasta el 2026-12-22 también exigía y guardaba la aceptación de los documentos legales; se retiró. Los campos
- * `acepta_terminos_version`, `acepta_privacidad_version` y `mayor_de_edad` que todavía manda la app instalada se
- * reciben y se ignoran.
+ * La casilla del registro es la aceptación única de los documentos legales (ADR 0108) y se guarda acá, sin rechazar el
+ * registro por la versión. `mayor_de_edad` se recibe y se ignora.
  *
  * Decisión del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda
  * cuenta que se registra por su cuenta es `independiente` (su propio operador), sin importar lo que `tipo`
@@ -39,7 +38,7 @@ final class RegistrarProveedorPorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version?: ?string, acepta_privacidad_version?: ?string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{proveedor: Proveedor, sesion: array<string, mixed>}
      *
      * @throws TokenDeVerificacionInvalido si el token no existe, venció, ya se usó o es de otra app.
@@ -67,6 +66,7 @@ final class RegistrarProveedorPorCelular
                 throw new CuentaYaRegistrada(TipoCuenta::Proveedor);
             }
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
+            $this->celular->aceptarDocumentosLegales($usuarioId, TipoCuenta::Proveedor, $datos['acepta_terminos_version'] ?? null, $datos['acepta_privacidad_version'] ?? null);
 
             $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
 

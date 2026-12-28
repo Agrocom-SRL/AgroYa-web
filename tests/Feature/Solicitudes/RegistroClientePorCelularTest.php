@@ -128,7 +128,7 @@ it('crea la cuenta sin usuario ni contraseña, con el correo verificado y el cel
         ->and($usuario->telefono_verificado_en)->toBeNull()
         ->and($usuario->name)->toBe('Rosa Condori')
         ->and(DB::table('sol_clientes')->where('usuario_id', $usuario->id)->count())->toBe(1)
-        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBe(0)
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBe(2)
         ->and(DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuario->id)->count())->toBe(1)
         ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
 });
@@ -173,21 +173,25 @@ it('permite el mismo teléfono con una cuenta de proveedor', function () {
     expect(SecUser::query()->count())->toBe(2);
 });
 
-it('acepta y se ignora cualquier versión legal que mande una app instalada', function () {
+it('guarda la versión legal que mostró la app, aunque sea vieja, sin rechazar el registro', function () {
     [$token] = tokenDeCelular();
 
     registrarPorCelular(cuerpoPorCelular($token, ['acepta_terminos_version' => '1999-1']))->assertCreated();
-    expect(DB::table('sec_aceptaciones')->count())->toBe(0)
+    expect(DB::table('sec_aceptaciones')->where('documento', 'terminos')->value('version'))->toBe('1999-1')
+        ->and(DB::table('sec_aceptaciones')->where('app', 'cliente')->whereNull('uuid_dispositivo')->count())->toBe(2)
         ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
 });
 
-it('registra sin los campos de aceptación: ya no son obligatorios', function () {
+it('registra sin los campos de aceptación y anota las versiones vigentes', function () {
     [$token] = tokenDeCelular();
     $cuerpo = cuerpoPorCelular($token);
     unset($cuerpo['mayor_de_edad'], $cuerpo['acepta_terminos_version'], $cuerpo['acepta_privacidad_version']);
 
     registrarPorCelular($cuerpo)->assertCreated();
-    expect(DB::table('sec_aceptaciones')->count())->toBe(0);
+    expect(DB::table('sec_aceptaciones')->pluck('version', 'documento')->all())->toEqual([
+        'terminos' => config('legal.documentos.terminos.version'),
+        'privacidad' => config('legal.documentos.privacidad.version'),
+    ]);
 });
 
 it('valida los campos obligatorios', function () {

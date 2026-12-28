@@ -27,11 +27,11 @@ final class RegistrarClientePorCelularRequest extends FormRequest
             'empresa' => ['nullable', 'string', 'max:150'],
             // La cédula de identidad (ADR 0093): crea o enlaza a la persona de la cuenta (ADR 0046, punto 7).
             ...ReglasDeContacto::reglasDocumentoDeIdentidad('documento_identidad', true),
-            // La aceptación de términos y privacidad se retiró (2026-12-22): lo que la app instalada todavía
-            // mande en estos tres campos se recibe y se ignora, sin exigirlo ni validarlo.
+            // La casilla del registro es la aceptación única (ADR 0108): se guarda la versión que la app mostró y, si no
+            // la envía, la vigente. Nunca bloquea el registro. `mayor_de_edad` se recibe y no se guarda.
             'mayor_de_edad' => ['sometimes'],
-            'acepta_terminos_version' => ['sometimes', 'string', 'max:20'],
-            'acepta_privacidad_version' => ['sometimes', 'string', 'max:20'],
+            'acepta_terminos_version' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'acepta_privacidad_version' => ['sometimes', 'nullable', 'string', 'max:20'],
             'uuid_dispositivo' => ['required', 'uuid'],
             'nombre_dispositivo' => ['nullable', 'string', 'max:120'],
         ];

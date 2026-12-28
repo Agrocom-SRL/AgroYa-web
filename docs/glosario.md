@@ -21,7 +21,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Vencimiento por inactividad** | La sesión de la app no vence mientras se use: cada petición corre el vencimiento del token a 90 días; vence tras 90 días sin uso, al cerrar sesión o al eliminar la cuenta | ADR 0087 |
 | **Correo de respaldo** | Correo de la cuenta de app al que llegan los códigos para recuperar el acceso y cambiar el teléfono | ADR 0046 |
 | **Recuperar mi acceso** | Ya no existe: las cuentas de app no tienen contraseña y se vuelve a entrar con el código que llega al correo. Si la persona perdió su correo, la oficina le carga otro desde el panel | ADR 0082, ADR 0089 |
-| **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó al registrarse | ADR 0046 |
+| **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó, una sola vez: al registrarse o en el primer ingreso si otra persona creó la cuenta | ADR 0046, ADR 0108 |
 | **Contador de solicitudes abiertas** | Número que ve el proveedor no aprobado en lugar del mapa, filtrable por departamento, para saber cuántos trabajos no puede ver todavía | ADR 0045, 0046 |
 | **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los operadores de la empresa y puede liberarlos | ADR 0046 |
 | **Vínculo de operador** | Relación entre la cuenta de un operador y una empresa, con el consentimiento de ambos; el encargado la libera para que el operador trabaje por su cuenta | ADR 0046 |

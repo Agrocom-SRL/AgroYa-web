@@ -171,9 +171,9 @@ test('regresión: las reglas del alta de la oficina no piden correo, declaració
 
 // --- Retiro de la aceptación por cuenta (decisión del dueño, 2026-12-22) --------------------------------------
 //
-// El registro ya no exige que la versión aceptada sea la vigente, ni guarda ninguna constancia: ni siquiera una
-// versión vieja de los términos o de la privacidad bloquea el alta, y la cuenta nace sin ninguna fila en
-// `sec_aceptaciones` ni `mayoria_declarada_en`. `ConstanciaDeRegistro` solo sigue existiendo por el token de
+// Estos casos de uso son los del alta de la oficina: no guardan ninguna aceptación. La aceptación única (ADR 0108) la
+// guarda el registro por celular o, en estas cuentas, el primer ingreso ({@see ReaceptacionLegalTest}). Una versión
+// vieja de los términos o de la privacidad no bloquea el alta. `ConstanciaDeRegistro` solo sigue existiendo por el token de
 // verificación del teléfono (ADR 0071): las versiones que trae ya no se usan para nada.
 
 test('una versión vieja de los términos ya no bloquea el registro del cliente, y no crea ninguna aceptación', function () {
@@ -224,7 +224,7 @@ test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin acep
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
-test('eliminar la cuenta no toca sec_aceptaciones: nunca tuvo ninguna fila', function () {
+test('eliminar una cuenta que nunca aceptó no falla ni crea filas', function () {
     $datos = autorregistroDeCliente();
     $cliente = app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
 
