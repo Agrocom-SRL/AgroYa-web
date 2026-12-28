@@ -21,6 +21,8 @@ Google exige aceptar los términos antes de crear contenido, sin poder saltarlo 
 - Las cuentas demo (`agroya:demo`, `agroya:cuentas-demo`) se crean en nombre de un administrador, así que nacen con la aceptación anotada para entrar directo. Las demo ya creadas la ven una vez.
 - El panel sigue sin mostrar aceptaciones (ADR 0077, enmienda del 2026-12-22).
 
+- La versión aceptada no decide qué términos rigen un trabajo: rige la publicada el día en que se adjudicó ([`legal.md`](../politicas/legal.md)).
+
 ## Alternativas descartadas
 
 - **Una columna nueva para marcar la cuenta creada por la oficina.** `created_by` ya lo dice y no hace falta migrar datos.
