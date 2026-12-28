@@ -95,6 +95,8 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 ventanaDesde: $solicitud->ventana_desde?->toDateString(),
                 ventanaHasta: $solicitud->ventana_hasta?->toDateString(),
                 urgente: $solicitud->urgente,
+                limpieza: $solicitud->limpieza?->value,
+                disposicionLotes: $solicitud->disposicion_lotes?->value,
                 observaciones: $solicitud->observaciones,
                 terreno: [
                     'nombre' => $solicitud->terreno->nombre,
