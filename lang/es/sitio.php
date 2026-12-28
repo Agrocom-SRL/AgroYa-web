@@ -90,7 +90,7 @@ return [
                 [
                     'numero' => '04',
                     'titulo' => 'Trabajo terminado y calificación',
-                    'texto' => 'Cuando el trabajo está hecho, lo marcas como terminado y pagas directo al operador. Luego cada parte califica a la otra.',
+                    'texto' => 'Cuando el trabajo está hecho, el operador lo marca como terminado y le pagas directo. Luego cada parte califica a la otra.',
                     'dato' => '★ 4,9',
                 ],
             ],
@@ -108,7 +108,7 @@ return [
                     'Recibe ofertas y conversa con los operadores que te interesen.',
                     'Marca una solicitud como urgente cuando el tiempo apremia.',
                     'Ve el trabajo con el operador, el dron, el precio y el monto acordado.',
-                    'Marca el trabajo terminado y califica al operador.',
+                    'Califica al operador cuando marque el trabajo como terminado.',
                 ],
             ],
             'operador' => [

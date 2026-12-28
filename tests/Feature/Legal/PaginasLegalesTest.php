@@ -62,7 +62,7 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-12', '2026-12-22'],
+    'términos' => ['terminos', '2026-13', '2026-12-28'],
     'privacidad' => ['privacidad', '2026-12', '2026-12-22'],
 ]);
 
