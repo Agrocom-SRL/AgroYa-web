@@ -22,6 +22,13 @@ return [
         'cuenta_fuera_de_espera' => 'Quitamos tu cuenta de espera: ya puedes operar con normalidad. Motivo: :motivo',
         'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud de cambio de datos: tus datos ya están actualizados.',
         'cambio_de_datos_rechazado' => 'Rechazamos tu solicitud de cambio de datos. Motivo: :motivo',
+        'cliente_registrado' => ':nombre se registró como cliente.',
+        'documentos_por_revisar' => ':nombre envió documentos a revisión.',
+        'dron_por_revisar' => ':nombre envió un dron a revisión.',
+        'cambio_de_datos_solicitado' => ':nombre pidió cambiar sus datos.',
+        'reclamo_con_respuesta' => 'Hay una respuesta en el reclamo #:reclamo.',
+        'ticket_reabierto' => ':nombre reabrió su ticket de soporte.',
+        'reporte_del_chat_abierto' => 'Hay un reporte del chat en la solicitud #:solicitud.',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
         // El dron con el que oferta (ADR 0105).
         'dron_principal_cambiado' => 'Tu dron principal ahora es «:nuevo», porque «:anterior» ya no está aprobado. Puedes elegir otro en tus drones.',

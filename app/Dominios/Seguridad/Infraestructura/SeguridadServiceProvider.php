@@ -26,6 +26,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
+use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -85,6 +86,7 @@ final class SeguridadServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un
         // controlador web de OTRO módulo (p. ej. Solicitudes) nunca
         // importa `SecUser` — pide el permiso/la cáscara por acá.

@@ -72,6 +72,31 @@
             data-form-type="other"
         />
 
+        <x-atoms.select
+            name="valores[correo.avisos_activos]"
+            id="ag-cfg-avisos-activos"
+            :label="__('configuracion.claves')['correo.avisos_activos']"
+            :options="['1' => __('configuracion.correo.avisos_si'), '0' => __('configuracion.correo.avisos_no')]"
+            :value="$valor('correo.avisos_activos', '1')"
+            :error="$errors->first('valores.correo.avisos_activos')"
+            :disabled="! $puedeEditar"
+        />
+
+        {{-- El estado va como etiqueta, igual que el de la contraseña (ADR 0110). --}}
+        @if ($avisosSinDestinatario ?? false)
+            <div class="ag-form-section__field--full">
+                <x-atoms.badge variant="warning" icon="warning">{{ __('configuracion.correo.sin_destinatarios') }}</x-atoms.badge>
+            </div>
+        @endif
+
+        @include('seguridad::pages.configuracion._campo', [
+            'fila' => $porClave['correo.avisos_destinatarios'],
+            'grupo' => 'correo',
+            'antiguos' => $antiguos,
+            'etiqueta' => __('configuracion.claves')['correo.avisos_destinatarios'],
+            'ayuda' => __('configuracion.correo.ayuda_avisos'),
+        ])
+
         @include('seguridad::pages.configuracion._campo', [
             'fila' => $password,
             'grupo' => 'correo',
@@ -92,7 +117,7 @@
     @endif
 </form>
 
-@include('seguridad::pages.configuracion._quitar', ['filas' => [$password], 'grupo' => 'correo'])
+@include('seguridad::pages.configuracion._quitar', ['filas' => [$password, $porClave['correo.avisos_destinatarios']], 'grupo' => 'correo'])
 
 @if ($puedeEditar)
     <form class="ag-configuracion__prueba" method="POST" action="{{ route('panel.configuracion.correo.prueba') }}">

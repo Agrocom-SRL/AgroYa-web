@@ -10,7 +10,7 @@ namespace App\Dominios\Solicitudes\Contratos;
 interface LecturaMercado
 {
     /**
-     * Solicitudes `abierta` o `con_ofertas` que cumplen los filtros de contenido
+     * Solicitudes `abierta` o `con_ofertas` de clientes sin sanción (ADR 0058) que cumplen los filtros de contenido
      * (hectáreas, precio, fecha, cultivo, categoría de cultivo, tipo y urgencia). El encuadre
      * lo resuelve quien llama, porque depende del centro de los lotes.
      *
@@ -19,6 +19,9 @@ interface LecturaMercado
      */
     public function abiertas(array $filtros): array;
 
-    /** Una solicitud del mercado con su detalle previo a ofertar; `null` si no está `abierta` ni `con_ofertas`. */
-    public function abierta(int $solicitudId): ?DatosSolicitudAbierta;
+    /**
+     * Una solicitud del mercado con su detalle previo a ofertar; `null` si no está `abierta` ni `con_ofertas`, o si su cliente
+     * está sancionado y no se pide `$deSancionado` (quien ya negocia en ella).
+     */
+    public function abierta(int $solicitudId, bool $deSancionado = false): ?DatosSolicitudAbierta;
 }

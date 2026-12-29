@@ -160,6 +160,14 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'cambio_de_datos_aprobado' => [],
         'cambio_de_datos_rechazado' => ['motivo'],
         'proveedor_registrado' => ['tipo', 'nombre'],
+        // Lo que entra a revisión o a atención (ADR 0110).
+        'cliente_registrado' => ['nombre'],
+        'documentos_por_revisar' => ['nombre'],
+        'dron_por_revisar' => ['nombre'],
+        'cambio_de_datos_solicitado' => ['nombre'],
+        'reclamo_con_respuesta' => ['reclamo'],
+        'reporte_del_chat_abierto' => ['solicitud'],
+        'ticket_reabierto' => ['nombre'],
         // Avisos del modelo anterior (se conservan para leer los ya entregados).
         'oferta_creada' => ['solicitud', 'hectareas', 'hora'],
         'oferta_vencida' => ['referencia'],

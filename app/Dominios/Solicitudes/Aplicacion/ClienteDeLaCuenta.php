@@ -91,6 +91,21 @@ final class ClienteDeLaCuenta
     }
 
     /**
+     * Frena solo a la cuenta sancionada (suspendida, de baja o restringida), con las mismas respuestas que publicar. La
+     * `pendiente` o `rechazada` pasa: sigue preparando sus borradores (ADR 0046, punto 12).
+     *
+     * @throws SolicitudInvalida|CuentaNoAprobada|CuentaRestringida
+     */
+    public function exigirSinSancion(int $usuarioId): void
+    {
+        if (in_array($this->resolver($usuarioId)->estado, [EstadoAprobacion::Suspendido, EstadoAprobacion::Baja], true)) {
+            $this->aprobado($usuarioId);
+        }
+
+        $this->restricciones->exigirSinRestriccion($usuarioId);
+    }
+
+    /**
      * La cuenta que un administrador puso «en espera» no publica ni republica solicitudes nuevas (ADR 0066). Solo eso: aceptar, contraofertar,
      * editar lo que ya tiene, el chat, finalizar, calificar y los reclamos no pasan por acá.
      *

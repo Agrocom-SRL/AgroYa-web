@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosFotoDeDron;
+use App\Dominios\Flota\Contratos\Eventos\DronEnviadoARevision;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -49,6 +50,8 @@ final class GestionarFotosDeDron
         $foto = $this->guardar->ejecutar($archivo, "drones/{$dron->id}/fotos") ?? throw OperacionDeFlotaInvalida::fotoDeDronIlegible();
 
         $id = $this->estados->crear($dron->id, $foto->ruta, $usuarioId);
+
+        event(new DronEnviadoARevision($dron->id, $usuarioId));
 
         return $this->fila($id);
     }

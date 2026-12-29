@@ -77,14 +77,15 @@ final class MercadoDeSolicitudes
     public function detalle(int $usuarioId, int $solicitudId): array
     {
         $proveedor = $this->habilitado($usuarioId);
-        $solicitud = $this->mercado->abierta($solicitudId) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
+        // La de un cliente sancionado solo la sigue viendo quien ya negocia en ella.
+        $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
+        $solicitud = $this->mercado->abierta($solicitudId, $negociacion !== null) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
 
         // Un cliente bloqueado (o que bloqueó a este proveedor) no existe para él: 404 como cualquier solicitud ajena (ADR 0047, punto 18).
         if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
             throw NegociacionInvalida::ajeno('solicitud_ajena');
         }
 
-        $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
         $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
 

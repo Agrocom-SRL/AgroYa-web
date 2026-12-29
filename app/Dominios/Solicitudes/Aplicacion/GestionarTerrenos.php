@@ -3,7 +3,11 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
+use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -142,6 +146,7 @@ final class GestionarTerrenos
     {
         $this->clientes->activo($usuarioId);
         $terreno = $this->obtener($usuarioId, $terrenoId);
+        $this->exigirSinSancionSiEstaPublicado($usuarioId, $terreno->id);
         // El uuid nace con el registro y no se cambia.
         unset($datos['uuid_cliente']);
 
@@ -156,6 +161,24 @@ final class GestionarTerrenos
         $terreno->fill($datos)->save();
 
         return $terreno->refresh();
+    }
+
+    /**
+     * Un cliente sancionado no cambia la propiedad (ni sus fotos) que los operadores ven en una solicitud publicada (ADR 0058).
+     * Las demás propiedades se editan como siempre.
+     *
+     * @throws SolicitudInvalida|CuentaNoAprobada|CuentaRestringida
+     */
+    public function exigirSinSancionSiEstaPublicado(int $usuarioId, int $terrenoId): void
+    {
+        $publicado = SolicitudServicio::query()
+            ->where('terreno_id', $terrenoId)
+            ->whereIn('estado', [EstadoSolicitud::Abierta->value, EstadoSolicitud::ConOfertas->value])
+            ->exists();
+
+        if ($publicado) {
+            $this->clientes->exigirSinSancion($usuarioId);
+        }
     }
 
     /** Incluye los dados de baja: su uuid ya se usó y un reintento no crea otro. */
