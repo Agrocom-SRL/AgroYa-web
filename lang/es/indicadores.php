@@ -94,4 +94,12 @@ return [
         'clientes' => '{1} :count cliente|[*] :count clientes',
         'operadores' => '{1} :count operador|[*] :count operadores',
     ],
+    'col_puntos' => 'Puntos en contra',
+    'col_promedio' => 'Calificación promedio',
+    'calificaciones_n' => '{0} Sin calificaciones|{1} :count calificación|[2,*] :count calificaciones',
+    'filtro_mostrar' => 'Mostrar',
+    'filtro_orden' => 'Orden',
+    'orden_riesgo' => 'Mayor riesgo primero',
+    'orden_recientes' => 'Actividad más reciente',
+    'orden_antiguos' => 'Actividad más antigua',
 ];

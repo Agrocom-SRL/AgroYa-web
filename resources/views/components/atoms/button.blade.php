@@ -7,7 +7,7 @@
     Props:
     - variant: primary|accent|outline|text|danger|danger-outline|
       warning-outline|success-outline|info-outline|distintivo-1-outline|distintivo-2-outline|
-      alert-outline|neutral-outline|primary-2-outline (default "primary").
+      alert-outline|neutral-outline|primary-2-outline|info|warning|alert|neutral (default "primary").
       danger-outline (auditoría visual externa, obs. #4): mismo tono
       semántico que "danger" pero sin relleno — para acciones dentro de una
       franja de alerta, donde un botón sólido compite con el CTA primario

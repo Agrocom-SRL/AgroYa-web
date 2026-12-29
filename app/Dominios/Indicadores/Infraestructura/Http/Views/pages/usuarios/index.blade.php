@@ -24,25 +24,54 @@
 
             <x-organisms.semaforo-resumen :resumen="$resumen" :filtros="$filtros" />
 
-            <x-molecules.tabs variant="segmented" :items="[
-                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => ! $filtros['todas'] && ! $filtros['cerradas'] && $filtros['nivel'] === null],
-                ['id' => 'todas', 'label' => __('indicadores.ver_todas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'todas']), 'active' => $filtros['todas'] && $filtros['nivel'] === null],
-                ['id' => 'cerradas', 'label' => __('indicadores.ver_cerradas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'cerradas']), 'active' => $filtros['cerradas'] && $filtros['nivel'] === null],
-            ]" />
-
             <div class="ag-table-toolbar">
+                <x-organisms.filter-panel
+                    :action="route('panel.calificaciones.usuarios')"
+                    :active-count="count(array_filter([$filtros['ver'], $filtros['nivel'], $filtros['tipo'], $filtros['orden']]))"
+                    :clear-url="route('panel.calificaciones.usuarios', array_filter(['q' => $filtros['q']]))"
+                >
+                    <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                    <x-atoms.select
+                        name="ver"
+                        id="filtro-ver"
+                        :label="__('indicadores.filtro_mostrar')"
+                        :options="['todas' => __('indicadores.ver_todas'), 'cerradas' => __('indicadores.ver_cerradas')]"
+                        :value="$filtros['ver']"
+                        :placeholder="__('indicadores.ver_atencion')"
+                    />
+                    <x-atoms.select
+                        name="nivel"
+                        id="filtro-nivel"
+                        :label="__('indicadores.col_nivel')"
+                        :options="$opcionesNivel"
+                        :value="$filtros['nivel']"
+                        :placeholder="__('solicitudes.panel.filtro_todos')"
+                    />
+                    <x-atoms.select
+                        name="tipo"
+                        id="filtro-tipo"
+                        :label="__('indicadores.col_tipo')"
+                        :options="$opcionesTipo"
+                        :value="$filtros['tipo']"
+                        :placeholder="__('solicitudes.panel.filtro_todos')"
+                    />
+                    <x-atoms.select
+                        name="orden"
+                        id="filtro-orden"
+                        :label="__('indicadores.filtro_orden')"
+                        :options="['recientes' => __('indicadores.orden_recientes'), 'antiguos' => __('indicadores.orden_antiguos')]"
+                        :value="$filtros['orden']"
+                        :placeholder="__('indicadores.orden_riesgo')"
+                    />
+                </x-organisms.filter-panel>
                 <x-molecules.table-search
                     :action="route('panel.calificaciones.usuarios')"
                     :value="$filtros['q']"
                     :placeholder="__('indicadores.buscar')"
                     :clear-label="__('ui.tabla.buscador_limpiar')"
-                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['todas'] ? 'todas' : ($filtros['cerradas'] ? 'cerradas' : null)]"
+                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['ver'], 'orden' => $filtros['orden']]"
                 />
             </div>
-
-            @if ($filtros['nivel'] !== null)
-                <p>{{ __('indicadores.filtrado_por', ['nivel' => __('indicadores.nivel.'.$filtros['nivel'])]) }}{{ $filtros['tipo'] === null ? '' : ' · '.__('indicadores.tipo.'.$filtros['tipo']) }}</p>
-            @endif
 
             @if ($cuentas->isEmpty())
                 <x-molecules.empty-state icon="task_alt" :title="__('indicadores.lista_vacia_titulo')" :detail="__('indicadores.lista_vacia_detalle')" />

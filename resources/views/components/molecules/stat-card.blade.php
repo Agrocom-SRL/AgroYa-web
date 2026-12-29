@@ -51,10 +51,8 @@
       en sistema_diseno_panel.md §1.3).
     - hero (bool, default false): variante protagonista del móvil (maqueta
       5b — cifra 40px). El grid/columna lo decide el llamador.
-    - nivel (nullable): nivel del indicador de cuenta (ADR 0111); la tarjeta
-      toma su color. El nombre del nivel va siempre escrito.
-    - relleno (tinte|solido, default tinte): con `nivel`, franja e ícono de
-      color sobre un tinte suave, o la tarjeta entera del color.
+    - `state` acepta además un nivel del indicador de cuenta (ADR 0111): franja
+      e ícono toman su color (`.ag-semaforo--*`).
     - slot `pie` (opcional): pie con enlaces, en lugar de `foot`.
 --}}
 @props([
@@ -67,15 +65,13 @@
     'footTone' => 'muted',
     'state' => null,
     'hero' => false,
-    'nivel' => null,
-    'relleno' => 'tinte',
 ])
 
 <div
     {{ $attributes->class([
         'ag-stat-card',
         'ag-stat-card--hero' => $hero,
-        "ag-stat-card--nivel ag-stat-card--{$relleno} ag-semaforo--{$nivel}" => $nivel !== null,
+        "ag-semaforo--{$state}" => in_array($state, \App\Dominios\Indicadores\Contratos\NivelesDelIndicador::TODOS, true),
     ]) }}
     @if ($state) data-state="{{ $state }}" @endif
 >

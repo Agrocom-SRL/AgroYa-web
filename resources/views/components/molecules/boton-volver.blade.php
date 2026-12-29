@@ -53,7 +53,7 @@
       y no lleva flecha. `label` es opcional en este modo: solo para un pie
       que dice otra cosa («Cerrar» en una ficha de solo lectura).
 --}}
-@props(['href', 'label' => null, 'retorno' => [], 'cancelar' => false])
+@props(['href', 'label' => null, 'retorno' => [], 'cancelar' => false, 'soloVolver' => false])
 
 @php
     $pila = session('navegacion_pila', []);
@@ -72,6 +72,6 @@
     @if ($cancelar)
         {{ $label ?? __('ui.action.cancel') }}
     @else
-        {{ $tope !== null ? __('ui.navegacion.volver_a', ['origen' => $tope['etiqueta']]) : $label }}
+        {{ $soloVolver ? __('ui.navegacion.volver') : ($tope !== null ? __('ui.navegacion.volver_a', ['origen' => $tope['etiqueta']]) : $label) }}
     @endif
 </x-atoms.button>

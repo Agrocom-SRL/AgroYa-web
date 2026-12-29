@@ -22,17 +22,24 @@
                 'volver_texto' => $ficha['nombre'],
                 'volver_p' => \App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion::profundidad(),
             ])->value();
+            $enlace = fn (int $id): \Illuminate\Support\HtmlString|string => $puedeVerSolicitudes
+                ? new \Illuminate\Support\HtmlString('<a class="ag-conducta__enlace" href="'.e(route('panel.solicitudes.show', $id)).'">'.e(__('indicadores.servicio', ['id' => $id])).'</a>')
+                : __('indicadores.servicio', ['id' => $id]);
         @endphp
         <div class="ag-detalle">
             <x-organisms.page-header :title="$ficha['nombre']" :subtitle="__('indicadores.tipo.'.$sujeto->tipo)">
-                @if ($indicador['suspendida'])
-                    <x-slot:chip>
+                <x-slot:chip>
+                    <x-atoms.semaforo-punto :nivel="$indicador['nivel']" />
+                    @if ($indicador['suspendida'])
                         <x-atoms.badge variant="neutral">{{ __('indicadores.suspendida') }}</x-atoms.badge>
-                    </x-slot:chip>
-                @endif
+                    @endif
+                </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" :label="__('indicadores.volver')" />
-                    <x-atoms.button :href="$urlFicha" variant="outline" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
+                    <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" solo-volver />
+                    <x-atoms.button :href="$urlFicha" variant="info" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
+                    @if ($puedeSuspender)
+                        <x-atoms.button type="button" variant="neutral" icon="block" data-bs-toggle="modal" data-bs-target="#cuenta-suspender-modal">{{ __('indicadores.suspender') }}</x-atoms.button>
+                    @endif
                 </x-slot:actions>
             </x-organisms.page-header>
 
@@ -44,72 +51,18 @@
             @endif
 
             <div class="ag-detalle__kpis">
-                <x-molecules.tarjeta-estado :nivel="$indicador['nivel']" icon="traffic" :label="__('indicadores.col_nivel')" :value="__('indicadores.nivel.'.$indicador['nivel'])" />
-                <x-molecules.tarjeta-estado :nivel="$nivelDeUso" icon="schedule" :label="__('indicadores.col_actividad')" :value="$indicador['ultima_actividad']?->format('d/m/Y') ?? __('indicadores.sin_ultima_actividad_corto')" />
-                <x-molecules.stat-card :label="__('indicadores.col_hechos')" icon="flag" :value="count($indicador['hechos']) + ($indicador['ocultos'] ?? 0)" />
+                <x-molecules.stat-card :state="$indicador['nivel']" :label="__('indicadores.col_puntos')" icon="traffic" :value="$indicador['puntos']" />
+                <x-molecules.stat-card state="warning" :label="__('indicadores.col_hechos')" icon="flag" :value="$indicador['cantidad_de_hechos']" />
+                <x-molecules.stat-card state="info" :label="__('indicadores.col_promedio')" icon="star" :value="$promedio" :foot="trans_choice('indicadores.calificaciones_n', $cantidadDeCalificaciones)" />
+                <x-molecules.stat-card :state="$nivelDeUso" :label="__('indicadores.col_actividad')" icon="schedule" :value="$ultimaFecha" />
             </div>
 
-            <x-molecules.form-layout>
-            <x-organisms.semaforo-tarjeta :indicador="$indicador" />
-
-            @if ($calificaciones !== null)
-                <section class="ag-card ag-card--padded">
-                    <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.calificaciones_recibidas') }}</h2></header>
-                    @if ($calificaciones === [])
-                        <p>{{ __('indicadores.sin_calificaciones') }}</p>
-                    @else
-                        <ul>
-                            @foreach ($calificaciones as $c)
-                                <li>
-                                    {{ $c['fecha']->format('d/m/Y') }} · {{ trans_choice('indicadores.estrellas', $c['estrellas']) }} · {{ __('indicadores.estado_calificacion.'.$c['estado']) }}
-                                    ·
-                                    @if ($puedeVerSolicitudes)
-                                        <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $c['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}</a>
-                                    @else
-                                        {{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
+            @if (! $suspendible)
+                <x-molecules.alert-strip variant="info" icon="info">{{ __('indicadores.no_suspendible') }}</x-molecules.alert-strip>
             @endif
 
-            @if ($penalizaciones !== null)
-                <section class="ag-card ag-card--padded">
-                    <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.penalizaciones') }}</h2></header>
-                    @if ($penalizaciones === [])
-                        <p>{{ __('indicadores.sin_penalizaciones') }}</p>
-                    @else
-                        <ul>
-                            @foreach ($penalizaciones as $p)
-                                <li>
-                                    {{ $p['fecha']->format('d/m/Y') }} · {{ __('indicadores.estado_penalizacion.'.$p['estado']) }} · {{ trans_choice('indicadores.puntos', $p['puntos']) }}
-                                    @if ($p['motivo']) · {{ $p['motivo'] }} @endif
-                                    ·
-                                    @if ($puedeVerSolicitudes)
-                                        <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $p['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}</a>
-                                    @else
-                                        {{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
-            @endif
-            <x-slot:aside>
-            <section class="ag-card ag-card--padded">
-                <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.acciones') }}</h2></header>
-                @if ($puedeSuspender)
-                    <p>{{ __('indicadores.acciones_detalle') }}</p>
-                    <div>
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cuenta-suspender-modal" variant="neutral-outline" icon="block">
-                            {{ __('indicadores.suspender') }}
-                        </x-atoms.button>
-                    </div>
-                    {{-- Los mismos formularios y permisos de la ficha; `desde=listado` vuelve a esta página. --}}
-                    <form id="cuenta-suspender-form" method="POST" action="{{ route($esCliente ? 'panel.cuentas.clientes.suspender' : 'panel.cuentas.operadores.resolver', $ficha['id']) }}" hidden>
+            @if ($puedeSuspender)
+                <form id="cuenta-suspender-form" method="POST" action="{{ route($esCliente ? 'panel.cuentas.clientes.suspender' : 'panel.cuentas.operadores.resolver', $ficha['id']) }}" hidden>
                         @csrf
                         <input type="hidden" name="desde" value="listado">
                         @unless ($esCliente)
@@ -126,12 +79,38 @@
                     >
                         <x-atoms.textarea name="motivo" id="cuenta-suspender-motivo" form="cuenta-suspender-form" :label="__('solicitudes.clientes.motivo_etiqueta')" :rows="3" required />
                     </x-molecules.confirm-modal>
-                @else
-                    <p>{{ __($suspendible ? 'indicadores.sin_acciones' : 'indicadores.no_suspendible') }}</p>
-                @endif
-            </section>
+            @endif
 
-            </x-slot:aside>
+            <x-molecules.form-layout>
+            <x-organisms.semaforo-tarjeta :indicador="$indicador" />
+
+            @if ($calificaciones !== null)
+                <section class="ag-card ag-card--padded">
+                    <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.calificaciones_recibidas') }}</h2></header>
+                    @if ($calificaciones === [])
+                        <p>{{ __('indicadores.sin_calificaciones') }}</p>
+                    @else
+                        <x-molecules.timeline :items="array_map(fn (array $c): array => [
+                            'title' => $enlace($c['solicitud_id']),
+                            'meta' => $c['fecha']->format('d/m/Y').' · '.trans_choice('indicadores.estrellas', $c['estrellas']).' · '.__('indicadores.estado_calificacion.'.$c['estado']),
+                        ], $calificaciones)" />
+                    @endif
+                </section>
+            @endif
+
+            @if ($penalizaciones !== null)
+                <section class="ag-card ag-card--padded">
+                    <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.penalizaciones') }}</h2></header>
+                    @if ($penalizaciones === [])
+                        <p>{{ __('indicadores.sin_penalizaciones') }}</p>
+                    @else
+                        <x-molecules.timeline :items="array_map(fn (array $p): array => [
+                            'title' => $enlace($p['solicitud_id']),
+                            'meta' => collect([$p['fecha']->format('d/m/Y'), __('indicadores.estado_penalizacion.'.$p['estado']), trans_choice('indicadores.puntos', $p['puntos']), $p['motivo']])->filter()->implode(' · '),
+                        ], $penalizaciones)" />
+                    @endif
+                </section>
+            @endif
             </x-molecules.form-layout>
         </div>
     </x-templates.panel-layout>

@@ -418,3 +418,14 @@ test('sin permiso de solicitudes el número de servicio va sin enlace', function
         ->assertSee('Servicio #77')
         ->assertDontSee(route('panel.solicitudes.show', 77), false);
 });
+
+test('la lista filtra desde el panel de filtros del sistema y las KPI son tarjetas de cifra', function () {
+    panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'todas', 'orden' => 'recientes']))
+        ->assertOk()
+        ->assertSee('ag-filter-panel__trigger', false)
+        ->assertSee('name="orden"', false)
+        ->assertDontSee('ag-tabs--segmented', false)
+        ->assertDontSee('ag-stat-card--nivel', false);
+});
