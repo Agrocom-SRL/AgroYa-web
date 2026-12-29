@@ -14,6 +14,7 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -226,6 +227,11 @@ test('el mínimo de hectáreas guardado antes del mecanismo sigue rigiendo hasta
 /** @return list<int> los destinatarios del aviso de nueva solicitud que emitió el oyente. */
 function fpAvisados(ProveedoresFalsos $lectura, ?string $departamento = null, string $hectareas = '100', ?string $tipo = 'herbicida'): array
 {
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     app()->instance(LecturaProveedores::class, $lectura);
     $avisados = [];
 

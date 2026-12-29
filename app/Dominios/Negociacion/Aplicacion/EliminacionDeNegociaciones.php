@@ -8,6 +8,7 @@ use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * la conversación de la contraparte no pierda el orden. Las ofertas, el precio acordado y los mensajes de la contraparte se
  * conservan hasta la retención del servicio (ADR 0047, punto 9, {@see PurgarRetencionDeServicios}).
  */
-final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
+final class EliminacionDeNegociaciones implements ImpideEliminacionPorOficina, ParticipanteDeEliminacion
 {
     public function __construct(
         private readonly Negociar $negociar,
@@ -51,6 +52,15 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         }
 
         return [];
+    }
+
+    public function impedimentosDeOficina(int $usuarioId): array
+    {
+        $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
+        $vigentes = $proveedor === null ? collect() : Oferta::query()->where('proveedor_id', $proveedor->id)
+            ->where('estado', EstadoOferta::Vigente->value)->orderBy('solicitud_id')->pluck('solicitud_id')->unique();
+
+        return $vigentes->isEmpty() ? [] : ['oferta_vigente:#'.$vigentes->implode(', #')];
     }
 
     public function alSolicitar(int $usuarioId): void

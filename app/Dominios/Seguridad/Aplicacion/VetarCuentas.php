@@ -17,12 +17,10 @@ final class VetarCuentas implements VetosDeCuentas
 {
     private const ANIOS = 5;
 
-    private const INTENTOS_POR_CORREO = 3;
-
-    private const INTENTOS_POR_IP = 5;
+    private const INTENTOS = 3;
 
     /** Extensiones departamentales del carnet: no distinguen personas. El complemento (1A) sí. */
-    private const EXTENSIONES = 'SC|LP|CB|OR|PT|TJ|CH|BE|PD';
+    private const EXTENSIONES = 'SCZ|SC|LPZ|LP|CBBA|CBB|CB|ORU|OR|PTS|PSI|PT|TJA|TJ|CHQ|CH|BEN|BE|PND|PAN|PD';
 
     public function __construct(private readonly RevocarTokensDeCuenta $revocar) {}
 
@@ -101,7 +99,8 @@ final class VetarCuentas implements VetosDeCuentas
 
     /**
      * El único control por el que pasa todo celular, correo o documento que se vaya a escribir. A quien no es de la oficina,
-     * agotados unos pocos rechazos, se le responde igual sin mirar nada: así no sirve para averiguar quién está vetado.
+     * agotados sus propios rechazos, se le responde igual sin mirar nada: así no sirve para averiguar quién está vetado. Se
+     * cuenta por quien intenta (su cuenta o su correo verificado con código), nunca por IP: nadie paga los intentos de otro.
      */
     public function exigirLibre(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero): void
     {
@@ -113,19 +112,17 @@ final class VetarCuentas implements VetosDeCuentas
             return;
         }
 
-        // Con sesión manda el correo de la cuenta; en el registro, el correo verificado.
-        $quien = mb_strtolower(trim((string) (data_get(request()->user(), 'email') ?? $correo)));
-        $claves = ['veto|ip|'.request()->ip() => self::INTENTOS_POR_IP];
-        if ($quien !== '') {
-            $claves['veto|correo|'.hash('sha256', $quien)] = self::INTENTOS_POR_CORREO;
-        }
-        $agotado = false;
-        foreach ($claves as $clave => $tope) {
-            $agotado = $agotado || RateLimiter::tooManyAttempts($clave, $tope);
-        }
+        // Con sesión cuenta la cuenta; en el registro, el correo verificado sin alias. El celular no se verifica (ADR 0089).
+        $sesion = data_get(request()->user(), 'id');
+        $verificado = $this->correoParaLaHuella((string) $correo);
+        $clave = match (true) {
+            $sesion !== null => 'veto|cuenta|'.$sesion,
+            $verificado !== '' => 'veto|correo|'.hash('sha256', $verificado),
+            default => null,
+        };
 
-        if ($agotado || $this->estaVetado($telefono, $correo, $documentoTipo, $documentoNumero)) {
-            throw new RegistroNoDisponible(array_keys($claves));
+        if (($clave !== null && RateLimiter::tooManyAttempts($clave, self::INTENTOS)) || $this->estaVetado($telefono, $correo, $documentoTipo, $documentoNumero)) {
+            throw new RegistroNoDisponible($clave === null ? [] : [$clave]);
         }
     }
 

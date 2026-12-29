@@ -18,16 +18,18 @@
 ## Reglas de seguridad del veto y de la suspensión
 
 - **Un solo control.** Todo celular, correo o documento que se escribe pasa por `VetosDeCuentas::exigirLibre`, enganchado al guardado de la cuenta y de la persona (más el registro, que puede reutilizar una persona). La oficina recibe un aviso explícito.
-- **Respuesta neutra.** A las apps se les responde «No pudimos completar tu registro. Escríbenos a Soporte», sin código propio. Tras 3 rechazos por correo o 5 por IP en 24 horas se responde lo mismo sin consultar los vetos.
+- **Respuesta neutra.** A las apps se les responde «No pudimos completar tu registro. Escríbenos a Soporte», sin código propio. Tras 3 rechazos de quien intenta (su cuenta, o en el registro su correo verificado, sin alias) se responde lo mismo sin consultar los vetos, durante 24 horas. No se bloquea por IP.
 - **Huella.** Documento sin extensión departamental, separadores ni ceros a la izquierda, con el complemento; correo en minúsculas, sin `+alias` y sin puntos en Gmail. El dato se guarda como se escribió.
 - **Reactivación programada.** Solo levanta la suspensión que se programó: otra rehabilitación o suspensión, un veto o un documento que empieza a faltar la anulan.
 - **Cuenta eliminada.** Quitar su veto libera las huellas y no reactiva nada.
-- **Desde el panel** no se elimina con un ticket de soporte sin cerrar; la eliminación que pide la persona no cambia.
+- **Desde el panel** no se elimina con un ticket de soporte, una solicitud o una oferta vigente sin cerrar; la eliminación que pide la persona no cambia.
 - **Mensajes.** No se escribe a una vetada y hay un tope de 5 por hora y cuenta.
+
+- **Carreras.** Vetar y eliminar toman la fila de la cuenta. Publicar y escribir a soporte corren con esa fila bloqueada (`cuenta.vigente`); ofertar, contraofertar y aceptar bloquean las cuentas de las dos partes, en orden de id y antes que la solicitud.
 
 ### Riesgo que queda
 
-El celular y el documento no se verifican al registrarse. Quien tenga un dato ajeno puede saber, con pocos intentos, que algo impidió el registro y deducir que está vetado. Cada correo verificado y cada IP permiten pocos intentos; con muchos correos e IP el sondeo sigue siendo posible, a ese ritmo.
+El celular y el documento no se verifican (ADR 0089): lo único verificado en el registro es el correo. Quien tenga un dato ajeno puede saber que algo impidió el registro y deducir que está vetado; cada correo real nuevo, con su código, le da 3 intentos más. `bootstrap/app.php` confía en cualquier proxy, así que la IP de `X-Forwarded-For` es falsificable: los límites que dependen de ella (`registro-publico`, verificación de celular o correo, ingreso y los `throttle` sin sesión) se pueden esquivar.
 
 ## Por decidir
 

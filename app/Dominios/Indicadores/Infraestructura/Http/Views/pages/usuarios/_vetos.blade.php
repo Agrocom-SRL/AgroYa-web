@@ -12,22 +12,27 @@
 @if ($vetos->isEmpty())
     <x-molecules.empty-state icon="task_alt" :title="__('indicadores.vetos_vacio')" :detail="__('indicadores.vetos_vacio_detalle')" />
 @else
-    <x-molecules.index-table columns="minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 2.2fr)">
+    <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 0.9fr) var(--ag-row-actions-width)">
         <x-slot:head>
-            <span role="columnheader">{{ __('indicadores.col_veto') }}</span>
+            <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
+            <span role="columnheader">{{ __('indicadores.col_cuenta') }}</span>
             <span role="columnheader">{{ __('indicadores.col_vigencia') }}</span>
             <span role="columnheader">{{ __('indicadores.motivo') }}</span>
             <span role="columnheader">{{ __('indicadores.col_quien') }}</span>
-            <span role="columnheader">{{ __('indicadores.acciones') }}</span>
+            <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
         </x-slot:head>
 
         @foreach ($vetos as $veto)
             <div class="ag-index-table__row" role="row">
-                <span role="cell">{{ __('indicadores.cuenta_numero', ['numero' => $veto->usuario_id]) }}</span>
+                <span role="cell" class="ag-index-table__indice">{{ ($vetos->currentPage() - 1) * $vetos->perPage() + $loop->iteration }}</span>
+                <span role="cell">
+                    <span class="ag-solicitudes__nombre">{{ $cuentasVetadas[$veto->usuario_id]['nombre'] }}</span>
+                    <span class="ag-solicitudes__sub">{{ $cuentasVetadas[$veto->usuario_id]['tipo'] === null ? '' : __('indicadores.tipo.'.$cuentasVetadas[$veto->usuario_id]['tipo']) }}</span>
+                </span>
                 <span role="cell">{{ \Illuminate\Support\Carbon::parse($veto->vetada_en)->format('d/m/Y') }} – {{ \Illuminate\Support\Carbon::parse($veto->vence_en)->format('d/m/Y') }}</span>
                 <span role="cell">{{ $veto->motivo }}</span>
                 <span role="cell">{{ $autores[$veto->vetada_por]->nombre ?? '' }}</span>
-                <span role="cell">
+                <span role="cell" class="ag-index-table__acciones">
                     @php $renovar = "veto-{$veto->usuario_id}-renovar-veto"; $quitar = "veto-{$veto->usuario_id}-quitar-veto"; @endphp
                     <x-organisms.row-actions>
                         <x-slot:transiciones>
@@ -40,7 +45,7 @@
                         <form id="{{ $id }}-form" method="POST" action="{{ route('panel.calificaciones.usuarios.'.$ruta, $veto->usuario_id) }}" hidden>
                             @csrf
                         </form>
-                        <x-molecules.confirm-modal id="{{ $id }}-modal" form-id="{{ $id }}-form" :title="__('indicadores.'.$clave)" :message="__('indicadores.'.$clave.'_titulo_detalle')" :confirm-label="__('indicadores.'.$clave)" tone="neutral">
+                        <x-molecules.confirm-modal id="{{ $id }}-modal" form-id="{{ $id }}-form" :modal-icon="$ruta === 'quitar-veto' ? 'lock_open' : 'history'" :confirm-variant="$ruta === 'quitar-veto' ? 'success' : 'neutral'" :title="__('indicadores.'.$clave)" :message="__('indicadores.'.$clave.'_titulo_detalle')" :confirm-label="__('indicadores.'.$clave)" tone="neutral">
                             <x-atoms.textarea name="motivo" id="{{ $id }}-motivo" form="{{ $id }}-form" :label="__('indicadores.motivo')" :rows="3" required />
                         </x-molecules.confirm-modal>
                     @endforeach

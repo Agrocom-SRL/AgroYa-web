@@ -10,9 +10,10 @@ use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Infraestructura\Eloquent\Accion;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
-use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -76,6 +77,7 @@ final class CuentasPorRevisarController
         return view('indicadores::pages.usuarios.index', [
             'puedeVetar' => $puedeVetar,
             'vetos' => $vetos,
+            'cuentasVetadas' => $this->cuentasVetadas($vetos === null ? [] : array_map(fn (object $v): int => (int) $v->usuario_id, $vetos->items())),
             'autores' => $autores,
             ...$this->autorizacion->cascara($request),
             'pestanas' => $this->pestanas->para($request, 'usuarios'),
@@ -150,6 +152,28 @@ final class CuentasPorRevisarController
             'puedeVerSolicitudes' => $puede('solicitudes.solicitud.ver'),
             'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);
+    }
+
+    /**
+     * El nombre se lee de la cuenta viva: la tabla de vetos no guarda datos de la persona.
+     *
+     * @param  list<int>  $usuarios
+     * @return array<int, array{nombre: string, tipo: ?string}>
+     */
+    private function cuentasVetadas(array $usuarios): array
+    {
+        $cuentas = [];
+        foreach ($usuarios as $usuario) {
+            [$sujeto, $directorio] = $this->sujeto($usuario);
+            $eliminada = app(EliminacionPorAdministrador::class)->eliminada($usuario);
+            $nombre = $sujeto === null || $eliminada ? null : ($directorio->fichas([$usuario])[$usuario]['nombre'] ?? null);
+            $cuentas[$usuario] = [
+                'nombre' => $nombre ?? __('indicadores.cuenta_eliminada'),
+                'tipo' => $sujeto !== null ? $sujeto->tipo : Accion::query()->where('usuario_id', $usuario)->value('sujeto_tipo'),
+            ];
+        }
+
+        return $cuentas;
     }
 
     /** @return array{0: ?SujetoDelIndicador, 1: ?DirectorioDeSujetos} */

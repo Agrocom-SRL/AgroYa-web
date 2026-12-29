@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * servicios ya registrados se borran el contorno de los lotes, los accesos, las observaciones, el municipio y la comunidad.
  * Los servicios, el precio acordado y las hectáreas se conservan como registro del resultado.
  */
-final class EliminacionDeCliente implements ParticipanteDeEliminacion
+final class EliminacionDeCliente implements ImpideEliminacionPorOficina, ParticipanteDeEliminacion
 {
     /** Lo que la bitácora de una solicitud copia del cliente, la haya escrito quien la haya escrito. */
     private const array DATOS_DEL_CLIENTE_EN_SOLICITUDES = [
@@ -43,6 +44,14 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
             ->exists();
 
         return $enCurso ? ['servicio_en_curso'] : [];
+    }
+
+    public function impedimentosDeOficina(int $usuarioId): array
+    {
+        $abiertas = SolicitudServicio::query()->whereIn('cliente_id', $this->clientes($usuarioId))
+            ->whereIn('estado', [EstadoSolicitud::Abierta->value, EstadoSolicitud::ConOfertas->value])->orderBy('id')->pluck('id');
+
+        return $abiertas->isEmpty() ? [] : ['solicitud_abierta:#'.$abiertas->implode(', #')];
     }
 
     public function alSolicitar(int $usuarioId): void

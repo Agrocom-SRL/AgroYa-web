@@ -112,6 +112,8 @@ return [
     'escribe_nombre' => 'Escribe «:nombre» para confirmar',
     'no_eliminable' => 'Todavía no se puede eliminar.',
     'rechazo' => [
+        'solicitud_abierta' => 'Tiene solicitudes sin cerrar (:cual).',
+        'oferta_vigente' => 'Tiene una oferta vigente en la solicitud :cual.',
         'ticket_abierto' => 'Tiene un ticket de soporte abierto.',
         'cuenta_vetada' => 'A una cuenta vetada no se le escribe.',
         'tope_de_mensajes' => 'Ya le enviaste 5 mensajes en la última hora. Espera para escribirle otra vez.',
@@ -147,8 +149,6 @@ return [
     'ver_vetos' => 'Vetos',
     'vetos_vacio' => 'No hay vetos vigentes',
     'vetos_vacio_detalle' => 'Cuando vetes una cuenta aparecerá aquí.',
-    'col_veto' => 'Cuenta',
-    'cuenta_numero' => 'N.º :numero',
     'col_vigencia' => 'Vigencia',
     'col_quien' => 'Quién vetó',
     'col_puntos' => 'Puntos en contra',
@@ -164,4 +164,5 @@ return [
     'foto_de' => 'Foto de :nombre',
     'sin_calificaciones_titulo' => 'Sin calificaciones',
     'sin_penalizaciones_titulo' => 'Sin penalizaciones',
+    'cuenta_eliminada' => 'Cuenta eliminada',
 ];

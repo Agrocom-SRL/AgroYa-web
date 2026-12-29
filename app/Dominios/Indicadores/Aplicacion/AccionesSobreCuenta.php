@@ -55,6 +55,9 @@ final class AccionesSobreCuenta
             $this->exigirAjena($sujeto->usuarioId, $actor);
         }
 
+        // En orden de cuenta, como quien bloquea las dos partes de un trato.
+        usort($sujetos, fn (SujetoDelIndicador $a, SujetoDelIndicador $b): int => $a->usuarioId <=> $b->usuarioId);
+
         DB::transaction(function () use ($sujetos, $motivo, $actor): void {
             foreach ($sujetos as $sujeto) {
                 $this->eliminacion->bloquear($sujeto->usuarioId);
@@ -144,11 +147,19 @@ final class AccionesSobreCuenta
             $this->eliminacion->bloquear($sujeto->usuarioId);
             $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
             if ($motivos !== []) {
-                throw new AccionRechazada(implode(' ', array_map(fn (string $m): string => __('indicadores.rechazo.'.$m), $motivos)));
+                throw new AccionRechazada(implode(' ', array_map(self::explicar(...), $motivos)));
             }
             $this->anotar($sujeto, 'eliminar', $actor, $motivo);
             $this->eliminacion->eliminar($sujeto->usuarioId);
         });
+    }
+
+    /** Un impedimento es `clave` o `clave:cuál`. */
+    public static function explicar(string $motivo): string
+    {
+        [$clave, $cual] = array_pad(explode(':', $motivo, 2), 2, '');
+
+        return __('indicadores.rechazo.'.$clave, ['cual' => $cual]);
     }
 
     /** `$clave` viene del formulario: reenviarlo no manda el mensaje dos veces. */

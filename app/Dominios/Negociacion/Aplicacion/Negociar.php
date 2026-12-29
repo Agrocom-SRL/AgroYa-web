@@ -23,6 +23,7 @@ use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudNegociable;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
@@ -74,6 +75,7 @@ final class Negociar
         private readonly Bloqueos $bloqueos,
         private readonly RegistroDeAvisos $registroDeAvisos,
         private readonly PartesSancionadas $sancionadas,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -104,8 +106,11 @@ final class Negociar
             throw new CuentaEnEspera('proveedor', $espera->desde, $espera->motivo);
         }
 
+        $trato = $this->cuentasDelTrato($usuarioId, $solicitudId, $proveedor->id);
+
         try {
-            return [DB::transaction(function () use ($usuarioId, $proveedor, $solicitudId, $datos): Oferta {
+            return [DB::transaction(function () use ($usuarioId, $proveedor, $solicitudId, $datos, $trato): Oferta {
+                $this->cuentas->bloquear($trato);
                 $solicitud = $this->bloquear($solicitudId, true);
 
                 // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
@@ -185,7 +190,10 @@ final class Negociar
             return [$previa, false];
         }
 
-        return [DB::transaction(function () use ($lado, $usuarioId, $ofertaId, $precioHa, $nota, $uuidCliente, $justificacionPrecio): Oferta {
+        $trato = $this->cuentasDeLaOferta($usuarioId, $ofertaId);
+
+        return [DB::transaction(function () use ($lado, $usuarioId, $ofertaId, $precioHa, $nota, $uuidCliente, $justificacionPrecio, $trato): Oferta {
+            $this->cuentas->bloquear($trato);
             [$solicitud, $actual] = $this->bloquearConOferta($lado, $usuarioId, $ofertaId);
 
             // Contraofertar es de la cuenta aprobada (ADR 0046, punto 12).
@@ -246,7 +254,10 @@ final class Negociar
      */
     public function aceptar(string $lado, int $usuarioId, int $ofertaId): Oferta
     {
-        return DB::transaction(function () use ($lado, $usuarioId, $ofertaId): Oferta {
+        $trato = $this->cuentasDeLaOferta($usuarioId, $ofertaId);
+
+        return DB::transaction(function () use ($lado, $usuarioId, $ofertaId, $trato): Oferta {
+            $this->cuentas->bloquear($trato);
             [$solicitud, $actual] = $this->bloquearConOferta($lado, $usuarioId, $ofertaId);
 
             if ($actual->estado === EstadoOferta::Aceptada && $solicitud->ofertaAdjudicadaId === $actual->id) {
@@ -705,6 +716,29 @@ final class Negociar
     private function usuariosDelLado(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): array
     {
         return $lado === self::LADO_CLIENTE ? [$solicitud->clienteUsuarioId] : $this->usuariosDe($oferta->proveedor_id);
+    }
+
+    /**
+     * Quién actúa y las cuentas de las dos partes: se bloquean antes que la solicitud y la oferta (ADR 0116).
+     *
+     * @return list<int>
+     */
+    private function cuentasDelTrato(int $usuarioId, int $solicitudId, int $proveedorId): array
+    {
+        return array_values(array_filter([
+            $usuarioId,
+            $this->solicitudes->datos($solicitudId)?->clienteUsuarioId,
+            $this->proveedores->proveedor($proveedorId)?->usuarioTitularId,
+        ]));
+    }
+
+    /** @return list<int> */
+    private function cuentasDeLaOferta(int $usuarioId, int $ofertaId): array
+    {
+        $oferta = Oferta::query()->find($ofertaId);
+
+        // La oferta que no existe la rechaza la autorización, con su respuesta.
+        return $oferta === null ? [$usuarioId] : $this->cuentasDelTrato($usuarioId, $oferta->solicitud_id, $oferta->proveedor_id);
     }
 
     /** @return list<int> */

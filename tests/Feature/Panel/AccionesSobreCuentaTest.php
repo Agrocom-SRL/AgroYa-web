@@ -4,6 +4,8 @@ use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavega
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\EliminacionRechazada;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
@@ -19,15 +21,19 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
+use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Soporte\Aplicacion\EliminacionDeSoporte;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -203,7 +209,7 @@ test('el veto de una cuenta eliminada se ve sin datos personales y se puede quit
     $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
     app(EliminacionPorAdministrador::class)->eliminar($cliente->usuario_id);
 
-    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee('Fraude')->assertDontSee($nombre);
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee('Fraude')->assertSee('Cuenta eliminada')->assertDontSee($nombre);
     $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error'])->assertSessionHasNoErrors();
 
     expect(app(VetosDeCuentas::class)->vigente($cliente->usuario_id))->toBeNull();
@@ -316,7 +322,11 @@ test('la huella reconoce el mismo documento o correo escrito de otra forma, pero
     $vetos = app(VetosDeCuentas::class);
     $vetos->vetar($cliente->usuario_id, 'Fraude', SecUser::factory()->create()->id);
 
-    foreach (['1234567', '1234567 SC', '1234567-LP', '1.234.567 CB', '01234567', '1234567SC'] as $numero) {
+    $extendidos = [];
+    foreach (['SC', 'SCZ', 'LP', 'LPZ', 'CB', 'CBB', 'CBBA', 'OR', 'ORU', 'PT', 'PTS', 'PSI', 'TJ', 'TJA', 'CH', 'CHQ', 'BE', 'BEN', 'PD', 'PND', 'PAN'] as $extension) {
+        array_push($extendidos, "1234567 {$extension}", "1234567-{$extension}", "1234567{$extension}");
+    }
+    foreach (['1234567', '1.234.567 CB', '01234567', ...$extendidos] as $numero) {
         expect($vetos->estaVetado(null, null, 'ci', $numero))->toBeTrue($numero);
     }
     expect($vetos->estaVetado(null, null, 'ci', '1234567-1A'))->toBeFalse()
@@ -325,19 +335,32 @@ test('la huella reconoce el mismo documento o correo escrito de otra forma, pero
         ->and($vetos->estaVetado(null, 'anapaz@otro.test', null, null))->toBeFalse();
 });
 
-test('el rechazo por veto es neutro, sin código, y tras pocos intentos ya no informa nada', function () {
+test('los rechazos por veto cuentan por quien intenta: ni los alias ni la IP los reinician, y no alcanzan a otra persona', function () {
+    config(['verificacion.celular.activo' => true]);
+    RateLimiter::for('registro-publico', fn () => Limit::none());
+    SecRole::query()->firstOrCreate(['name' => 'cliente'], ['description' => 'Cliente']);
     $vetada = cuentaParaAcciones();
     $telefono = (string) DB::table('sec_usuarios')->where('id', $vetada->usuario_id)->value('telefono');
     app(VetosDeCuentas::class)->vetar($vetada->usuario_id, 'Fraude', SecUser::factory()->create()->id);
-    Route::post('/api/prueba-veto', fn () => app(VetosDeCuentas::class)->exigirLibre((string) request('telefono'), 'yo@correo.test', null, null) ?? response()->json([]));
+    $registrar = function (string $correo, string $celular, string $ip, string $documento): TestResponse {
+        app('auth')->forgetGuards();
 
-    $rechazo = $this->postJson('/api/prueba-veto', ['telefono' => $telefono])->assertStatus(422)->assertJsonMissingPath('codigo');
+        return $this->postJson('/api/clientes/registro-por-celular', [
+            'token_de_verificacion' => tokenDeCorreo('cliente', $correo), 'telefono' => $celular, 'nombre' => 'Rosa', 'apellido' => 'Paz',
+            'documento_identidad' => ['numero' => $documento], 'mayor_de_edad' => true, 'uuid_dispositivo' => (string) Str::uuid(),
+            'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'), 'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
+        ], ['X-Forwarded-For' => $ip]);
+    };
+
+    $rechazo = $registrar('curioso@gmail.com', $telefono, '10.0.0.1', '1111111')->assertStatus(422)->assertJsonMissingPath('codigo');
     expect($rechazo->json('message'))->toBe('No pudimos completar tu registro. Escríbenos a Soporte');
-    $this->postJson('/api/prueba-veto', ['telefono' => $telefono])->assertStatus(422);
-    $this->postJson('/api/prueba-veto', ['telefono' => $telefono])->assertStatus(422);
+    $registrar('cu.rioso+1@gmail.com', $telefono, '10.0.0.2', '2222222')->assertStatus(422);
+    $registrar('curioso+2@gmail.com', $telefono, '10.0.0.3', '3333333')->assertStatus(422);
+    // Agotados sus intentos, un número libre recibe la misma respuesta.
+    $registrar('c.urioso+3@gmail.com', '70000999', '10.0.0.4', '4444444')->assertStatus(422)->assertExactJson($rechazo->json());
 
-    // Agotados los intentos, un número libre recibe exactamente la misma respuesta.
-    $this->postJson('/api/prueba-veto', ['telefono' => '+59170000999'])->assertStatus(422)->assertExactJson($rechazo->json());
+    // Otra persona, desde la misma IP y sin datos vetados, se registra.
+    $registrar('limpia@correo.test', '70000888', '10.0.0.1', '5555555')->assertSuccessful();
 });
 
 test('a la oficina se le avisa que el dato es de una cuenta vetada', function () {
@@ -399,3 +422,79 @@ test('la suspensión exige una fecha posterior a hoy en La Paz', function () {
 
     $this->post(route('panel.calificaciones.usuarios.suspender', $cliente->usuario_id), ['motivo' => 'Insultos', 'hasta' => '2027-03-10'])->assertSessionHasNoErrors();
 });
+
+test('la lista de vetos muestra el nombre de la cuenta viva y su tipo, sin guardarlos en el veto', function () {
+    $cliente = cuentaParaAcciones();
+    administradorActuando($this, ['seguridad.cuenta.vetar']);
+    $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
+
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee($cliente->nombre)->assertDontSee('N.º');
+    expect(json_encode(DB::table('sec_vetos')->get()))->not->toContain($cliente->nombre);
+});
+
+test('el aviso de que no se puede eliminar solo aparece en una cuenta inactiva con algo que lo impide', function () {
+    $activa = cuentaParaAcciones(1);
+    $inactiva = cuentaParaAcciones(390);
+    DB::table((new Ticket)->getTable())->insert(['usuario_id' => $inactiva->usuario_id, 'app' => 'cliente', 'categoria' => 'otro', 'asunto' => 'Ayuda', 'detalle' => 'Detalle', 'estado' => 'abierto', 'ultima_actividad_en' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    administradorActuando($this, ['seguridad.cuenta.eliminar']);
+
+    $this->get(route('panel.calificaciones.usuarios.show', $activa->usuario_id))->assertOk()->assertDontSee('Todavía no se puede eliminar');
+    $this->get(route('panel.calificaciones.usuarios.show', $inactiva->usuario_id))->assertOk()
+        ->assertSee('Todavía no se puede eliminar')->assertSee('ticket de soporte abierto')->assertDontSee('cuenta-eliminar-modal');
+});
+
+test('un pedido que ya estaba autenticado no publica ni escribe a soporte si la cuenta se vetó mientras tanto', function () {
+    $cliente = cuentaParaAcciones();
+    Route::post('/api/prueba-cuenta-vigente', fn () => response()->json([]))->middleware('cuenta.vigente');
+    $cuenta = SecUser::query()->findOrFail($cliente->usuario_id);
+
+    $this->actingAs($cuenta)->postJson('/api/prueba-cuenta-vigente')->assertOk();
+    app(VetosDeCuentas::class)->vetar($cliente->usuario_id, 'Fraude', SecUser::factory()->create()->id);
+    $this->actingAs($cuenta)->postJson('/api/prueba-cuenta-vigente')->assertForbidden();
+
+    $sinControl = collect(['api.solicitudes.store', 'api.solicitudes.publicar', 'api.solicitudes.republicar', 'api.soporte.tickets.store', 'api.soporte.tickets.mensajes', 'api.soporte.tickets.reabrir'])
+        ->reject(fn (string $ruta): bool => in_array('cuenta.vigente', Route::getRoutes()->getByName($ruta)->gatherMiddleware(), true));
+    expect($sinControl->all())->toBe([]);
+});
+
+test('ofertar, contraofertar y aceptar bloquean las cuentas antes que la solicitud y exigen que sigan habilitadas', function () {
+    $uno = SecUser::factory()->porCelular(TipoCuenta::Cliente)->create();
+    $otro = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create();
+    $cuentas = app(CuentasVigentes::class);
+    DB::transaction(fn () => $cuentas->bloquear([$otro->id, $uno->id]));
+
+    DB::table('sec_usuarios')->where('id', $otro->id)->update(['state' => false]);
+    expect(fn () => DB::transaction(fn () => $cuentas->bloquear([$uno->id, $otro->id])))->toThrow(CuentaNoVigente::class);
+
+    $codigo = File::get(app_path('Dominios/Negociacion/Aplicacion/Negociar.php'));
+    expect(preg_match_all('/DB::transaction\(function \(\) use \([^)]*\$trato\): Oferta \{\s+\$this->cuentas->bloquear\(\$trato\);/', $codigo))->toBe(3);
+});
+
+test('no se elimina desde el panel con una solicitud abierta, y dice cuál', function (string $estado) {
+    $cliente = cuentaParaAcciones(390);
+    // RefreshDatabase deshace la transacción: la clave diferida no llega a comprobarse.
+    DB::statement('PRAGMA defer_foreign_keys = ON');
+    $solicitud = solicitudMinima($cliente->id, $estado);
+
+    expect(app(EliminacionPorAdministrador::class)->impedimentos($cliente->usuario_id))->toContain('solicitud_abierta:#'.$solicitud)
+        ->and(AccionesSobreCuenta::explicar('solicitud_abierta:#'.$solicitud))->toContain('#'.$solicitud)
+        ->and(app(EliminacionDeCliente::class)->impedimentos($cliente->usuario_id))->toBe([]);
+})->with(['abierta', 'con_ofertas']);
+
+function solicitudMinima(int $cliente, string $estado): int
+{
+    $datos = [];
+    foreach (Schema::getColumns('sol_solicitudes_servicio') as $columna) {
+        if ($columna['nullable'] || $columna['default'] !== null || $columna['auto_increment'] || ! empty($columna['generation'])) {
+            continue;
+        }
+        $tipo = strtolower($columna['type_name']);
+        $datos[$columna['name']] = match (true) {
+            str_contains($tipo, 'int'), str_contains($tipo, 'numeric'), str_contains($tipo, 'decimal') => 1,
+            str_contains($tipo, 'date'), str_contains($tipo, 'time') => now(),
+            default => 'x',
+        };
+    }
+
+    return DB::table('sol_solicitudes_servicio')->insertGetId([...$datos, 'cliente_id' => $cliente, 'estado' => $estado]);
+}

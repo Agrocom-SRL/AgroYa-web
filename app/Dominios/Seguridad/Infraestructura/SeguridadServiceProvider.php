@@ -36,6 +36,7 @@ use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
 use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
 use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
@@ -105,6 +106,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         $this->app->bind(EliminacionPorAdministrador::class, EliminarCuentaDesdeElPanel::class);
         $this->app->when(EliminarCuentaDesdeElPanel::class)->needs('$participantes')->giveTagged('eliminacion.participantes');
         $this->commands([PurgarVetosCommand::class]);
+        $this->app->bind(CuentasVigentes::class, CuentasVigentesEloquent::class);
         $this->app->bind(ActividadDeCuentas::class, ConsultarActividadDeCuentas::class);
         $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un
