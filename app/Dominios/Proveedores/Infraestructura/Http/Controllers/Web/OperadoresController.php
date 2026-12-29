@@ -24,6 +24,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -129,6 +130,7 @@ final class OperadoresController
         LecturaPreferenciasDelOperador $preferenciasOperador,
         RelacionesDeFlota $relaciones,
         TrabajosParaPanel $trabajosParaPanel,
+        LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -188,6 +190,7 @@ final class OperadoresController
         $equipos = $relaciones->delOperador($operador->id);
 
         return view('proveedores::pages.operadores.show', [
+            'contactosDeReferencia' => $contactos->deCuentas([$operador->usuario_id])[$operador->usuario_id] ?? [],
             ...$cascara,
             'operador' => $operador,
             'proveedor' => $proveedor,

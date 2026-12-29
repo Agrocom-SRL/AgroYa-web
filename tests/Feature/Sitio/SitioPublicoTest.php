@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
+use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
@@ -109,6 +110,13 @@ function comoAdministradorDelPanel(): void
     test()->actingAs((new SecUser)->forceFill(['id' => 1, 'name' => 'Admin', 'email' => 'admin@correo.test']), 'interno');
 }
 
+/** Razón social, NIT y jurisdicción se cargan fuera del panel (ADR 0114). */
+function datosDelTitular(array $datos): void
+{
+    SecDatosEmpresa::query()->firstOrFail()->update($datos);
+    app(DatosPublicosDeLaEmpresa::class)->olvidar();
+}
+
 dataset('páginas del sitio', [
     'inicio' => ['/', 'sitio.inicio', 'sitio.inicio.hero.titulo'],
     'soporte' => ['/soporte', 'sitio.soporte', 'sitio.soporte.titulo'],
@@ -155,8 +163,9 @@ it('el sitio toma cada dato de su única pestaña y lo muestra al instante', fun
     $this->post('/panel/organizacion/empresa', [
         'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'email' => 'soporte@agroya.test',
         'telefono' => '+591 70000000', 'direccion' => 'Av. Banzer 123',
-        'razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789', 'jurisdiccion' => 'Santa Cruz de la Sierra',
     ])->assertRedirect(route('panel.organizacion.index'));
+
+    datosDelTitular(['razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789', 'jurisdiccion' => 'Santa Cruz de la Sierra']);
 
     $this->post('/panel/organizacion/sitio', [
         'ciudad' => 'Santa Cruz de la Sierra',
@@ -249,7 +258,7 @@ it('guarda el logo subido, lo entrega desde el panel sin depender de public/stor
     Storage::fake('public');
     comoAdministradorDelPanel();
 
-    $this->get('/panel/organizacion')->assertOk()->assertSee('0 de 8 campos');
+    $this->get('/panel/organizacion')->assertOk()->assertSee('0 de 6 campos');
 
     $this->post('/panel/organizacion/empresa', [
         'nombre' => 'Agrocom', 'rubro' => 'Drones',
@@ -263,7 +272,7 @@ it('guarda el logo subido, lo entrega desde el panel sin depender de public/stor
     $this->get('/panel/organizacion')
         ->assertOk()
         ->assertSee(route('panel.organizacion.logo'), false)
-        ->assertSee('3 de 8 campos')
+        ->assertSee('3 de 6 campos')
         ->assertDontSee('Plan de suscripción')
         ->assertDontSee('Funcionalidades');
     $this->get('/panel/organizacion/logo')->assertOk()->assertHeader('content-type', 'image/png');
@@ -276,11 +285,10 @@ it('el perfil completo llega al cien por ciento con todos los campos cargados', 
     $this->post('/panel/organizacion/empresa', [
         'nombre' => 'Agrocom', 'rubro' => 'Drones', 'email' => 'a@agrocom.test',
         'telefono' => '70000000', 'direccion' => 'Av. Banzer',
-        'razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789',
         'logo' => UploadedFile::fake()->image('marca.jpg'),
     ])->assertSessionHasNoErrors();
 
-    $this->get('/panel/organizacion')->assertOk()->assertSee('8 de 8 campos');
+    $this->get('/panel/organizacion')->assertOk()->assertSee('6 de 6 campos');
 });
 
 it('rechaza un logo que no es imagen y no pierde lo guardado', function () {
@@ -320,8 +328,8 @@ it('no duplica el punto cuando la razón social ya termina en punto', function (
 
     $this->post('/panel/organizacion/empresa', [
         'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas',
-        'razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789',
     ])->assertRedirect();
+    datosDelTitular(['razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789']);
 
     $this->get('/privacidad')->assertOk()
         ->assertSee('Agrocom S.R.L. Todos los derechos reservados.')
@@ -330,13 +338,45 @@ it('no duplica el punto cuando la razón social ya termina en punto', function (
     $this->get('/')->assertOk()->assertDontSee('S.R.L..');
 });
 
-it('la jurisdicción del panel manda sobre el entorno y razón social y NIT son opcionales', function () {
+it('la jurisdicción guardada manda sobre el entorno y razón social y NIT son opcionales', function () {
     comoAdministradorDelPanel();
     config(['legal.empresa.jurisdiccion' => 'La Paz']);
 
     $this->post('/panel/organizacion/empresa', ['nombre' => 'AgroYa', 'rubro' => 'Servicios'])->assertSessionHasNoErrors();
     $this->get('/terminos')->assertOk()->assertSee('tribunales de La Paz');
 
-    $this->post('/panel/organizacion/empresa', ['nombre' => 'AgroYa', 'rubro' => 'Servicios', 'jurisdiccion' => 'Santa Cruz de la Sierra'])->assertSessionHasNoErrors();
+    datosDelTitular(['jurisdiccion' => 'Santa Cruz de la Sierra']);
     $this->get('/terminos')->assertOk()->assertSee('tribunales de Santa Cruz de la Sierra')->assertDontSee('tribunales de La Paz');
+});
+
+it('guardar el formulario no toca razón social, NIT ni jurisdicción, aunque se envíen a mano', function () {
+    comoAdministradorDelPanel();
+    $titular = ['razon_social' => 'Agrocom S.R.L.', 'nit' => '123456789', 'jurisdiccion' => 'Santa Cruz de la Sierra'];
+    $empresa = ['nombre' => 'AgroYa', 'rubro' => 'Servicios'];
+    $this->post('/panel/organizacion/empresa', $empresa)->assertSessionHasNoErrors();
+    datosDelTitular($titular);
+    $documentos = fn (): array => array_map(
+        fn (string $ruta): string => preg_replace('/(csrf-token" content|name="_token" value)="[^"]*"/', '', $this->get($ruta)->assertOk()->getContent()),
+        ['/privacidad', '/terminos'],
+    );
+    $antes = $documentos();
+
+    $this->post('/panel/organizacion/empresa', $empresa)->assertSessionHasNoErrors();
+    $this->post('/panel/organizacion/empresa', $empresa + ['razon_social' => 'Otra S.A.', 'nit' => '999', 'jurisdiccion' => ''])
+        ->assertSessionHasNoErrors();
+
+    expect(SecDatosEmpresa::query()->first()->only(array_keys($titular)))->toBe($titular)
+        ->and($documentos())->toBe($antes);
+});
+
+it('no muestra razón social, NIT ni jurisdicción en el panel', function () {
+    comoAdministradorDelPanel();
+    $this->post('/panel/organizacion/empresa', ['nombre' => 'AgroYa', 'rubro' => 'Servicios'])->assertSessionHasNoErrors();
+    datosDelTitular(['razon_social' => 'Titular Reservado S.R.L.', 'nit' => '555000111', 'jurisdiccion' => 'Montero']);
+
+    foreach (['/panel/organizacion', '/panel/organizacion?tab=sitio'] as $ruta) {
+        $this->get($ruta)->assertOk()
+            ->assertDontSee('name="razon_social"', false)->assertDontSee('name="nit"', false)->assertDontSee('name="jurisdiccion"', false)
+            ->assertDontSee('Titular Reservado')->assertDontSee('555000111');
+    }
 });

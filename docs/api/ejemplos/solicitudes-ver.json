@@ -13,14 +13,13 @@
                 "id": 1,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
                 "terreno_id": 2,
-                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2027-01-11",
-                "ventana_hasta": "2027-01-17",
+                "ventana_desde": "2027-01-18",
+                "ventana_hasta": "2027-01-24",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -32,6 +31,7 @@
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
                 "disposicion_lotes": null,
+                "detalle_hectareas": "Son dos lotes de 50 ha; el del norte tiene una acequia.",
                 "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "128.0000",
@@ -44,7 +44,7 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-22T01:16:17+00:00",
+                "publicada_en": "2026-12-29T14:57:58+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -86,6 +86,7 @@
                         "motivo_urgencia",
                         "limpieza",
                         "disposicion_lotes",
+                        "detalle_hectareas",
                         "amplia_a_otros_departamentos",
                         "observaciones",
                         "precio_ha_propuesto",
@@ -94,7 +95,6 @@
                 },
                 "republicada_de_id": null,
                 "republicada_en_id": null,
-                "contacto": null,
                 "terreno": {
                     "id": 2,
                     "uuid_cliente": null,
@@ -113,9 +113,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903078&signature=85ae4a97b882ef3a3a20873d29df117505876d0baf71f0b087044dba5290cdce",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903078&variante=miniatura&signature=a73a6b0aee220a56e07f3efd5d1e630e1d0373c7fa025e7ff488b3605de865a3",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903078&variante=media&signature=d8a00f1c805be88fe264257a711cb62be5f9c32a0152f93e6fee1f437e85c36a"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1798557178&signature=ec9ad2c25434b1b986413d309e183ca257d8ee29ad2aba51d3ea2a44e3e46ca0",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1798557178&variante=miniatura&signature=607a275a641a68a4c8a3428feae74b1bc0accc1dbaf7afdc81ae85a1a4f17cbc",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1798557178&variante=media&signature=8229ebd2b917f447083ab2156c8a83832a73af49ee4fe219204c15ab49696624"
                         }
                     ]
                 },
@@ -125,14 +125,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:16+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:17+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     }
                 ]
             }

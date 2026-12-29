@@ -35,8 +35,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * marca (favicon, iconografía del panel, plantillas PDF, que NO cambian por
  * esta excepción).
  *
- * Desde el ADR 0078 no hay pestaña de Facturación: razón social y NIT (y la
- * jurisdicción de los textos legales) viven en `sec_datos_empresa`, en la pestaña «Empresa».
+ * No hay pestaña de Facturación (ADR 0078). Razón social, NIT y jurisdicción viven en
+ * `sec_datos_empresa` o en `config/legal.php` y el panel no los muestra ni los escribe (ADR 0114).
  *
  * La pestaña "Sitio público" guarda solo lo que el sitio necesita y no existe en
  * las otras dos ({@see SecDatosSitio}: ciudad, dominio y fichas de
@@ -59,7 +59,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * `templates/panel-layout` espera.
  *
  * La completitud de perfil (aside, `progress-meter`) se calcula con los campos
- * cargados de la empresa (nombre, rubro, logo, correo, teléfono, dirección, razón social y NIT; la jurisdicción no cuenta: es un dato legal opcional que tiene respaldo en el entorno).
+ * cargados de la empresa (nombre, rubro, logo, correo, teléfono y dirección).
  */
 final class OrganizacionController
 {
@@ -104,7 +104,7 @@ final class OrganizacionController
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
 
         $guardar->ejecutar(
-            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion', 'razon_social', 'nit', 'jurisdiccion']),
+            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion']),
             $request->file('logo'),
             $request->boolean('logo_eliminar'),
         );
@@ -203,8 +203,6 @@ final class OrganizacionController
             ['label' => __('seguridad.organizacion.aside_progreso_item_email'), 'complete' => $lleno($datosEmpresa?->email)],
             ['label' => __('seguridad.organizacion.aside_progreso_item_telefono'), 'complete' => $lleno($datosEmpresa?->telefono)],
             ['label' => __('seguridad.organizacion.aside_progreso_item_direccion'), 'complete' => $lleno($datosEmpresa?->direccion)],
-            ['label' => __('seguridad.organizacion.aside_progreso_item_razon_social'), 'complete' => $lleno($datosEmpresa?->razon_social)],
-            ['label' => __('seguridad.organizacion.aside_progreso_item_nit'), 'complete' => $lleno($datosEmpresa?->nit)],
         ];
 
         $completos = count(array_filter($items, fn (array $item): bool => $item['complete']));

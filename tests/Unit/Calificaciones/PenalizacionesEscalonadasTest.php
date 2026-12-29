@@ -70,7 +70,7 @@ beforeEach(function () {
         'create_cal_moderaciones_table',
         ...Esquema::PENALIZACIONES,
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_sec_usuario_preferencias_table',
     ]);
 

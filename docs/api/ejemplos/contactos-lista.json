@@ -1,15 +1,22 @@
 {
-    "operationId": "listarMisContactos",
-    "descripcion": "Contactos de referencia vigentes del cliente, el principal primero.",
+    "operationId": "listarContactosDeReferencia",
+    "descripcion": "Mis contactos y el máximo por cuenta.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/clientes/mi/contactos",
+        "ruta": "/api/cuenta/contactos",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "contactos": []
+            "contactos": [
+                {
+                    "id": 1,
+                    "nombre": "Elena Chávez Soliz",
+                    "telefono": "+59170011223"
+                }
+            ],
+            "maximo": 5
         }
     }
 }

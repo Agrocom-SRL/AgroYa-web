@@ -2,11 +2,11 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
-use App\Dominios\Solicitudes\Aplicacion\GestionarContactos;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -69,10 +69,10 @@ beforeEach(function () {
         'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_sec_aceptaciones_table',
         'create_sol_clientes_table',
-        'create_sol_terrenos_table',
+        'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_operadores_table',
@@ -82,7 +82,7 @@ beforeEach(function () {
 
     foreach ([
         'plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'ntf_preferencias_avisos',
-        'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes',
+        'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes',
         'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_personas', 'sec_roles',
     ] as $tabla) {
         DB::table($tabla)->delete();
@@ -212,8 +212,15 @@ test('sin el permiso de ver sesiones, la ficha no muestra dispositivos ni elimin
  */
 test('la ficha del cliente muestra sus contactos de referencia, sin términos ni notificaciones, y agrupa cambiar celular y cambiar correo en «Acciones de la cuenta», sin poner en espera', function () {
     [$clienteId] = slfCliente('Luis Antelo', '71112236');
-    app(GestionarContactos::class)->agregar(Cliente::query()->findOrFail($clienteId), [
+    app(GestionarContactosDeReferencia::class)->agregar(Cliente::query()->findOrFail($clienteId)->usuario_id, [
         'nombre' => 'Marta Villca', 'telefono' => '71112237',
+    ]);
+    $ahora = ['created_at' => now(), 'updated_at' => now()];
+    $terreno = DB::table('sol_terrenos')->insertGetId(['cliente_id' => $clienteId, 'nombre' => 'La Esperanza', 'hectareas' => '100.0000', 'acceso_dificil' => false, ...$ahora]);
+    DB::table('sol_solicitudes_servicio')->insert([
+        'uuid_cliente' => (string) Str::uuid(), 'cliente_id' => $clienteId, 'terreno_id' => $terreno, 'tipo_aplicacion' => 'herbicida',
+        'hectareas_solicitadas' => '80.0000', 'producto_indicado' => 'Glifosato', 'aporta_producto' => 'cliente', 'tipo_insumo' => 'liquido',
+        'productos' => json_encode(['herbicida']), 'numero_aplicaciones' => 1, 'limpieza' => 'limpio', 'estado' => 'abierta', ...$ahora,
     ]);
 
     slfPermisos([
@@ -225,8 +232,9 @@ test('la ficha del cliente muestra sus contactos de referencia, sin términos ni
     $contenido = $this->get("/panel/cuentas/clientes/{$clienteId}")->assertOk()->getContent();
 
     expect($contenido)
-        ->toContain(__('solicitudes.clientes.seccion_contactos'))
+        ->toContain(__('seguridad.contactos_referencia.titulo'))
         ->toContain('Marta Villca')
+        ->toContain('ag-tarjeta-relacion')
         ->not->toContain(__('solicitudes.cuentas.seccion_terminos'))
         ->not->toContain(__('solicitudes.cuentas.seccion_notificaciones'))
         ->not->toContain(__('proveedores.aprobacion.espera.poner_boton'));

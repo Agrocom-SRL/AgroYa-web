@@ -105,6 +105,7 @@ final class MercadoDeSolicitudes
             'numero_aplicaciones' => $solicitud->numeroAplicaciones,
             'limpieza' => $solicitud->limpieza,
             'disposicion_lotes' => $solicitud->disposicionLotes,
+            'detalle_hectareas' => $solicitud->detalleHectareas,
             'observaciones' => $solicitud->observaciones,
             'justificacion_precio' => $solicitud->justificacionPrecio,
             'terreno' => $solicitud->terreno,
@@ -299,6 +300,7 @@ final class MercadoDeSolicitudes
             'urgente' => $s->urgente,
             // Continuos, separados o distantes: el operador lo ve en la tarjeta antes de abrir el detalle.
             'disposicion_lotes' => $s->disposicionLotes,
+            'detalle_hectareas' => $s->detalleHectareas,
             'foto_portada_url' => $s->fotoPortadaUrl,
             // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
             'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],

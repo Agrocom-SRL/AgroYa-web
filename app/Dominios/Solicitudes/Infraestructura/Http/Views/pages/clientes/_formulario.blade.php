@@ -9,14 +9,8 @@
     repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
     entra a su app con el celular y el código de un solo uso (ADR 0086).
 
-    Las filas de contacto son fijas (sin JS): las vacías se descartan al guardar.
-    Una empresa necesita al menos una; cuál es la principal se elige con un
-    único grupo de opciones.
+    Las filas de contacto son fijas (sin JS) y opcionales: las vacías se descartan al guardar.
 --}}
-@php
-    $opcionesPrincipal = collect(range(0, $filasDeContacto - 1))->mapWithKeys(fn ($indice) => [$indice => __('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])])->all();
-@endphp
-
 <form method="POST" action="{{ route('panel.cuentas.clientes.store') }}" class="ag-solicitudes" novalidate>
     @csrf
 
@@ -119,7 +113,7 @@
             <x-molecules.form-section
                 accent="distintivo-1"
                 :title="__('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])"
-                :count="trans_choice('solicitudes.panel.campos_contador', 3, ['cantidad' => 3])"
+                :count="trans_choice('solicitudes.panel.campos_contador', 2, ['cantidad' => 2])"
             >
                 <x-atoms.input
                     type="text"
@@ -141,30 +135,9 @@
                     maxlength="30"
                     autocomplete="off"
                 />
-                <x-atoms.input
-                    type="text"
-                    name="contactos[{{ $indice }}][cargo]"
-                    id="contacto-{{ $indice }}-cargo"
-                    :label="__('solicitudes.clientes.campo_contacto_cargo')"
-                    :value="old('contactos.'.$indice.'.cargo', '')"
-                    :help="__('solicitudes.clientes.campo_contacto_cargo_ayuda')"
-                    :error="$errors->first('contactos.'.$indice.'.cargo')"
-                    maxlength="80"
-                    autocomplete="off"
-                />
             </x-molecules.form-section>
         @endforeach
 
-        <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.campo_contacto_principal')">
-            <x-atoms.radio-group
-                name="contacto_principal"
-                :label="__('solicitudes.clientes.campo_contacto_principal')"
-                :options="$opcionesPrincipal"
-                :value="old('contacto_principal', '0')"
-                :help="__('solicitudes.clientes.campo_contacto_principal_ayuda')"
-                class="ag-form-section__field--full"
-            />
-        </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('solicitudes.clientes.estado_form')">
             <x-slot:actions>

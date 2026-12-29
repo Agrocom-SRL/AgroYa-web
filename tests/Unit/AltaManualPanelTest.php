@@ -54,14 +54,14 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
+    foreach (['flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
@@ -140,8 +140,8 @@ test('registrar un cliente con empresa de referencia y contactos guarda la empre
         ->and($cliente->empresa)->toBe('San Rafael SRL')
         ->and($cliente->estado)->toBe('pendiente')
         ->and((int) $cliente->created_by)->toBe(ADMIN_OFICINA)
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(2)
-        ->and(DB::table('sol_cliente_contactos')->where('es_principal', true)->value('nombre'))->toBe('Mario Suárez');
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(2)
+        ->and(DB::table('sec_contactos_referencia')->orderBy('id')->pluck('nombre')->all())->toContain('Mario Suárez');
 });
 
 test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue del cliente se ignora', function () {
@@ -151,7 +151,7 @@ test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue
     $cliente = DB::table('sol_clientes')->first();
     expect($cliente->tipo)->toBe('persona')
         ->and($cliente->empresa)->toBeNull()
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(0);
 });
 
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
@@ -159,7 +159,7 @@ test('un cliente persona se registra sin contactos y comparte las reglas de cuen
 
     $cliente = DB::table('sol_clientes')->first();
     expect(DB::table('sol_clientes')->count())->toBe(1)
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0)
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(0)
         ->and($cliente->razon_social)->toBe('Luis Antelo')
         ->and($cliente->empresa)->toBeNull();
 });
@@ -322,4 +322,15 @@ test('el administrador recibe los permisos de alta de clientes, proveedores y op
         // El administrador recibe todo el catálogo del panel salvo los permisos que ejercen las cuentas de app.
         expect($permisos)->toHaveKey($codigo)->and($deApp)->not->toContain($codigo);
     }
+});
+
+test('el mismo número de contacto escrito de dos formas marca el error en el campo de su fila y no registra nada', function () {
+    $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel(['contactos' => [
+        ['nombre' => 'Rosa', 'telefono' => '76543210'],
+        ['nombre' => '', 'telefono' => ''],
+        ['nombre' => 'Mario', 'telefono' => '+591 76543210'],
+    ]]))->assertRedirect();
+
+    expect(array_keys($respuesta->exception->errors()))->toBe(['contactos.0.telefono', 'contactos.2.telefono'])
+        ->and(DB::table('sol_clientes')->count())->toBe(0);
 });

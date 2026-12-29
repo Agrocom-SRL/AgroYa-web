@@ -63,7 +63,7 @@ final class RepublicarSolicitud
             $copia = $this->publicar->ejecutar($usuarioId, $copia->id, $excluido);
         }
 
-        return [$copia->load(['terreno', 'contacto', 'historial']), $creada];
+        return [$copia->load(['terreno', 'historial']), $creada];
     }
 
     /** @return array{0: SolicitudServicio, 1: bool} */
@@ -109,7 +109,6 @@ final class RepublicarSolicitud
     {
         $atributos = [
             'terreno_id' => $origen->terreno_id,
-            'contacto_id' => $origen->contacto_id,
             'tipo_aplicacion' => $origen->tipo_aplicacion,
             'hectareas_solicitadas' => $origen->hectareas_solicitadas,
             'cultivo' => $origen->cultivo,
@@ -121,6 +120,7 @@ final class RepublicarSolicitud
             'limpieza' => $origen->limpieza,
             'amplia_a_otros_departamentos' => $origen->amplia_a_otros_departamentos,
             'observaciones' => $origen->observaciones,
+            'detalle_hectareas' => $origen->detalle_hectareas,
             'precio_ha_propuesto' => $origen->precio_ha_propuesto,
             'justificacion_precio' => $origen->justificacion_precio,
             'ventana_desde' => $origen->ventana_desde?->toDateString(),

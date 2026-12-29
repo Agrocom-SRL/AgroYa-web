@@ -53,7 +53,7 @@ beforeEach(function () {
         'create_sec_eliminaciones_table',
         'create_sol_clientes_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
@@ -71,7 +71,7 @@ beforeEach(function () {
 
     foreach ([
         'sec_rol_permisos', 'sec_permisos', 'sec_menus', 'sec_eliminaciones', 'sec_codigos_verificacion',
-        'ver_documentos', 'sol_cliente_cambios_estado', 'sol_cliente_contactos', 'sol_clientes',
+        'ver_documentos', 'sol_cliente_cambios_estado', 'sec_contactos_referencia', 'sol_clientes',
         'prv_cambios_estado', 'prv_operadores', 'prv_proveedores',
         'sec_tokens_dispositivo', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles',
     ] as $tabla) {

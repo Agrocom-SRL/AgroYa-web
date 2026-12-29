@@ -56,7 +56,7 @@ final class FinalizarTrabajo
 
         event(new SolicitudFinalizada($finalizada->id, $clienteUsuarioId, $finalizada->proveedor_id, (string) $finalizada->monto_final, $parte));
 
-        return $finalizada->load(['terreno', 'contacto', 'historial']);
+        return $finalizada->load(['terreno', 'historial']);
     }
 
     /**
