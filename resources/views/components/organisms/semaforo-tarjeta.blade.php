@@ -45,7 +45,7 @@
                     <li>
                         {{ $hecho['fecha']->format('d/m/Y') }} · {{ __('indicadores.hecho.'.$hecho['tipo']) }} ({{ trans_choice('indicadores.puntos', $hecho['puntos']) }})
                         @if ($hecho['url'])
-                            <a href="{{ $hecho['url'] }}">{{ __('indicadores.ver_origen') }}</a>
+                            <a class="ag-conducta__enlace" href="{{ $hecho['url'] }}">{{ __('indicadores.ver_origen') }}</a>
                         @endif
                     </li>
                 @endforeach

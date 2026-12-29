@@ -94,7 +94,8 @@ final class CuentasPorRevisarController
             'indicador' => $indicador,
             'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
-            'puedeSuspender' => $ficha['suspendible'] && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
+            'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
+            'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);
     }
 

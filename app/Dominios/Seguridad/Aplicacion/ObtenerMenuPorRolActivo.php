@@ -144,7 +144,7 @@ final class ObtenerMenuPorRolActivo
 
     /** Entradas con pestañas de permisos distintos: basta uno para verlas. */
     private const TAMBIEN_CON = [
-        'menu.solicitudes.items.calificaciones' => ['calificaciones.sancion.ver', 'solicitudes.cliente.ver', 'proveedores.operador.ver'],
+        'menu.solicitudes.items.calificaciones' => ['calificaciones.sancion.ver'],
     ];
 
     private function cumplePermiso(SecMenu $item, SecUser $usuario, int $idRolActivo): bool

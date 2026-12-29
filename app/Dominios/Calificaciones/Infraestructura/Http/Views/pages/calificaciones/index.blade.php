@@ -31,12 +31,11 @@
         :vista-actual="__('calificaciones.panel.titulo')"
     >
         <div class="ag-solicitudes">
-            <x-organisms.page-header
-                :title="__('calificaciones.panel.titulo')"
-                :subtitle="__('calificaciones.panel.subtitulo')"
-            />
+            <x-organisms.page-header :title="__('calificaciones.panel.titulo')" />
 
-            <x-molecules.tabs :items="$pestanas" />
+            <x-molecules.tabs :items="$pestanas" class="ag-conducta__pestanas" />
+
+            <p class="ag-conducta__explica">{{ __('calificaciones.panel.subtitulo') }}</p>
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">

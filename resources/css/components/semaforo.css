@@ -84,29 +84,97 @@
     font-size: 0.75rem;
 }
 
-.ag-semaforo__resumen {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 1rem;
+/* Mercado › Calificaciones. */
+.ag-conducta__resumen {
+    padding: var(--ag-space-2) var(--ag-space-4);
 }
 
-.ag-semaforo__lista {
-    padding: 0;
-    list-style: none;
+.ag-conducta__tabla {
+    width: 100%;
+    max-width: 36rem;
+    table-layout: fixed;
 }
 
-.ag-semaforo__lista li {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+.ag-conducta__tabla th:first-child {
+    width: 56%;
 }
 
-.ag-semaforo__lista a {
+.ag-conducta__tabla th {
+    font-weight: var(--ag-font-weight-medium);
+}
+
+.ag-conducta__tabla a {
     display: inline-flex;
-    gap: 0.5rem;
-    color: inherit;
+    align-items: center;
+    min-width: 2.75rem;
 }
 
-.ag-semaforo__lista a[aria-current] {
-    font-weight: 700;
+.ag-conducta__tabla a[aria-current] {
+    font-weight: var(--ag-font-weight-bold);
+}
+
+.ag-conducta__ver-uso {
+    cursor: pointer;
+    color: var(--ag-color-primary-emphasis);
+}
+
+.ag-conducta__enlace,
+.ag-conducta__enlace:hover {
+    color: var(--ag-color-primary-emphasis);
+}
+
+.ag-conducta__explica {
+    margin: 0;
+    color: var(--ag-color-text-muted);
+}
+
+.ag-conducta__pestanas {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.ag-conducta__pestanas .ag-tabs__tab {
+    flex: none;
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        gap: var(--ag-space-3);
+        padding-inline: var(--ag-space-1) var(--ag-space-4);
+    }
+
+    .ag-conducta__pestanas .ag-tabs__tab {
+        min-height: 2.75rem;
+        font-size: 0.78125rem;
+    }
+
+    .ag-conducta__tabla a,
+    .ag-conducta__ver-uso {
+        min-height: 2.75rem;
+    }
+
+    .ag-conducta__ver-uso {
+        padding-block: var(--ag-space-3);
+    }
+}
+
+/* En el teléfono la lista manda: tabla angosta, menos aire y la explicación al final. */
+@media (max-width: 767.98px) {
+    .ag-solicitudes.ag-conducta {
+        gap: var(--ag-space-3);
+    }
+
+    .ag-solicitudes.ag-conducta > .ag-conducta__explica {
+        order: 1;
+    }
+
+    .ag-conducta__tabla {
+        font-size: 0.8125rem;
+    }
+
+    .ag-conducta__tabla th:first-child {
+        width: 52%;
+    }
 }

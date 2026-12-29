@@ -25,6 +25,12 @@ final class Pestanas implements PestanasDeConducta
     /** @return list<string> */
     public function tipos(Request $request): array
     {
+        // A la sección se entra con sus permisos; los de cliente u operador solo deciden qué cuentas se ven en ella.
+        if (! $this->autorizacion->tienePermiso($request, 'calificaciones.calificacion.ver')
+            && ! $this->autorizacion->tienePermiso($request, 'calificaciones.sancion.ver')) {
+            return [];
+        }
+
         return array_keys(array_filter(self::PERMISO_POR_TIPO, fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso)));
     }
 

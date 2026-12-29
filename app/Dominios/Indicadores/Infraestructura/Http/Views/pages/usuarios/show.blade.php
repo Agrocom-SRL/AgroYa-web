@@ -56,7 +56,7 @@
                             @foreach ($calificaciones as $c)
                                 <li>
                                     {{ $c['fecha']->format('d/m/Y') }} · {{ trans_choice('indicadores.estrellas', $c['estrellas']) }} · {{ __('indicadores.estado_calificacion.'.$c['estado']) }}
-                                    · <a href="{{ route('panel.solicitudes.show', $c['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}</a>
+                                    · <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $c['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}</a>
                                 </li>
                             @endforeach
                         </ul>
@@ -75,7 +75,7 @@
                                 <li>
                                     {{ $p['fecha']->format('d/m/Y') }} · {{ __('indicadores.estado_penalizacion.'.$p['estado']) }} · {{ trans_choice('indicadores.puntos', $p['puntos']) }}
                                     @if ($p['motivo']) · {{ $p['motivo'] }} @endif
-                                    · <a href="{{ route('panel.solicitudes.show', $p['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}</a>
+                                    · <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $p['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}</a>
                                 </li>
                             @endforeach
                         </ul>
@@ -111,7 +111,7 @@
                         <x-atoms.textarea name="motivo" id="cuenta-suspender-motivo" form="cuenta-suspender-form" :label="__('solicitudes.clientes.motivo_etiqueta')" :rows="3" required />
                     </x-molecules.confirm-modal>
                 @else
-                    <p>{{ __('indicadores.sin_acciones') }}</p>
+                    <p>{{ __($suspendible ? 'indicadores.sin_acciones' : 'indicadores.no_suspendible') }}</p>
                 @endif
             </section>
 

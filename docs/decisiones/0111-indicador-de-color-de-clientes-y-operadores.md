@@ -15,7 +15,7 @@
 
 ## Lugar en el panel
 
-8. El indicador vive en **Mercado › Calificaciones**, una sola entrada de menú con tres pestañas, cada una con su permiso y su contador de pendientes: «Usuarios por revisar» (`solicitudes.cliente.ver` o `proveedores.operador.ver`, cada uno para su tipo de cuenta), «Calificaciones» (moderación, `calificaciones.calificacion.ver`) y «Penalizaciones» (`calificaciones.sancion.ver`). Basta uno de esos permisos para ver la entrada. `/panel/sanciones` redirige a su pestaña.
+8. El indicador vive en **Mercado › Calificaciones**, una sola entrada de menú con tres pestañas, cada una con su permiso y su contador de pendientes: «Usuarios por revisar» (`solicitudes.cliente.ver` o `proveedores.operador.ver`, cada uno para su tipo de cuenta), «Calificaciones» (moderación, `calificaciones.calificacion.ver`) y «Penalizaciones» (`calificaciones.sancion.ver`). A la sección se entra solo con el permiso de calificaciones o el de penalizaciones; los de cliente y operador deciden qué cuentas se ven en ella. `/panel/sanciones` redirige a su pestaña.
 9. «Usuarios por revisar» muestra el resumen por tramos, que filtra la lista, y las cuentas de mayor a menor riesgo: por defecto las que requieren atención o más, y todas si se pide. Cada cuenta tiene su página en Mercado, con la barra, los hechos, sus calificaciones y penalizaciones y el enlace a la ficha. La única acción manual es «Suspender», con el caso de uso y el permiso de la ficha.
 10. Las fichas y listados de Cuentas y el tablero de Métricas no muestran el indicador.
 

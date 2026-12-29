@@ -2,7 +2,7 @@
     Page: usuarios/index (GET /panel/calificaciones/usuarios). Quiénes piden que alguien mire su cuenta (ADR 0111):
     resumen por tramos que filtra y la lista de mayor a menor riesgo. No decide nada.
 --}}
-<x-templates.panel-shell :title="__('indicadores.pestanas.usuarios')" :tema="$tema">
+<x-templates.panel-shell :title="__('calificaciones.panel.titulo')" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
         :roles="$roles"
@@ -13,12 +13,14 @@
         :notifications="$notifications"
         :menu-badges="$menuBadges"
         :version="$version"
-        :vista-actual="__('indicadores.pestanas.usuarios')"
+        :vista-actual="__('calificaciones.panel.titulo')"
     >
-        <div class="ag-solicitudes">
-            <x-organisms.page-header :title="__('calificaciones.panel.titulo')" :subtitle="__('indicadores.subtitulo')" />
+        <div class="ag-solicitudes ag-conducta">
+            <x-organisms.page-header :title="__('calificaciones.panel.titulo')" />
 
-            <x-molecules.tabs :items="$pestanas" />
+            <x-molecules.tabs :items="$pestanas" class="ag-conducta__pestanas" />
+
+            <p class="ag-conducta__explica">{{ __('indicadores.subtitulo') }}</p>
 
             <x-organisms.semaforo-resumen :resumen="$resumen" :filtros="$filtros" />
 
@@ -56,9 +58,16 @@
                     @foreach ($cuentas as $cuenta)
                         @php
                             $hechos = \App\Dominios\Indicadores\Aplicacion\Indicadores::visibles((array) json_decode($cuenta->hechos ?? '[]', true), $puede);
-                            $partes = collect($hechos['visibles'])->map(fn ($n, $clase) => trans_choice('indicadores.cuenta_hecho.'.$clase, $n))->values();
+                            $partes = collect($hechos['visibles'])->take(2)
+                                ->map(fn (array $h): string => __('indicadores.cuenta_hecho.'.$h['tipo']).' ('.trans_choice('indicadores.puntos', $h['puntos']).')');
+                            if (count($hechos['visibles']) > 2) {
+                                $partes->push(__('indicadores.y_mas', ['cantidad' => count($hechos['visibles']) - 2]));
+                            }
                             if ($hechos['ocultos'] > 0) {
                                 $partes->push(trans_choice('indicadores.ocultos', $hechos['ocultos']));
+                            }
+                            if ($cuenta->nivel === 'vetado') {
+                                $partes->prepend(__('indicadores.vetada'));
                             }
                             $destino = \Illuminate\Support\Uri::of(route('panel.calificaciones.usuarios.show', $cuenta->usuario_id))->withQuery([
                                 'volver_a' => request()->fullUrlWithQuery(['volver_a' => null, 'volver_texto' => null, 'volver_p' => null]),
@@ -67,7 +76,7 @@
                             ])->value();
                         @endphp
                         <div class="ag-index-table__row" role="row">
-                            <span role="cell"><a href="{{ $destino }}">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</a></span>
+                            <span role="cell"><a class="ag-conducta__enlace" href="{{ $destino }}">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</a></span>
                             <span role="cell"><x-atoms.semaforo-punto :nivel="$cuenta->nivel" /></span>
                             <span role="cell">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
                             <span role="cell">{{ $partes->isEmpty() ? __('indicadores.sin_hechos_corto') : $partes->implode(' · ') }}</span>

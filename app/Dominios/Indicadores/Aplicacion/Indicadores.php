@@ -123,17 +123,17 @@ final class Indicadores implements IndicadoresDeCuentas
     }
 
     /**
-     * Cuántos hechos de cada clase puede ver quien pregunta y cuántos quedan reservados.
+     * Los hechos que puede ver quien pregunta, en el orden guardado, y cuántos quedan reservados.
      *
-     * @param  array<string, int>  $hechos  lo guardado en `ind_posiciones.hechos`
+     * @param  list<array{tipo: string, puntos: int}>  $hechos  lo guardado en `ind_posiciones.hechos`
      * @param  \Closure(string): bool  $puede
-     * @return array{visibles: array<string, int>, ocultos: int}
+     * @return array{visibles: list<array{tipo: string, puntos: int}>, ocultos: int}
      */
     public static function visibles(array $hechos, \Closure $puede): array
     {
-        $visibles = array_filter($hechos, fn (string $tipo): bool => $puede(self::PERMISOS[$tipo]), ARRAY_FILTER_USE_KEY);
+        $visibles = array_values(array_filter($hechos, fn (array $h): bool => $puede(self::PERMISOS[$h['tipo']])));
 
-        return ['visibles' => $visibles, 'ocultos' => array_sum($hechos) - array_sum($visibles)];
+        return ['visibles' => $visibles, 'ocultos' => count($hechos) - count($visibles)];
     }
 
     public function deFicha(int $usuarioId, ?\Closure $puede = null): ?array
@@ -228,13 +228,15 @@ final class Indicadores implements IndicadoresDeCuentas
         $ultima = $ultimaAccion !== null && $ultimaAccion > $actividad['ultima'] ? Carbon::instance($ultimaAccion) : $actividad['ultima'];
         $resultado = $calculo->resultado($puntos, $ultima, $actividad['creada'], $ahora, $vetado, $ultimaAccion !== null);
 
-        $porClase = array_count_values(array_map(fn (array $c): string => $c['hecho']->tipo, $cuentan));
+        // Los hechos de más peso primero: la lista muestra los dos principales.
+        $resumen = array_map(fn (array $c): array => ['tipo' => $c['hecho']->tipo, 'puntos' => $c['puntos']], array_values($cuentan));
         if (($promedio['puntos'] ?? 0) > 0) {
-            $porClase['promedio'] = 1;
+            $resumen[] = ['tipo' => 'promedio', 'puntos' => $promedio['puntos']];
         }
+        usort($resumen, fn (array $a, array $b): int => $b['puntos'] <=> $a['puntos']);
 
         DB::table('ind_posiciones')->upsert(
-            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'hechos' => json_encode((object) $porClase), 'ultima_actividad_en' => $ultima, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
+            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'hechos' => json_encode($resumen), 'ultima_actividad_en' => $ultima, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
             ['usuario_id'],
             ['tipo', 'posicion', 'nivel', 'hechos', 'ultima_actividad_en', 'calculado_en', 'updated_at'],
         );
