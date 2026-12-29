@@ -47,6 +47,7 @@ use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
+use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
@@ -1584,4 +1585,92 @@ test('con restricción vigente no se mueve una solicitud publicada: ni editar ni
     DB::table('cal_restriccion_resoluciones')->delete();
     [$copia] = app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada);
     expect(negEstado($copia->id))->toBe('abierta');
+});
+
+function negOperadorEn(string $estado): void
+{
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado'),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado'),
+        ],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Operador Siete', $estado)],
+    ));
+}
+
+/** Dos negociaciones del proveedor 7: en una le toca responder al proveedor y la otra es una solicitud sin ofertar. */
+function negTurnoDelProveedor(): array
+{
+    $primera = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    [$contra] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $primera->id, '110', null, null);
+
+    return [$contra->id, negAbierta('130')];
+}
+
+test('la restricción de una cuenta del proveedor frena a la otra: no oferta, contraoferta ni acepta', function (int $restringida, int $actua) {
+    negMundo();
+    [$contra, $otra] = negTurnoDelProveedor();
+    negSuspender($restringida);
+    $negociar = app(Negociar::class);
+    // El operador restringido deja su equipo fuera; el titular restringido deja fuera al proveedor entero.
+    $alOfertar = $restringida === NEG_OPERADOR_7 ? 'equipo_no_apto:422' : 'proveedor_no_habilitado:403';
+
+    expect(negCodigo(fn () => negOfertar($actua, $otra)))->toBe($alOfertar)
+        ->and(negCodigo(fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, $actua, $contra, '115', null, null)))->toBe('proveedor_no_habilitado:403')
+        ->and(negCodigo(fn () => $negociar->aceptar(Negociar::LADO_PROVEEDOR, $actua, $contra)))->toBe('proveedor_no_habilitado:403')
+        ->and($negociar->rechazar(Negociar::LADO_PROVEEDOR, $actua, $contra)->estado)->toBe(EstadoOferta::Rechazada);
+})->with([
+    'titular restringido, actúa su operador' => [NEG_TITULAR_7, NEG_OPERADOR_7],
+    'operador restringido, actúa el titular' => [NEG_OPERADOR_7, NEG_TITULAR_7],
+]);
+
+test('el operador suspendido o de baja no oferta, contraoferta ni acepta, y nadie lo hace con su equipo', function (string $estado) {
+    negMundo();
+    [$contra, $otra] = negTurnoDelProveedor();
+    negOperadorEn($estado);
+    $negociar = app(Negociar::class);
+
+    foreach ([
+        fn () => negOfertar(NEG_OPERADOR_7, $otra),
+        fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, NEG_OPERADOR_7, $contra, '115', null, null),
+        fn () => $negociar->aceptar(Negociar::LADO_PROVEEDOR, NEG_OPERADOR_7, $contra),
+    ] as $accion) {
+        expect(negCompuerta($accion))->toBe(['codigo' => 'cuenta_no_aprobada', 'estado' => $estado]);
+    }
+
+    expect(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe('equipo_no_apto:422')
+        ->and(negCodigo(fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra, '115', null, null)))->toBe('proveedor_no_habilitado:403');
+})->with(['suspendido', 'baja']);
+
+test('un cliente restringido no toca la propiedad ni las fotos de una solicitud publicada; las demás sí', function () {
+    negMundo();
+    Storage::fake('local');
+    negAbierta();
+    $terrenos = app(GestionarTerrenos::class);
+    $fotos = app(GestionarFotosDeTerreno::class);
+    $foto = $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('a.jpg'), null);
+    $libre = $terrenos->crear(NEG_CLIENTE, ['nombre' => 'Lote Sur', 'hectareas' => '10', 'cultivo' => 'Soya']);
+    negSuspender(NEG_CLIENTE);
+
+    expect(fn () => $terrenos->actualizar(NEG_CLIENTE, 1, ['nombre' => 'Otro']))->toThrow(CuentaRestringida::class)
+        ->and(fn () => $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('b.jpg'), null))->toThrow(CuentaRestringida::class)
+        ->and(fn () => $fotos->borrar(NEG_CLIENTE, 1, $foto->id))->toThrow(CuentaRestringida::class)
+        ->and($terrenos->actualizar(NEG_CLIENTE, $libre->id, ['nombre' => 'Lote Sur 2'])->nombre)->toBe('Lote Sur 2');
+
+    $suya = $fotos->subir(NEG_CLIENTE, $libre->id, UploadedFile::fake()->image('c.jpg'), null);
+    $fotos->borrar(NEG_CLIENTE, $libre->id, $suya->id);
+});
+
+test('en un trabajo ya adjudicado las dos partes sancionadas siguen conversando', function () {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+    negSuspender(NEG_CLIENTE);
+    negSuspender(NEG_TITULAR_7);
+    negClienteEn('suspendido');
+
+    $chat = app(Mensajeria::class);
+    $chat->enviar(NEG_CLIENTE, $solicitud, (string) Str::uuid(), 'Llego a las 7');
+    $chat->enviar(NEG_TITULAR_7, $solicitud, (string) Str::uuid(), 'De acuerdo');
+
+    expect(DB::table('neg_mensajes')->where('solicitud_id', $solicitud)->whereIn('texto', ['Llego a las 7', 'De acuerdo'])->count())->toBe(2);
 });

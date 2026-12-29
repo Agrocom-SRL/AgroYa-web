@@ -92,6 +92,7 @@ final class Negociar
 
         // Solo un proveedor aprobado oferta (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
         $this->exigirAprobada(self::LADO_PROVEEDOR, $usuarioId, $proveedor);
+        $this->exigirProveedorDisponible($proveedor->id, null);
 
         // En espera (ADR 0066): no oferta sobre solicitudes nuevas. Las negociaciones que ya tiene siguen (contraofertar y aceptar no pasan por acá).
         $espera = $this->proveedores->esperaDeLaCuenta($usuarioId);
@@ -187,7 +188,7 @@ final class Negociar
             $this->exigirAprobada($lado, $usuarioId);
 
             $this->exigirRespondible($lado, $solicitud, $actual);
-            $this->exigirContraparteDisponible($lado, $solicitud, $actual);
+            $this->exigirPartesDisponibles($lado, $solicitud, $actual);
 
             if ($actual->es_definitiva) {
                 throw NegociacionInvalida::conflicto('oferta_definitiva');
@@ -256,7 +257,7 @@ final class Negociar
             }
 
             $this->exigirRespondible($lado, $solicitud, $actual);
-            $this->exigirContraparteDisponible($lado, $solicitud, $actual);
+            $this->exigirPartesDisponibles($lado, $solicitud, $actual);
 
             $proveedor = $this->proveedores->proveedor($actual->proveedor_id);
             $equipo = $proveedor === null || ! $proveedor->estaAprobado() || $actual->equipo_id === null
@@ -404,6 +405,12 @@ final class Negociar
                 // Lo que falta solo se calcula cuando de verdad frena (evita la consulta extra en el camino feliz,
                 // el único que migran los tests de negociación que no tocan documentos).
                 $this->compuerta->exigir($estado, $estado === EstadoAprobacion::Aprobado ? [] : $this->faltaDeProveedor($estado, $proveedor));
+
+                // Y la ficha de operador con la que actúa, aunque el proveedor siga aprobado.
+                $deOperador = $this->sancionadas->estadoDeOperadorSancionado($usuarioId, $proveedor->id);
+                if ($deOperador !== null) {
+                    $this->compuerta->exigir($deOperador, [$deOperador->value]);
+                }
             }
 
             // Suspensión confirmada por un administrador (ADR 0058): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
@@ -494,18 +501,36 @@ final class Negociar
     }
 
     /**
-     * Aceptar y contraofertar exigen que la otra parte no esté sancionada (ADR 0058). Rechazar y retirar no pasan por acá.
+     * Aceptar y contraofertar exigen que ningún lado del trato esté sancionado (ADR 0058); la cuenta que actúa ya pasó su
+     * compuerta. Rechazar y retirar no pasan por acá.
      *
-     * @throws NegociacionInvalida `otra_parte_no_disponible` (409), sin decir por qué.
+     * @throws NegociacionInvalida `proveedor_no_habilitado` (403) si es el propio equipo; `otra_parte_no_disponible` (409),
+     *                             sin decir por qué, si es la contraparte.
      */
-    private function exigirContraparteDisponible(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): void
+    private function exigirPartesDisponibles(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): void
     {
-        $sancionada = $lado === self::LADO_CLIENTE
+        if ($lado === self::LADO_PROVEEDOR) {
+            $this->exigirProveedorDisponible($oferta->proveedor_id, $oferta->equipo_id);
+        }
+
+        $contraparte = $lado === self::LADO_CLIENTE
             ? $this->sancionadas->proveedor($oferta->proveedor_id, $oferta->equipo_id)
             : $this->sancionadas->cliente($solicitud->clienteUsuarioId);
 
-        if ($sancionada) {
+        if ($contraparte) {
             throw NegociacionInvalida::conflicto('otra_parte_no_disponible');
+        }
+    }
+
+    /**
+     * Otra cuenta del mismo equipo está sancionada: no se cierran tratos, sin contar de quién es ni por qué.
+     *
+     * @throws NegociacionInvalida
+     */
+    private function exigirProveedorDisponible(int $proveedorId, ?int $equipoId): void
+    {
+        if ($this->sancionadas->proveedor($proveedorId, $equipoId)) {
+            throw NegociacionInvalida::prohibido('proveedor_no_habilitado');
         }
     }
 
@@ -537,7 +562,11 @@ final class Negociar
     /** @throws NegociacionInvalida `equipo_no_apto` (422) si no hay un equipo apto. */
     private function equipoApto(int $usuarioId, int $proveedorId, ?int $equipoId): DatosEquipoApto
     {
-        $aptos = $this->equipos->aptosDe($proveedorId);
+        // No se oferta con el equipo de un operador sancionado.
+        $aptos = array_values(array_filter(
+            $this->equipos->aptosDe($proveedorId),
+            fn (DatosEquipoApto $equipo): bool => ! $this->sancionadas->operador($equipo->operadorId),
+        ));
 
         // Sin elegir equipo se oferta con el de la propia cuenta, el de su dron principal (ADR 0105), antes que con el de otro operador.
         if ($equipoId === null) {
