@@ -33,7 +33,7 @@ final class CorreoAlAdministrador
 
     private const array CON_CORREO = [
         ...self::DE_LA_PERSONA,
-        TipoNotificacion::TicketCreado, TipoNotificacion::TicketConRespuesta,
+        TipoNotificacion::TicketCreado, TipoNotificacion::TicketConRespuesta, TipoNotificacion::TicketReabierto,
         TipoNotificacion::ReclamoAbierto, TipoNotificacion::ReclamoConRespuesta, TipoNotificacion::ReclamoApelado,
         TipoNotificacion::ReporteDelChatAbierto, TipoNotificacion::CalificacionReportada,
         TipoNotificacion::RestriccionPropuesta, TipoNotificacion::EvidenciaRecibida,

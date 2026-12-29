@@ -33,6 +33,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketReabierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
@@ -93,6 +94,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaCambioDeDatosSolicitado::class,
         ReglaReclamoConRespuesta::class,
         ReglaReporteDelChatAbierto::class,
+        ReglaTicketReabierto::class,
     ];
 
     public function register(): void

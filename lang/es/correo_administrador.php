@@ -45,6 +45,11 @@ return [
         'que' => ':nombre respondió en su ticket.',
         'accion' => 'Lee la respuesta y contéstale.',
     ],
+    'ticket_reabierto' => [
+        'asunto' => 'Ticket reabierto #:numero',
+        'que' => ':nombre reabrió su ticket de soporte.',
+        'accion' => 'Atiende el ticket.',
+    ],
     'reclamo_abierto' => [
         'asunto' => 'Reclamo nuevo #:numero',
         'que' => ':nombre abrió un reclamo.',
