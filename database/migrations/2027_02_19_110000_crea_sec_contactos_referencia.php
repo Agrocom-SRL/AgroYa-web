@@ -40,7 +40,7 @@ return new class extends Migration
 
             // Un número no se repite entre los vigentes de una cuenta (columna generada: NULL nunca choca).
             $table->string('telefono_vigente', 30)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `telefono` END')->invisible();
-            $table->unique(['usuario_id', 'telefono_vigente'], 'sec_contactos_referencia_usuario_telefono_unique');
+            $table->unique(['usuario_id', 'telefono_vigente'], 'sec_contactos_referencia_usuario_telefono_vigente_unique');
         });
 
         // Las filas viejas de la bitácora guardan nombres y números de terceros y ya ninguna eliminación las alcanzaría.
