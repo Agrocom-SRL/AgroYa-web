@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
+use App\Dominios\Flota\Contratos\RelacionesDeFlota;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
@@ -28,6 +29,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Verificacion\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +128,8 @@ final class OperadoresController
         LecturaEliminacionDeUsuario $eliminaciones,
         LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
         LecturaPreferenciasDelOperador $preferenciasOperador,
+        RelacionesDeFlota $relaciones,
+        TrabajosParaPanel $trabajosParaPanel,
         LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
@@ -182,6 +186,9 @@ final class OperadoresController
         $sesionesVivas = $puedeVerSesiones ? collect($sesiones->vivasDelUsuario($operador->usuario_id)) : collect();
         $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($operador->usuario_id)) : collect();
 
+        $drones = $this->autorizacion->tienePermiso($request, 'flota.dron.ver') ? $flota->dronesDe($proveedor->id, $operador->id) : null;
+        $equipos = $relaciones->delOperador($operador->id);
+
         return view('proveedores::pages.operadores.show', [
             'contactosDeReferencia' => $contactos->deCuentas([$operador->usuario_id])[$operador->usuario_id] ?? [],
             ...$cascara,
@@ -212,7 +219,12 @@ final class OperadoresController
             'aptoParaOfertas' => $motivosDeNoAptitud === [],
             'motivosDeNoAptitud' => $motivosDeNoAptitud,
             // Sus drones y «Aprobar todo» (ADR 0103).
-            'drones' => $this->autorizacion->tienePermiso($request, 'flota.dron.ver') ? $flota->dronesDe($proveedor->id, $operador->id) : null,
+            'drones' => $drones,
+            'miniaturasDrones' => $relaciones->miniaturas(array_map(static fn ($dron): int => $dron->id, $drones ?? [])),
+            'equipos' => $equipos,
+            'trabajos' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver') ? $trabajosParaPanel->deEquipos(array_keys($equipos)) : null,
+            'totalTrabajos' => $trabajosParaPanel->totalDeEquipos(array_keys($equipos)),
+            'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
             'aprobarTodo' => $resumenTotal?->disponible ? $resumenTotal : null,
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)

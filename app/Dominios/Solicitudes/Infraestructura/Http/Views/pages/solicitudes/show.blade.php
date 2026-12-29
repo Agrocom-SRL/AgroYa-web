@@ -45,6 +45,8 @@
         :vista-actual="$titulo"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 destacado
                 :title="$solicitud->terreno->nombre"
@@ -148,6 +150,8 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @include('solicitudes::pages.solicitudes._relaciones')
+
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('solicitudes.panel.kpi_hectareas')"
@@ -187,7 +191,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="trans_choice('solicitudes.panel.campos_contador', 9, ['cantidad' => 9])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="trans_choice('solicitudes.panel.campos_contador', 7, ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aplicacion') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}</p>
@@ -203,20 +207,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aporta_producto') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.aporta_producto.'.$solicitud->aporta_producto->value) }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_cliente') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $solicitud->cliente->razon_social }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_proveedor') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            @if ($solicitud->proveedor_id !== null)
-                                <a class="ag-dash__link" href="{{ route('panel.cuentas.proveedores.show', $solicitud->proveedor_id) }}">{{ $nombreProveedor }}</a>
-                            @else
-                                {{ __('solicitudes.panel.sin_proveedor') }}
-                            @endif
-                        </p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_observaciones') }}</p>
