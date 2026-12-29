@@ -45,6 +45,7 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
@@ -110,6 +111,7 @@ function negMundo(): void
         'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
+        'agrega_republicacion_a_sol_solicitudes_servicio',
         'create_flo_dron_fotos_table',
         'create_sol_terreno_fotos_table',
         'create_ntf_notificaciones_table',
@@ -1538,3 +1540,48 @@ test('un cliente sancionado no cambia el precio propuesto', function (Closure $s
     'suspendido' => [fn () => negClienteEn('suspendido'), CuentaNoAprobada::class],
     'de baja' => [fn () => negClienteEn('baja'), CuentaNoAprobada::class],
 ]);
+
+test('con restricción vigente no se mueve una solicitud publicada: ni editar ni republicar; los borradores sí se editan y cancelar sigue', function () {
+    negMundo();
+    $publicada = negAbierta();
+    $cancelada = negAbierta('130');
+    app(CancelarSolicitud::class)->porCliente(NEG_CLIENTE, $cancelada, 'Cambié de idea');
+    [$borrador] = app(CrearSolicitud::class)->ejecutar(NEG_CLIENTE, [
+        'uuid_cliente' => (string) Str::uuid(), 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida', 'hectareas_solicitadas' => '50',
+        'producto_indicado' => 'Glifosato', 'precio_ha_propuesto' => '100',
+    ]);
+    negSuspender(NEG_CLIENTE);
+
+    $restringida = function (callable $accion): ?string {
+        try {
+            $accion();
+        } catch (CuentaRestringida $excepcion) {
+            return $excepcion->cuerpo()['codigo'];
+        }
+
+        return null;
+    };
+    $editar = fn (int $id, array $datos) => app(EditarSolicitud::class)->ejecutar(NEG_CLIENTE, $id, $datos);
+
+    foreach ([
+        ['precio_ha_propuesto' => '150'],
+        ['hectareas_solicitadas' => '60'],
+        ['amplia_a_otros_departamentos' => true],
+        ['urgente' => true, 'fecha_limite' => '2026-12-22'],
+        ['observaciones' => 'otra'],
+    ] as $cambio) {
+        expect($restringida(fn () => $editar($publicada, $cambio)))->toBe('cuenta_restringida');
+    }
+
+    expect($editar($borrador->id, ['observaciones' => 'otra'])->observaciones)->toBe('otra')
+        ->and($restringida(fn () => app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada)))->toBe('cuenta_restringida')
+        ->and(DB::table('sol_solicitudes_servicio')->where('republicada_de_id', $cancelada)->value('estado'))->toBe('borrador');
+
+    app(CancelarSolicitud::class)->porCliente(NEG_CLIENTE, $publicada, 'Ya no lo necesito');
+    expect(negEstado($publicada))->toBe('cancelada');
+
+    // Levantada la sanción, el mismo reintento publica la copia que quedó.
+    DB::table('cal_restriccion_resoluciones')->delete();
+    [$copia] = app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada);
+    expect(negEstado($copia->id))->toBe('abierta');
+});

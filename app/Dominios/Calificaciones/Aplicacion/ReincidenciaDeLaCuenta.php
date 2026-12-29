@@ -47,6 +47,17 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
 
         $restricciones = Restriccion::query()->where('cuenta_usuario_id', $usuarioId)->with('resoluciones')->orderByDesc('id')->get();
 
+        return $this->primeraVigente($restricciones, $ahora);
+    }
+
+    /**
+     * La regla de vigencia, en un solo lugar: manda la última resolución, confirmada y sin vencer.
+     *
+     * @param  iterable<Restriccion>  $restricciones
+     * @return array{restriccion_id: int, nivel: string, desde: ?string, hasta: ?string, motivo: string}|null
+     */
+    private function primeraVigente(iterable $restricciones, Carbon $ahora): ?array
+    {
         foreach ($restricciones as $restriccion) {
             $ultima = $restriccion->resoluciones->last();
 
@@ -70,13 +81,17 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
 
     public function cuentasRestringidas(): array
     {
-        $candidatas = Restriccion::query()
-            ->whereHas('resoluciones', fn ($q) => $q->where('decision', 'confirmada'))
-            ->distinct()->pluck('cuenta_usuario_id');
+        $ahora = Carbon::now();
 
-        return array_values($candidatas
+        // Una sola carga (restricciones y sus resoluciones), sin preguntar cuenta por cuenta.
+        return array_values(Restriccion::query()
+            ->whereHas('resoluciones', fn ($q) => $q->where('decision', 'confirmada'))
+            ->with('resoluciones')
+            ->get()
+            ->groupBy('cuenta_usuario_id')
+            ->filter(fn ($deLaCuenta): bool => $this->primeraVigente($deLaCuenta, $ahora) !== null)
+            ->keys()
             ->map(fn ($id): int => (int) $id)
-            ->filter(fn (int $id): bool => $this->restriccionVigente($id) !== null)
             ->all());
     }
 
