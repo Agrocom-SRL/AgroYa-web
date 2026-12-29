@@ -131,7 +131,7 @@ test('el mapeo de tipos a categorías es el acordado', function (CategoriaDeAvis
     }
 })->with([
     [CategoriaDeAviso::NuevasSolicitudes, [TipoNotificacion::NuevaSolicitudAbierta]],
-    [CategoriaDeAviso::OfertasRecibidas, [TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada]],
+    [CategoriaDeAviso::OfertasRecibidas, [TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada, TipoNotificacion::OperadorNoDisponible]],
     [CategoriaDeAviso::EstadoDeMisOfertas, [TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaNoAdjudicada, TipoNotificacion::OfertaVencida, TipoNotificacion::OfertaRetirada, TipoNotificacion::OfertaRetiradaPorAutor]],
     [CategoriaDeAviso::CambiosDeSolicitud, [TipoNotificacion::PrecioCambiado, TipoNotificacion::SolicitudEditada, TipoNotificacion::SolicitudReabierta]],
     [CategoriaDeAviso::Adjudicacion, [TipoNotificacion::SolicitudAdjudicada, TipoNotificacion::SolicitudAsignada, TipoNotificacion::SolicitudReasignada]],

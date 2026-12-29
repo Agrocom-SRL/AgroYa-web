@@ -24,6 +24,7 @@ final class Presentacion
             'monto_estimado' => $oferta->monto_estimado,
             'estado' => $oferta->estado->value,
             'es_definitiva' => $oferta->es_definitiva,
+            'no_disponible' => (bool) $oferta->no_disponible,
             'nota' => $oferta->nota,
             'justificacion_precio' => $oferta->justificacion_precio,
             'oferta_anterior_id' => $oferta->oferta_anterior_id,

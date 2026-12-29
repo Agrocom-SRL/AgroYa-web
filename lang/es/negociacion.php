@@ -40,6 +40,7 @@ return [
         'oferta_no_vigente' => 'La oferta ya no está vigente: venció, la retiraron o ya se respondió.',
         'oferta_definitiva' => 'Esta es la última oferta de la negociación: solo se puede aceptar o rechazar.',
         'otra_parte_no_disponible' => 'La otra parte no está disponible en este momento.',
+        'operador_con_trabajo' => 'Tienes un trabajo en marcha. Solo puedes tomar otro que termine más de 3 días antes de que empiece.',
         'no_es_su_turno' => 'Esta oferta es tuya: la responde la otra parte.',
         'negociacion_vigente' => 'Ya tienes una negociación vigente en esta solicitud.',
         'aviso_ya_ofertado' => 'Ya hiciste una oferta en esta solicitud: no puedes omitirla.',

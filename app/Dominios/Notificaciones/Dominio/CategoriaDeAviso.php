@@ -34,7 +34,7 @@ enum CategoriaDeAviso: string
     {
         return match ($tipo) {
             TipoNotificacion::NuevaSolicitudAbierta => self::NuevasSolicitudes,
-            TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada => self::OfertasRecibidas,
+            TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada, TipoNotificacion::OperadorNoDisponible => self::OfertasRecibidas,
             TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaRetiradaPorAutor, TipoNotificacion::OfertaNoAdjudicada,
             TipoNotificacion::OfertaVencida, TipoNotificacion::OfertaRetirada => self::EstadoDeMisOfertas,
             TipoNotificacion::PrecioCambiado, TipoNotificacion::SolicitudEditada, TipoNotificacion::SolicitudReabierta => self::CambiosDeSolicitud,

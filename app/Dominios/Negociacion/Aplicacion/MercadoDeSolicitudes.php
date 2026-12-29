@@ -31,6 +31,7 @@ final class MercadoDeSolicitudes
         private readonly CumplimientoDeLasPartes $cumplimiento,
         private readonly Bloqueos $bloqueos,
         private readonly PreferenciasDeAviso $preferencias,
+        private readonly UnTrabajoALaVez $unTrabajo,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -96,6 +97,8 @@ final class MercadoDeSolicitudes
 
         return [
             ...$this->item($solicitud, $negociacion, $vigentes, $propios),
+            // Solo por la regla de un trabajo a la vez (ADR 0118).
+            'puede_ofertar' => $this->unTrabajo->cuentaAdmite($usuarioId, $solicitud->ventanaHasta, $solicitud->id),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'fecha_limite' => $solicitud->fechaLimite,

@@ -12,10 +12,10 @@ interface EquiposDeOfertas
     public function disponible(int $proveedorId, int $equipoId): ?DatosEquipoApto;
 
     /**
-     * Los equipos, también los ya cerrados, que comparten operador o dron con este, incluido él mismo: quien ya tiene un
-     * trabajo con uno está ocupado para los demás.
+     * Los equipos, también los ya cerrados, de estos operadores.
      *
+     * @param  list<int>  $operadorIds
      * @return list<int>
      */
-    public function conLosMismosIntegrantes(int $equipoId): array;
+    public function delOperador(array $operadorIds): array;
 }

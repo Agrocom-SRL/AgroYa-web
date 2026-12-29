@@ -59,7 +59,7 @@ function lcpMundo(): void
         'create_plt_bitacoras_table',
         'create_sec_usuario_preferencias_table',
         'create_sol_solicitudes_servicio_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_mensajes_table',
         'create_rcl_reclamos_table',
         'create_sop_tickets_table',

@@ -10,6 +10,7 @@ use App\Dominios\Negociacion\Aplicacion\CerrarOfertasVigentes;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Aplicacion\HechosParaElIndicador;
 use App\Dominios\Negociacion\Aplicacion\ObtenerPreferenciasDelOperador;
+use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Contratos\AnunciarCambioDeSolicitud;
 use App\Dominios\Negociacion\Contratos\CerrarOfertasPorCambioDeSolicitud;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
@@ -18,6 +19,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
+use App\Dominios\Negociacion\Contratos\TrabajoEnMarcha;
 use App\Dominios\Negociacion\Infraestructura\Console\AvanzarOleadasDeAvisosCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
@@ -63,6 +65,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         $this->app->bind(LecturaNegociacionParaPanel::class, LecturaNegociacionParaPanelEloquent::class);
         $this->app->bind(LecturaPreferenciasDelOperador::class, ObtenerPreferenciasDelOperador::class);
         $this->app->bind(OfertasVigentesPorSolicitud::class, OfertasVigentesPorSolicitudEloquent::class);
+        $this->app->bind(TrabajoEnMarcha::class, UnTrabajoALaVez::class);
     }
 
     public function boot(): void

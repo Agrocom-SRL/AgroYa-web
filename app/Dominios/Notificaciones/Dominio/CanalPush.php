@@ -33,6 +33,7 @@ enum CanalPush: string
             TipoNotificacion::OfertaRetirada, TipoNotificacion::OfertaVencida,
             TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaRetiradaPorAutor,
             TipoNotificacion::OfertaNoAdjudicada, TipoNotificacion::OfertaCreada,
+            TipoNotificacion::OperadorNoDisponible,
             TipoNotificacion::SolicitudCancelada, TipoNotificacion::SolicitudAdjudicada,
             TipoNotificacion::SolicitudFinalizada, TipoNotificacion::SolicitudRescindida,
             TipoNotificacion::SolicitudRepublicada,

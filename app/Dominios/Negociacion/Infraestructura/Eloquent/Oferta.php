@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $monto_estimado
  * @property EstadoOferta $estado
  * @property bool $es_definitiva
+ * @property bool $no_disponible se retiró sola al cerrar otro trato (ADR 0118); solo la marca `MaquinaEstadosOferta`
  * @property string|null $nota
  * @property string|null $justificacion_precio
  * @property int|null $oferta_anterior_id
@@ -70,6 +71,7 @@ class Oferta extends ModeloDominio
             'precio_ha' => 'decimal:4',
             'monto_estimado' => 'decimal:2',
             'es_definitiva' => 'boolean',
+            'no_disponible' => 'boolean',
             'vence_en' => 'datetime',
             'respondida_en' => 'datetime',
         ];
