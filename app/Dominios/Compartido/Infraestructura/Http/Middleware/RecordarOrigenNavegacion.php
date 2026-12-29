@@ -36,6 +36,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   redirect a `edit()`) no traen ninguna de las dos marcas — la pila se
  *   queda como está, así sobrevive alta→edición sin que ningún controlador
  *   la vuelva a tocar.
+ * - `volver_a` solo admite pantallas del propio panel, la pila guarda como mucho 20 escalones y
+ *   llegar a una pantalla ya apilada (bucle, Atrás del navegador) la recorta hasta ella.
+ *   La pila es una por sesión: dos pestañas la comparten.
  * - Visitar un listado (`*.index`) SIN query string reinicia la pila entera:
  *   es la señal de que el usuario entró por un módulo del sidebar a
  *   propósito (esas rutas nunca llevan query params — confirmado). Un
@@ -49,33 +52,102 @@ final class RecordarOrigenNavegacion
 
     private const MARCA_VOLVER = '_volver';
 
+    private const TOPE = 20;
+
     public function handle(Request $request, Closure $next): Response
     {
+        // Solo una navegación (GET de una pantalla) mueve la pila.
+        if (! $request->isMethod('GET') || $request->ajax()) {
+            return $next($request);
+        }
+
         $sesion = $request->session();
+        $pila = $sesion->get(self::CLAVE_SESION, []);
+        $destino = self::huella($request->fullUrl());
+        $posicion = self::posicionDe($pila, $destino);
 
         if ($request->query(self::MARCA_VOLVER) !== null) {
-            $pila = $sesion->get(self::CLAVE_SESION, []);
-            array_pop($pila);
+            // Se corta en la pantalla a la que se vuelve; si no coincide (lleva `retorno`), sale el tope.
+            $pila = array_slice($pila, 0, $posicion ?? max(count($pila) - 1, 0));
             $sesion->put(self::CLAVE_SESION, $pila);
 
-            return new RedirectResponse($request->fullUrlWithQuery([self::MARCA_VOLVER => null]));
+            return new RedirectResponse(rtrim($request->fullUrlWithQuery([self::MARCA_VOLVER => null]), '?'));
         }
 
         $url = $request->query('volver_a');
         $etiqueta = $request->query('volver_texto');
 
-        if (is_string($url) && $url !== '' && is_string($etiqueta) && $etiqueta !== '') {
-            $pila = $sesion->get(self::CLAVE_SESION, []);
-            $tope = $pila === [] ? null : end($pila);
+        // Aterrizar en una pantalla ya apilada (bucle, o Atrás del navegador) recorta la pila hasta ella.
+        if ($posicion !== null) {
+            $pila = array_slice($pila, 0, $posicion);
+            $sesion->put(self::CLAVE_SESION, $pila);
+        }
 
-            if ($tope === null || $tope['url'] !== $url || $tope['etiqueta'] !== $etiqueta) {
-                $pila[] = ['url' => $url, 'etiqueta' => $etiqueta];
-                $sesion->put(self::CLAVE_SESION, $pila);
+        if (is_string($url) && is_string($etiqueta) && $etiqueta !== '' && self::esInterna($url, $request)) {
+            $origen = self::huella($url);
+            $previa = self::posicionDe($pila, $origen);
+            $pila = $previa === null ? $pila : array_slice($pila, 0, $previa);
+
+            if ($origen !== $destino) {
+                $pila[] = ['url' => $url, 'etiqueta' => mb_substr($etiqueta, 0, 80)];
             }
+
+            $sesion->put(self::CLAVE_SESION, array_slice($pila, -self::TOPE));
         } elseif ($request->routeIs('*.index') && $request->query() === []) {
             $sesion->forget(self::CLAVE_SESION);
         }
 
         return $next($request);
+    }
+
+    /** Solo pantallas del propio panel: nada de otros hosts, esquemas ni rutas fuera de `/panel`. */
+    private static function esInterna(string $url, Request $request): bool
+    {
+        if ($url === '' || preg_match('/[\\\\\x00-\\x20]/', $url) === 1) {
+            return false;
+        }
+
+        $partes = parse_url($url);
+
+        if ($partes === false || isset($partes['user']) || isset($partes['pass'])) {
+            return false;
+        }
+
+        if (isset($partes['scheme']) || isset($partes['host'])) {
+            $origen = ($partes['scheme'] ?? '').'://'.($partes['host'] ?? '').(isset($partes['port']) ? ':'.$partes['port'] : '');
+
+            if ($origen !== $request->getSchemeAndHttpHost()) {
+                return false;
+            }
+        } elseif (! str_starts_with($url, '/')) {
+            return false;
+        }
+
+        $ruta = $partes['path'] ?? '';
+        $base = $request->getBaseUrl().'/panel';
+
+        return ! str_contains(rawurldecode($ruta), '..') && ($ruta === $base || str_starts_with($ruta, $base.'/'));
+    }
+
+    /** La pantalla que nombra una URL, sin las marcas de navegación. */
+    private static function huella(string $url): string
+    {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        unset($query['volver_a'], $query['volver_texto'], $query[self::MARCA_VOLVER]);
+        ksort($query);
+
+        return rtrim((string) parse_url($url, PHP_URL_PATH), '/').'?'.http_build_query($query);
+    }
+
+    /** @param list<array{url: string, etiqueta: string}> $pila */
+    private static function posicionDe(array $pila, string $huella): ?int
+    {
+        foreach ($pila as $posicion => $escalon) {
+            if (self::huella($escalon['url']) === $huella) {
+                return $posicion;
+            }
+        }
+
+        return null;
     }
 }

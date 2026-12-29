@@ -108,6 +108,8 @@ return [
     'navegacion' => [
         'volver' => 'Volver',
         'volver_a' => 'Volver a :origen',
+        'rastro' => 'Pasos recorridos',
+        'aqui' => 'Aquí',
     ],
 
     // Botón de cerrar genérico.
