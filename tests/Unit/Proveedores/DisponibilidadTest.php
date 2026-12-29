@@ -4,7 +4,6 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\CambiarDisponibilidadRequest;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use Database\Seeders\Catalogo\SeguridadSeeder;
@@ -23,7 +22,7 @@ use Tests\TestCase;
 /*
  * Disponibilidad del proveedor (ADR 0045, punto 8): un interruptor manual por cuenta (`disponible`,
  * `ocupado`, `en_trabajo`), con fecha y autor. La propia cuenta lo cambia (el titular el del proveedor;
- * el operador de una empresa el suyo) y el encargado puede marcar a un operador suyo. Quien no está
+ * el operador de una empresa el suyo) y nadie marca la de otra cuenta (ADR 0117). Quien no está
  * disponible no recibe avisos de nuevas solicitudes (ni los operadores de una empresa que se marca
  * ocupada), pero sigue viendo el mapa; y volver a «disponible» no genera avisos atrasados.
  *
@@ -140,13 +139,6 @@ function dsMiCambio(int $usuarioId, array $permisos, mixed $valor): JsonResponse
     return app(MiProveedorController::class)->cambiarDisponibilidad(dsPeticion($valor));
 }
 
-function dsOperadorCambio(int $titularId, int $operadorId, mixed $valor, array $permisos = ['proveedores.cuenta.gestionar']): JsonResponse
-{
-    dsComo($titularId, $permisos);
-
-    return app(OperadoresController::class)->cambiarDisponibilidad(dsPeticion($valor), $operadorId);
-}
-
 /** @return array<string, mixed> */
 function dsCuerpo(JsonResponse $respuesta): array
 {
@@ -227,35 +219,10 @@ test('sin permiso es 403, una cuenta sin proveedor es 404 y un valor inválido e
         ->and(dsFila('prv_proveedores', 1)->disponibilidad)->toBe('disponible');
 });
 
-test('el encargado marca a un operador suyo y la respuesta dice que lo cambió otra cuenta', function () {
+test('GET /proveedores/mi distingue el cambio propio de uno anterior hecho por otra cuenta', function () {
     dsMundo();
-    $respuesta = dsOperadorCambio(DS_TITULAR, 11, 'ocupado');
-    $operador = dsCuerpo($respuesta)['operador'];
-
-    expect($respuesta->getStatusCode())->toBe(200)
-        ->and($operador['id'])->toBe(11)
-        ->and($operador['disponibilidad']['valor'])->toBe('ocupado')
-        ->and($operador['disponibilidad']['cambiada_por_usuario_id'])->toBe(DS_TITULAR)
-        ->and($operador['disponibilidad']['cambiada_por_propia'])->toBeFalse()
-        ->and(dsFila('prv_operadores', 11)->disponibilidad)->toBe('ocupado')
-        ->and(dsFila('prv_operadores', 12)->disponibilidad)->toBe('disponible');
-});
-
-test('un operador de otro proveedor es 404 y quien no gestiona un proveedor es 403', function () {
-    dsMundo();
-
-    expect(dsEstatus(fn () => dsOperadorCambio(DS_TITULAR, 21, 'ocupado')))->toBe(404)
-        ->and(dsEstatus(fn () => dsOperadorCambio(DS_TITULAR, 9999, 'ocupado')))->toBe(404)
-        ->and(dsEstatus(fn () => dsOperadorCambio(DS_OPERADOR, 12, 'ocupado', ['proveedores.disponibilidad.gestionar', 'proveedores.cuenta.ver'])))->toBe(403)
-        ->and(dsEstatus(fn () => dsOperadorCambio(DS_CLIENTE, 11, 'ocupado')))->toBe(404)
-        ->and(dsEstatus(fn () => dsOperadorCambio(DS_TITULAR, 11, 'quizas')))->toBe(422)
-        ->and(dsFila('prv_operadores', 21)->disponibilidad)->toBe('disponible')
-        ->and(dsFila('prv_operadores', 11)->disponibilidad)->toBe('disponible');
-});
-
-test('gana el último cambio entre el encargado y el operador, y GET /proveedores/mi dice quién lo hizo', function () {
-    dsMundo();
-    dsOperadorCambio(DS_TITULAR, 11, 'ocupado');
+    // Un cambio de antes del ADR 0117, cuando el titular podía marcar a su operador.
+    DB::table('prv_operadores')->where('id', 11)->update(['disponibilidad' => 'ocupado', 'disponibilidad_cambiada_en' => now(), 'disponibilidad_cambiada_por' => DS_TITULAR]);
 
     dsComo(DS_OPERADOR, ['proveedores.cuenta.ver']);
     $vista = dsCuerpo(app(MiProveedorController::class)->show(Request::create('/api/proveedores/mi')));
@@ -284,7 +251,7 @@ test('a las cuentas no disponibles no se les avisa de nuevas solicitudes; a las 
     expect(dsAvisables(1))->toBe([DS_TITULAR, DS_OPERADOR, DS_OPERADOR_B]);
 
     // Un operador ocupado silencia solo al operador.
-    dsOperadorCambio(DS_TITULAR, 11, 'ocupado');
+    dsMiCambio(DS_OPERADOR, ['proveedores.disponibilidad.gestionar'], 'ocupado');
     expect(dsAvisables(1))->toBe([DS_TITULAR, DS_OPERADOR_B]);
 
     // «En trabajo» tiene el mismo efecto que «ocupado».
@@ -292,7 +259,7 @@ test('a las cuentas no disponibles no se les avisa de nuevas solicitudes; a las 
     expect(dsAvisables(1))->toBe([DS_TITULAR]);
 
     // La empresa ocupada no avisa a ningún operador suyo, aunque alguno esté disponible.
-    dsOperadorCambio(DS_TITULAR, 11, 'disponible');
+    dsMiCambio(DS_OPERADOR, ['proveedores.disponibilidad.gestionar'], 'disponible');
     dsMiCambio(DS_TITULAR, ['proveedores.cuenta.gestionar'], 'ocupado');
     expect(dsAvisables(1))->toBe([])
         ->and(dsAvisables(2))->toBe([DS_TITULAR_AJENO, DS_OPERADOR_AJENO]);
@@ -320,8 +287,8 @@ test('volver a «disponible» no genera avisos atrasados: cambiar el interruptor
 
     dsMiCambio(DS_TITULAR, ['proveedores.cuenta.gestionar'], 'ocupado');
     dsMiCambio(DS_TITULAR, ['proveedores.cuenta.gestionar'], 'disponible');
-    dsOperadorCambio(DS_TITULAR, 11, 'ocupado');
-    dsOperadorCambio(DS_TITULAR, 11, 'disponible');
+    dsMiCambio(DS_OPERADOR, ['proveedores.disponibilidad.gestionar'], 'ocupado');
+    dsMiCambio(DS_OPERADOR, ['proveedores.disponibilidad.gestionar'], 'disponible');
 
     Event::assertNotDispatched(AvisoDeNegociacion::class);
     expect(dsAvisables(1))->toBe([DS_TITULAR, DS_OPERADOR, DS_OPERADOR_B]);

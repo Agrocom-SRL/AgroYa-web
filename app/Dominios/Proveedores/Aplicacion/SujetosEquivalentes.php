@@ -108,7 +108,7 @@ final class SujetosEquivalentes implements SujetosEquivalentesDeProveedor
             return null;
         }
 
-        // Un independiente no suma otros operadores (RegistrarOperador::registrarEn()): hay a lo sumo uno, el suyo.
+        // Un independiente no suma otros operadores (ADR 0101): hay a lo sumo uno, el suyo.
         $operador = Operador::query()->where('proveedor_id', $proveedorId)->first();
 
         return $operador === null ? null : ['tipo' => TipoSujetoProveedor::Operador->value, 'id' => $operador->id];

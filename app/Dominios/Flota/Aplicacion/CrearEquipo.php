@@ -15,8 +15,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El titular arma un equipo operativo: un operador y un dron, ambos de su
- * proveedor (especificación §4.4). Reglas:
+ * El sistema arma el equipo operativo (ADR 0101): un operador y un dron, ambos
+ * del proveedor (especificación §4.4). Reglas:
  * - el operador es del proveedor y el dron lo opera el proveedor;
  * - ninguno está rechazado, suspendido ni dado de baja (un integrante pendiente
  *   sí entra: el equipo no recibe ofertas hasta que todos estén aprobados);
@@ -32,26 +32,9 @@ final class CrearEquipo
     public function __construct(private readonly LecturaProveedores $proveedores) {}
 
     /**
-     * @throws OperacionDeFlotaInvalida
-     */
-    public function ejecutar(
-        int $actorUsuarioId,
-        int $operadorId,
-        int $dronId,
-        string $vigenteDesde,
-        ?string $vigenteHasta = null,
-    ): Equipo {
-        $proveedor = $this->proveedores->proveedorDelTitular($actorUsuarioId) ?? throw OperacionDeFlotaInvalida::sinProveedor();
-
-        return $this->crear($proveedor, $operadorId, $dronId, $vigenteDesde, $vigenteHasta, $actorUsuarioId);
-    }
-
-    /**
-     * El mismo alta, con el proveedor ya resuelto por quien dispara la regla
-     * (p. ej. el equipo automático del independiente, ADR 0101) en vez de
-     * deducirlo del titular de `$actorUsuarioId` — quien actúa (un
-     * administrador que aprueba un dron) no tiene por qué ser el titular del
-     * proveedor.
+     * El alta con el proveedor ya resuelto por quien dispara la regla: quien
+     * actúa (un administrador que aprueba un dron) no tiene por qué ser el
+     * titular del proveedor.
      *
      * @throws OperacionDeFlotaInvalida
      */

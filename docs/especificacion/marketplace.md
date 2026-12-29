@@ -349,11 +349,11 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 |---|---|
 | `POST /proveedores/registro` | Alta con datos de la persona y del dron (queda `pendiente`) |
 | `POST /proveedores/documentos` | Carga documentos |
-| `GET /proveedores/operadores`; `GET/POST/PUT /proveedores/drones`, `/equipos`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Personal y flota con fotos del dron. `POST /proveedores/operadores` se retiró (ADR 0101): responde siempre `410 ruta_retirada`, el operador es siempre la unidad y ya no se suman operadores a una empresa |
+| `GET/POST/PUT /proveedores/drones`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Flota con fotos del dron. El equipo operador + dron lo arma el sistema (ADR 0101) y no se suman operadores a una cuenta (ADR 0117) |
 | `GET /solicitudes-abiertas`, `/solicitudes-abiertas/{id}` | Mapa con filtro por departamento y `urgentes`, orden por relevancia (urgentes primero) y detalle previo a ofertar (solo proveedor habilitado); cada solicitud trae `en_otro_departamento` |
 | `GET /solicitudes-abiertas/contador` | Cuántas solicitudes abiertas le corresponden por su alcance, para el proveedor aún no habilitado; filtro opcional por departamento |
 | `PUT /proveedores/mi/departamentos` | Los «departamentos donde trabaja» del proveedor (al menos uno del catálogo); el titular o, en una empresa, el encargado |
-| `PUT /proveedores/mi/disponibilidad`, `PUT /proveedores/operadores/{id}/disponibilidad` | La cuenta se marca `disponible`, `ocupado` o `en_trabajo`; el encargado marca a un operador suyo |
+| `PUT /proveedores/mi/disponibilidad` | La cuenta se marca `disponible`, `ocupado` o `en_trabajo` |
 | `POST /solicitudes/{id}/ofertas` | Aceptación: primera oferta de una negociación (acepta el precio o contraoferta); queda en cola o llega a la bandeja del cliente |
 | `GET /ofertas`, `GET /ofertas/{id}` | Mis negociaciones, su estado (en cola, el cliente la está viendo, en conversación, cierres) y su historial |
 | `POST /ofertas/{id}/aceptar`, `/contraofertar`, `/rechazar`, `/retirar` | Respuesta del proveedor |
@@ -402,7 +402,7 @@ En una página que no pertenece a ningún ítem (búsqueda, perfil, Mis notifica
 | Inicio | `panel/dashboard` | Tablero: solicitudes por estado y por departamento, hectáreas abiertas a ofertas y la cola de lo que espera una decisión |
 | Mercado | `panel/solicitudes` | Lista con filtros por estado y departamento; la ficha muestra cada negociación por proveedor con sus rondas y, con `solicitudes.solicitud.ver_seguimiento`, el chat (datos de las partes). Muestra las fotos del avance. Finaliza con motivo un trabajo que el operador no marcó (`solicitudes.solicitud.finalizar`, ADR 0104). Cancela con motivo (`solicitudes.solicitud.cancelar`) o cierra la negociación de un proveedor con motivo (`solicitudes.solicitud.intervenir`) mientras la solicitud sigue abierta a ofertas |
 | Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de una persona con contactos opcionales (`solicitudes.cliente.crear`) |
-| Proveedores | `panel/proveedores/crear`, `panel/operadores/crear`, `panel/drones-flota/crear` | Alta a mano de proveedor (independiente con su operador, o tercero), de un operador de un tercero y del dron de un proveedor, con `proveedores.proveedor.crear`, `proveedores.operador.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
+| Proveedores | `panel/proveedores/crear`, `panel/drones-flota/crear` | Alta a mano de un operador y del dron de un operador, con `proveedores.proveedor.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
 | Mercado | `panel/calificaciones` | Oculta o deja visible una calificación con causa y motivo |
 | Atención | `panel/reclamos` | Reclamos: lo que un cliente o un proveedor reclama sobre un servicio ya prestado; se toma, se media y se resuelve. Va en Atención porque atender a quien usa la plataforma no es operar el mercado |
 | Mercado | `panel/metricas` | Adjudicación, ofertas por solicitud, rondas por negociación, tiempos, calidad y volumen |
