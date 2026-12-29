@@ -38,7 +38,7 @@
         @endif
         @if ($indicador['nivel'] === 'vetado' && $indicador['hechos'] === [])
         @elseif ($indicador['hechos'] === [] && ($indicador['promedio']['puntos'] ?? 0) === 0 && ($indicador['ocultos'] ?? 0) === 0)
-            <p>{{ __('indicadores.sin_hechos', ['dias' => config('indicadores.ventana_dias')]) }}</p>
+            <x-molecules.empty-state icon="task_alt" :title="__('indicadores.sin_hechos_corto')" :detail="__('indicadores.sin_hechos', ['dias' => config('indicadores.ventana_dias')])" />
         @elseif ($indicador['hechos'] !== [] || ($indicador['promedio']['puntos'] ?? 0) > 0)
             <ul>
                 @foreach ($indicador['hechos'] as $hecho)

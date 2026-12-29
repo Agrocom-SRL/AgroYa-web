@@ -368,7 +368,7 @@ test('suspender desde la página de la cuenta guarda el motivo, lo registra y vu
     expect(DB::table('sol_clientes')->where('id', $cliente->id)->value('motivo_estado'))->toBe('Rescinde seguido')
         ->and(DB::table('sol_clientes')->where('id', $cliente->id)->value('estado'))->toBe('suspendido')
         ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_clientes')->where('registro_id', $cliente->id)->count())->toBeGreaterThan($antes);
-    $this->get($pagina)->assertOk()->assertSee('No se puede suspender')->assertDontSee('cuenta-suspender-modal');
+    $this->get($pagina)->assertOk()->assertDontSee('No se puede suspender')->assertDontSee('cuenta-suspender-modal')->assertSee('cuenta-reactivar-form', false);
 });
 
 test('una cuenta vetada lo dice en la lista y no ofrece suspender', function () {
@@ -417,4 +417,35 @@ test('sin permiso de solicitudes el número de servicio va sin enlace', function
     $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
         ->assertSee('Servicio #77')
         ->assertDontSee(route('panel.solicitudes.show', 77), false);
+});
+
+test('la lista filtra desde el panel de filtros del sistema y las KPI son tarjetas de cifra', function () {
+    panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'todas', 'orden' => 'recientes']))
+        ->assertOk()
+        ->assertSee('ag-filter-panel__trigger', false)
+        ->assertSee('name="orden"', false)
+        ->assertDontSee('ag-tabs--segmented', false)
+        ->assertDontSee('ag-stat-card--nivel', false);
+});
+
+test('la cabecera de la cuenta muestra la foto de perfil solo a quien puede ver la cuenta', function () {
+    $cliente = clienteConActividad(1);
+    $ruta = '/api/personas/'.$cliente->usuario_id.'/foto';
+    $pagina = route('panel.calificaciones.usuarios.show', $cliente->usuario_id);
+    panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
+
+    $this->get($pagina)->assertOk()->assertSee('ag-conducta__foto', false)->assertDontSee($ruta, false);
+
+    DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->update(['foto_perfil_ref' => 'perfiles/foto.jpg']);
+    $this->get($pagina)->assertOk()->assertSee($ruta.'?expires=', false)->assertSee('signature=', false);
+});
+
+test('sin permiso de ver la cuenta no hay página ni foto', function () {
+    $cliente = clienteConActividad(1);
+    DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->update(['foto_perfil_ref' => 'perfiles/foto.jpg']);
+    panelConPermisos($this, ['calificaciones.calificacion.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertForbidden();
 });
