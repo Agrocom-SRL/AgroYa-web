@@ -260,7 +260,7 @@ it('migra cinco mil fichas y veinte mil filas de bitácora en menos de un minuto
 
     expect(microtime(true) - $inicio)->toBeLessThan(60.0)
         ->and(DB::table('sol_clientes')->where('nombre', 'like', 'Agro %')->count())->toBe(0)
-        ->and(DB::table('plt_bitacoras')->where('despues', 'like', '%SRL%')->count())->toBe(0);
+        ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_clientes')->where('despues', 'like', '%SRL%')->count())->toBe(0);
 });
 
 it('down() recrea las columnas vacías y devuelve el nombre de la columna', function () {

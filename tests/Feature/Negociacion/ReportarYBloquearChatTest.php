@@ -96,7 +96,7 @@ beforeEach(function () {
         'precio_ha_propuesto' => '120.0000', 'precio_ha_acordado' => '120.0000', 'monto_estimado' => '12000.00', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([7 => new DatosProveedor(7, $this->luis->id, 'tercero', 'Proveedor Siete', 'aprobado')]));
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([7 => new DatosProveedor(7, $this->luis->id, 'independiente', 'Proveedor Siete', 'aprobado')]));
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
     {
