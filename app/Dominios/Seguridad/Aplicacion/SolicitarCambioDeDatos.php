@@ -3,6 +3,7 @@
 namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitudCambioDatos;
+use App\Dominios\Seguridad\Contratos\Eventos\CambioDeDatosSolicitado;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\EstadoDeSolicitudDeCambio;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
@@ -71,6 +72,8 @@ final class SolicitarCambioDeDatos
                 'datos_propuestos' => $cambios,
             ]);
         });
+
+        event(new CambioDeDatosSolicitado($solicitud->id, $cuenta->id));
 
         return ConsultarDatosPersonales::solicitud($solicitud->refresh());
     }

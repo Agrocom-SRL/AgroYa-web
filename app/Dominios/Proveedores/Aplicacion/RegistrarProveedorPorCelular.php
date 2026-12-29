@@ -99,7 +99,7 @@ final class RegistrarProveedorPorCelular
             return ['proveedor' => $proveedor, 'sesion' => $sesion];
         });
 
-        event(new ProveedorRegistrado($resultado['proveedor']->id, $resultado['proveedor']->razon_social, $tipo->value));
+        event(new ProveedorRegistrado($resultado['proveedor']->id, $resultado['proveedor']->razon_social, $tipo->value, $resultado['proveedor']->usuario_titular_id));
 
         return ['proveedor' => $resultado['proveedor']->refresh(), 'sesion' => $resultado['sesion']];
     }

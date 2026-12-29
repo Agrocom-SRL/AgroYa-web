@@ -83,22 +83,23 @@ final class ClientesController
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
+        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos'], true) ? TextoDeFiltro::de($request, 'orden') : null;
 
         $clientes = Cliente::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            // La cola primero: lo que espera una decisión, luego lo suspendido.
-            ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")
-            ->orderByDesc('id')
+            // La cola primero: lo que espera una decisión, luego lo suspendido. Al pedir un orden por registro, manda la fecha.
+            ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")->orderByDesc('id'))
+            ->when($orden !== null, fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc')->orderBy('id', $orden === 'recientes' ? 'desc' : 'asc'))
             ->paginate(15)
             ->withQueryString();
 
         return view('solicitudes::pages.clientes.index', [
             ...$this->autorizacion->cascara($request),
             'clientes' => $clientes,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'orden' => $orden],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),

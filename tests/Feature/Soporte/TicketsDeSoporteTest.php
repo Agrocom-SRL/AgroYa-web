@@ -544,3 +544,11 @@ it('eliminar la cuenta borra las capturas y el texto de la persona y deja las re
         ->and(DB::table('sop_mensajes')->where('ticket_id', $id)->where('autor_rol', 'soporte')->value('texto'))->toBe('Te escribimos hoy.')
         ->and(AdjuntoDeTicket::query()->where('ticket_id', $id)->count())->toBe(0);
 });
+
+it('una cuenta sancionada sigue pudiendo abrir un ticket de soporte', function () {
+    Esquema::migrar(['create_cal_restricciones_table', 'create_cal_restriccion_resoluciones_table']);
+    $restriccion = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => $this->rosa->id, 'solicitud_id' => 1, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()]);
+
+    expect(sopAbrir($this->rosa))->toBeGreaterThan(0);
+});

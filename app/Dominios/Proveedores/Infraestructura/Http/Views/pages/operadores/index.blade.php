@@ -62,7 +62,7 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado'])
+                $filtrosPanelActivos = collect(['estado', 'orden'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
@@ -85,6 +85,14 @@
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
                             :placeholder="__('proveedores.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="orden"
+                            id="filtro-orden"
+                            :label="__('ui.tabla.orden_registro')"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos')]"
+                            :value="$filtros['orden']"
+                            :placeholder="__('ui.tabla.orden_por_estado')"
                         />
                     </x-organisms.filter-panel>
 
@@ -113,11 +121,12 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
+                        <span role="columnheader">{{ __('proveedores.operadores.col_alta') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
@@ -135,6 +144,7 @@
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
                             </span>
+                            <span role="cell">{{ $fila->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions-aprobacion
                                     :acciones="$accionesPorEstado[$fila->estado->value] ?? []"

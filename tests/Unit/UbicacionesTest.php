@@ -25,6 +25,7 @@ function ubicacionesSembradas(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
+        'create_sol_solicitudes_servicio_table',
         'create_sol_departamentos_table',
         'create_sol_provincias_table',
     ]);
