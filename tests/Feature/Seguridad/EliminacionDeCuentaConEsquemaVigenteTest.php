@@ -1,8 +1,8 @@
 <?php
 
-use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
+use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;

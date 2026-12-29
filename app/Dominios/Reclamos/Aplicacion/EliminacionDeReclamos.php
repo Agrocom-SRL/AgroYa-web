@@ -3,10 +3,10 @@
 namespace App\Dominios\Reclamos\Aplicacion;
 
 use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
-use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use Illuminate\Support\Facades\DB;
 
 /**
