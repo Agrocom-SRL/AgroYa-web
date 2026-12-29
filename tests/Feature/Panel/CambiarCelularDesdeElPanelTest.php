@@ -116,7 +116,7 @@ beforeEach(function () {
     });
 
     ccpPermisos([
-        'solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear',
+        'solicitudes.cliente.crear', 'proveedores.proveedor.crear',
         'solicitudes.cliente.cambiar_celular', 'proveedores.proveedor.cambiar_celular', 'proveedores.operador.cambiar_celular',
     ]);
 

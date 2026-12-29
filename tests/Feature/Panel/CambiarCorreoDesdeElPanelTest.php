@@ -112,7 +112,7 @@ beforeEach(function () {
     });
 
     cccPermisos([
-        'solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear',
+        'solicitudes.cliente.crear', 'proveedores.proveedor.crear',
         'solicitudes.cliente.cambiar_correo', 'proveedores.proveedor.cambiar_correo', 'proveedores.operador.cambiar_correo',
     ]);
 
