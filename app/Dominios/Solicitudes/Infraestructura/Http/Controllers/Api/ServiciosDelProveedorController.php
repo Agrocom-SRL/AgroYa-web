@@ -60,7 +60,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'hectareas_ejecutadas', type: 'string', nullable: true, example: '80.0000'),
         new OA\Property(property: 'porcentaje_avance', type: 'string', example: '100.00'),
         new OA\Property(property: 'contacto', description: 'El cliente y su teléfono.', properties: [new OA\Property(property: 'nombre', type: 'string'), new OA\Property(property: 'telefono', type: 'string', nullable: true)], type: 'object', nullable: true),
-        new OA\Property(property: 'contactos_de_referencia', description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno.', type: 'array', items: new OA\Items(ref: '#/components/schemas/ContactoDeLaOtraParte')),
+        new OA\Property(property: 'contactos_de_referencia', description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.', type: 'array', items: new OA\Items(ref: '#/components/schemas/ContactoDeLaOtraParte')),
         new OA\Property(property: 'rescindida_por', type: 'string', enum: ['cliente', 'proveedor', 'mutuo'], nullable: true),
         new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió. Nulo si no se rescindió o si el proveedor es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026).', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', type: 'string', format: 'date-time', nullable: true),

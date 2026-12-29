@@ -236,7 +236,7 @@
                         <p class="ag-detalle__campo-valor">{{ $solicitud->disposicion_lotes !== null ? __('solicitudes.disposicion_lotes.'.$solicitud->disposicion_lotes->value) : '—' }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.solicitudes.campo_detalle_hectareas') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_detalle_hectareas') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->detalle_hectareas ?? '—' }}</p>
                     </div>
                 </x-molecules.form-section>

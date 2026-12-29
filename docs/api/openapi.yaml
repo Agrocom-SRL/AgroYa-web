@@ -11810,7 +11810,7 @@ components:
               nullable: true
         contactos_de_referencia:
           type: array
-          description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno.'
+          description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
           items:
             $ref: '#/components/schemas/ContactoDeLaOtraParte'
         rescindida_por:
@@ -12681,7 +12681,7 @@ components:
           example: 2
         contactos_del_operador:
           type: array
-          description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno.'
+          description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
           items:
             $ref: '#/components/schemas/ContactoDeLaOtraParte'
         terreno:

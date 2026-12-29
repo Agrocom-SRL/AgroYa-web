@@ -1,6 +1,8 @@
-{{-- Contactos de referencia de una cuenta (ADR 0109), para las fichas del panel. Recibe $usuarioId. --}}
-@inject('lecturaContactos', \App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia::class)
-@php($contactos = $lecturaContactos->deCuentas([$usuarioId])[$usuarioId] ?? [])
+{{-- Contactos de referencia de una cuenta (ADR 0109), para las fichas del panel. --}}
+@props([
+    /** @var list<array{nombre: string, telefono: string}> $contactos */
+    'contactos' => [],
+])
 
 <x-molecules.form-section accent="distintivo-1" :title="__('seguridad.contactos_referencia.titulo')" :count="(string) count($contactos)">
     <div class="ag-form-section__field--full">

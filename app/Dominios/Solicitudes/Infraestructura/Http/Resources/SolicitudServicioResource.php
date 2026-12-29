@@ -107,7 +107,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'republicada_de_id', description: 'Si esta solicitud es la copia de una cancelada (`POST /api/solicitudes/{id}/republicar`), el id de la cancelada; si no, nulo.', type: 'integer', nullable: true),
         new OA\Property(property: 'republicada_en_id', description: 'Si esta cancelada ya se republicó, el id de la solicitud nueva; si no, nulo.', type: 'integer', nullable: true),
         new OA\Property(property: 'ofertas_vigentes', description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.', type: 'integer', example: 2),
-        new OA\Property(property: 'contactos_del_operador', description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno.', type: 'array', items: new OA\Items(ref: '#/components/schemas/ContactoDeLaOtraParte')),
+        new OA\Property(property: 'contactos_del_operador', description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.', type: 'array', items: new OA\Items(ref: '#/components/schemas/ContactoDeLaOtraParte')),
         new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno'),
         new OA\Property(property: 'historial', type: 'array', items: new OA\Items(ref: '#/components/schemas/HistorialSolicitud')),
     ],

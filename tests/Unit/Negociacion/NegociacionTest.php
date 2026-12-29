@@ -52,6 +52,7 @@ use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\VisibilidadDeContactosDeReferencia;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
@@ -1517,13 +1518,15 @@ test('los contactos de referencia solo se leen donde la regla de visibilidad lo 
         ->filter(fn ($archivo): bool => str_contains($archivo->getContents(), 'LecturaContactosDeReferencia'))
         ->map(fn ($archivo): string => $archivo->getFilename())->sort()->values()->all();
 
-    expect($lectores)->toBe([
+    expect($lectores)->toEqualCanonicalizing([
         'CompletarListadoDeSolicitudes.php',
         'LecturaContactosDeReferencia.php',
         'LecturaContactosDeReferenciaEloquent.php',
         'LecturaServiciosDelProveedorEloquent.php',
+        // Las dos fichas del panel (la oficina los ve sin plazo).
+        'ClientesController.php',
+        'OperadoresController.php',
         'SeguridadServiceProvider.php',
-        'contactos-referencia.blade.php',
     ]);
 });
 
@@ -1731,4 +1734,91 @@ test('en un trabajo ya adjudicado las dos partes sancionadas siguen conversando'
     $chat->enviar(NEG_TITULAR_7, $solicitud, (string) Str::uuid(), 'De acuerdo');
 
     expect(DB::table('neg_mensajes')->where('solicitud_id', $solicitud)->whereIn('texto', ['Llego a las 7', 'De acuerdo'])->count())->toBe(2);
+});
+
+/** Un trabajo adjudicado con un contacto de referencia en cada parte; devuelve el id de la solicitud. */
+function negConContactos(): int
+{
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table', 'create_rcl_reclamos_table']);
+    $usuarioDelProveedor = (int) app(LecturaProveedores::class)->proveedor(7)->usuarioTitularId;
+    foreach ([NEG_CLIENTE => '+59176000001', $usuarioDelProveedor => '+59176000002'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => 'Referencia', 'telefono' => $telefono]);
+    }
+
+    return negAdjudicada()[0];
+}
+
+/** @return array{0: int, 1: int} cuántos contactos ve el cliente y cuántos el proveedor. */
+function negContactosVisibles(int $solicitudId): array
+{
+    $delCliente = SolicitudServicio::query()->findOrFail($solicitudId);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($delCliente);
+    $servicio = app(LecturaServiciosDelProveedor::class)->delProveedor(7, [])[0];
+
+    // El teléfono principal no tiene plazo.
+    expect($servicio->contacto['telefono'])->not->toBeEmpty();
+
+    return [count($delCliente->getAttributes()['contactos_del_operador']), count($servicio->contactosDeReferencia)];
+}
+
+function negReclamo(int $solicitudId, string $estado, Carbon $resueltoEn): void
+{
+    DB::table('rcl_reclamos')->insert([
+        'solicitud_id' => $solicitudId, 'cliente_id' => 1, 'cliente_usuario_id' => NEG_CLIENTE, 'abierta_por_rol' => 'cliente',
+        'abierta_por_usuario_id' => NEG_CLIENTE, 'motivo' => 'acceso_negado', 'detalle' => 'x', 'monto_en_reclamo' => '1.00',
+        'estado' => $estado, 'created_at' => $resueltoEn, 'updated_at' => $resueltoEn,
+    ]);
+}
+
+test('los contactos de referencia se ven hasta 30 días después de cerrar el trabajo, en las dos direcciones', function (array $columnas, int $dias, int $visibles) {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(array_map(
+        fn ($valor) => $valor === 'fecha' ? Carbon::now()->subDays($dias) : $valor,
+        $columnas,
+    ));
+
+    expect(negContactosVisibles($solicitud))->toBe([$visibles, $visibles]);
+})->with([
+    'terminado hace 29 días' => [['estado' => 'finalizada', 'finalizada_en' => 'fecha'], 29, 1],
+    'terminado hace 31 días' => [['estado' => 'finalizada', 'finalizada_en' => 'fecha'], 31, 0],
+    'rescindido hace 29 días' => [['estado' => 'cancelada', 'rescindida_por' => 'cliente', 'rescindida_en' => 'fecha'], 29, 1],
+    'rescindido hace 31 días' => [['estado' => 'cancelada', 'rescindida_por' => 'cliente', 'rescindida_en' => 'fecha'], 31, 0],
+    'en curso desde hace mucho' => [['estado' => 'en_ejecucion'], 200, 1],
+    'terminado sin ninguna fecha' => [['estado' => 'finalizada', 'finalizada_en' => null], 0, 0],
+]);
+
+test('con un reclamo, el plazo se cuenta desde que se resuelve', function () {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'en_reclamo', 'finalizada_en' => Carbon::now()->subDays(90)]);
+    negReclamo($solicitud, 'en_revision', Carbon::now()->subDays(80));
+
+    expect(negContactosVisibles($solicitud))->toBe([1, 1]);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'finalizada']);
+    DB::table('rcl_reclamos')->update(['estado' => 'resuelta', 'updated_at' => Carbon::now()->subDays(29)]);
+    expect(negContactosVisibles($solicitud))->toBe([1, 1]);
+
+    DB::table('rcl_reclamos')->update(['updated_at' => Carbon::now()->subDays(31)]);
+    expect(negContactosVisibles($solicitud))->toBe([0, 0]);
+});
+
+test('saber qué trabajos vencieron no hace una consulta por trabajo', function () {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'finalizada', 'finalizada_en' => null]);
+    $una = SolicitudServicio::query()->findOrFail($solicitud);
+    $muchas = collect(range(1, 5))->map(function (int $id) use ($una): SolicitudServicio {
+        $copia = clone $una;
+        $copia->id = 1000 + $id;
+
+        return $copia;
+    });
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    app(VisibilidadDeContactosDeReferencia::class)->vencidas($muchas);
+    $consultas = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($consultas)->toBe(3);
 });

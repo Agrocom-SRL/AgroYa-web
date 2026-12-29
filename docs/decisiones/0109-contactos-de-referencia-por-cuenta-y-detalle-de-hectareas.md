@@ -16,6 +16,8 @@ Es gente de campo. Muchos tienen dos números (uno con WhatsApp cuyo chip se per
 6. **Datos de terceros.** El nombre y el número son de otra persona: se entregan solo como dice el punto 3 y se borran físicamente, con la bitácora redactada, al eliminar la cuenta (ADR 0047).
 7. **Detalle de las hectáreas.** La solicitud suma `detalle_hectareas` (texto opcional, máximo 500), que el cliente escribe al publicar y edita antes de adjudicar (cambio menor: no cierra ofertas). El operador lo ve en el mercado, el detalle y el trabajo; se copia al republicar y se borra al eliminar la cuenta.
 
+8. **Plazo de visibilidad (decisión del dueño, 2026-12-29).** La otra parte deja de ver los contactos de referencia 30 días después de terminar o rescindir el trabajo (`config/solicitudes.php`, `contactos_de_referencia.visibles_dias`), en las dos direcciones: la lista llega vacía, con la misma forma. El teléfono principal no cambia, los contactos no se borran de la cuenta de su dueño y el panel los sigue mostrando a la oficina. Cuenta la fecha real de cierre o rescisión; si falta, la que anota el historial, y sin ninguna se ocultan. Con un reclamo abierto siguen visibles y los 30 días corren desde que se resuelve o retira.
+
 ## Alternativas descartadas
 
 - **Extender `sol_cliente_contactos` con una columna de proveedor**: dos dueños posibles en una tabla y la regla repartida entre dos módulos.

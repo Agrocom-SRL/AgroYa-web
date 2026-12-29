@@ -23,6 +23,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -125,6 +126,7 @@ final class OperadoresController
         LecturaEliminacionDeUsuario $eliminaciones,
         LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
         LecturaPreferenciasDelOperador $preferenciasOperador,
+        LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -181,6 +183,7 @@ final class OperadoresController
         $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($operador->usuario_id)) : collect();
 
         return view('proveedores::pages.operadores.show', [
+            'contactosDeReferencia' => $contactos->deCuentas([$operador->usuario_id])[$operador->usuario_id] ?? [],
             ...$cascara,
             'operador' => $operador,
             'proveedor' => $proveedor,

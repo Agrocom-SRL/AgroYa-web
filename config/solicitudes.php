@@ -23,6 +23,14 @@ return [
     ],
 
     /*
+     * Días que la otra parte sigue viendo los contactos de referencia tras terminar o rescindir el trabajo (ADR 0109).
+     * Con un reclamo, se cuentan desde que se resuelve. El teléfono principal no tiene este plazo.
+     */
+    'contactos_de_referencia' => [
+        'visibles_dias' => (int) env('SOLICITUDES_CONTACTOS_REFERENCIA_VISIBLES_DIAS', 30),
+    ],
+
+    /*
      * Fotos del avance del trabajo (ADR 0104). El tope por trabajo está en `medios.limites.por_entidad.trabajo_avances`.
      * `agrupar_aviso_minutos`: tras avisar al cliente, las fotos siguientes no vuelven a avisar durante este plazo.
      */

@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura;
 
 use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
+use App\Dominios\Solicitudes\Aplicacion\VisibilidadDeContactosDeReferencia;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -16,7 +17,9 @@ use Illuminate\Support\Carbon;
 final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
 {
     public function __construct(
-        private readonly LecturaContactosDeReferencia $contactos, private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
+        private readonly LecturaContactosDeReferencia $contactos,
+        private readonly VisibilidadDeContactosDeReferencia $visibilidad,
+        private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
 
     public function delProveedor(?int $proveedorId, array $equipoIds): array
     {
@@ -84,6 +87,9 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
 
         $contactos = $this->contactos->deCuentas(array_values($solicitudes->map(fn (SolicitudServicio $solicitud): int => $solicitud->cliente->usuario_id)->unique()->all()));
 
+        // Pasado el plazo desde el cierre, el teléfono principal sigue y los de referencia no (ADR 0109).
+        $vencidas = $this->visibilidad->vencidas($solicitudes->filter(fn (SolicitudServicio $solicitud): bool => isset($contactos[$solicitud->cliente->usuario_id])));
+
         return $solicitudes
             ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
                 id: $solicitud->id,
@@ -116,7 +122,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 porcentajeAvance: $solicitud->porcentaje_avance,
                 // El cliente, su teléfono y sus contactos de referencia se entregan solo con el servicio adjudicado (§3.4).
                 contacto: ['nombre' => $solicitud->cliente->razon_social, 'telefono' => $solicitud->cliente->telefono],
-                contactosDeReferencia: $contactos[$solicitud->cliente->usuario_id] ?? [],
+                contactosDeReferencia: in_array($solicitud->id, $vencidas, true) ? [] : ($contactos[$solicitud->cliente->usuario_id] ?? []),
                 detalleHectareas: $solicitud->detalle_hectareas,
                 rescindidaPor: $solicitud->rescindida_por?->value,
                 // Quien rescindió ve su propio motivo (y las dos partes si fue de mutuo acuerdo); la contraparte, no (decisión del 21/12/2026).

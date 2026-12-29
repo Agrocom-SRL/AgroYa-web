@@ -23,6 +23,7 @@ final class CompletarListadoDeSolicitudes
         private readonly PuntajesDelClienteEnSolicitudes $puntajes,
         private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones,
         private readonly LecturaContactosDeReferencia $contactos,
+        private readonly VisibilidadDeContactosDeReferencia $visibilidad,
     ) {}
 
     /**
@@ -59,6 +60,8 @@ final class CompletarListadoDeSolicitudes
         $titulares = array_values(array_unique(array_filter(array_map(fn ($proveedor): ?int => $proveedor?->usuarioTitularId, $proveedores))));
         $contactos = $titulares === [] ? [] : $this->contactos->deCuentas($titulares);
 
+        $vencidas = $contactos === [] ? [] : $this->visibilidad->vencidas(array_filter($lista, fn (SolicitudServicio $s): bool => $s->oferta_adjudicada_id !== null));
+
         foreach ($lista as $solicitud) {
             $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : ($proveedores[$solicitud->proveedor_id] ?? null);
 
@@ -68,7 +71,7 @@ final class CompletarListadoDeSolicitudes
                 'proveedor_nombre' => $proveedor->razonSocial,
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
-            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, $contactos);
+            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, in_array($solicitud->id, $vencidas, true) ? [] : $contactos);
             $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
             $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
@@ -96,7 +99,10 @@ final class CompletarListadoDeSolicitudes
 
         $usuarioId = $proveedor?->usuarioTitularId;
 
-        $this->adjuntarContactos($solicitud, $usuarioId, $usuarioId === null ? [] : $this->contactos->deCuentas([$usuarioId]));
+        $contactos = $solicitud->oferta_adjudicada_id === null || $usuarioId === null ? [] : $this->contactos->deCuentas([$usuarioId]);
+        $vencida = $contactos !== [] && $this->visibilidad->vencidas([$solicitud]) !== [];
+
+        $this->adjuntarContactos($solicitud, $usuarioId, $vencida ? [] : $contactos);
     }
 
     /** @param  array<int, list<array{nombre: string, telefono: string}>>  $contactos  por cuenta. */

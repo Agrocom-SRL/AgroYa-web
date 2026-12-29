@@ -205,7 +205,7 @@
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
-                @include('seguridad::partials.contactos-referencia', ['usuarioId' => $cliente->usuario_id])
+                <x-molecules.contactos-referencia :contactos="$contactosDeReferencia" />
 
                 <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_solicitudes')" :count="(string) $totalSolicitudes">
                     <div class="ag-form-section__field--full">
