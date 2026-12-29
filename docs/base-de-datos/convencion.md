@@ -38,6 +38,7 @@ tablas):
 | `flo_` | Flota | drones, fotos, equipos, cambios de estado |
 | `leg_` | Legal | documentos legales versionados (ADR 0099 punto 7) |
 | `neg_` | Negociacion | ofertas, mensajes, cancelaciones, preferencias |
+| `ind_` | Indicadores | posiciones |
 | `ntf_` | Notificaciones | notificaciones, dispositivos |
 | `plt_` | Compartido (plataforma) | bitácoras, configuraciones |
 | `prv_` | Proveedores | proveedores, operadores, auxiliares, cambios de estado |

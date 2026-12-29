@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Verificacion\Infraestructura;
 
+use App\Dominios\Verificacion\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
 use App\Dominios\Verificacion\Aplicacion\EstadoDeVerificacion;
 use App\Dominios\Verificacion\Aplicacion\EstadoDocumentalDeSujeto;
@@ -32,6 +33,7 @@ final class VerificacionServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->bind(CargaDocumentos::class, CargarDocumento::class);
         $this->app->bind(VersionesDeDocumentos::class, VersionesDeDocumento::class);
         $this->app->bind(VerificacionDocumental::class, EstadoDocumentalDeSujeto::class);

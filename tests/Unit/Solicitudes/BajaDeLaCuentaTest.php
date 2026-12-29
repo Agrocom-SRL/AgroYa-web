@@ -39,6 +39,13 @@ function bcMundo(): void
     Ubicaciones::sembrar();
     Esquema::migrar([
         'create_plt_bitacoras_table',
+        // El indicador de cuenta (ADR 0111) se recalcula al guardar la ficha.
+        'create_sec_usuarios_table',
+        'create_ind_posiciones_table',
+        'create_sec_eliminaciones_table',
+        'crea_sec_cuentas_revision',
+        'create_prv_operadores_table',
+        'agrega_ultima_actividad_a_sec_usuarios',
         'create_sol_clientes_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_prv_proveedores_table',

@@ -2,8 +2,12 @@
 
 namespace App\Dominios\Reclamos\Infraestructura;
 
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
+use App\Dominios\Reclamos\Aplicacion\HechosParaElIndicador;
 use App\Dominios\Reclamos\Contratos\ReclamosDelServicio;
+use App\Dominios\Reclamos\Infraestructura\Eloquent\Reclamo;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,6 +21,7 @@ final class ReclamosServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(HechosParaElIndicador::class, 'indicadores.hechos');
         // Eliminación de cuenta (ADR 0047): un reclamo abierto la impide; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeReclamos::class, 'eliminacion.participantes');
 
@@ -26,6 +31,15 @@ final class ReclamosServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Reclamo::saved(static function (Reclamo $reclamo): void {
+            [$cliente, $proveedor] = [$reclamo->cliente_id, $reclamo->proveedor_id];
+            RefrescoAlGuardar::despues(static function (IndicadoresDeCuentas $i) use ($cliente, $proveedor): void {
+                $i->refrescarEntidad('cliente', $cliente);
+                if ($proveedor !== null) {
+                    $i->refrescarEntidad('proveedor', $proveedor);
+                }
+            });
+        });
         View::addNamespace('reclamos', app_path('Dominios/Reclamos/Infraestructura/Http/Views'));
     }
 }

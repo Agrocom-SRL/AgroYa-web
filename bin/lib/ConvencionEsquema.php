@@ -30,6 +30,7 @@ final class ConvencionEsquema
         'man' => 'Mantenimiento (sistema anterior)',
         'mez' => 'Mezclas (sistema anterior)',
         'neg' => 'Negociacion',
+        'ind' => 'Indicadores',
         'ntf' => 'Notificaciones',
         'ope' => 'Operaciones (sistema anterior, salvo ope_drones)',
         'per' => 'Personal (sistema anterior)',
