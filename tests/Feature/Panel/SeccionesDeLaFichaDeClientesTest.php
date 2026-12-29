@@ -139,9 +139,9 @@ function slfCliente(string $nombre, string $telefono): array
     $cliente = app(RegistrarCliente::class)->ejecutar([
         'nombre' => $nombre,
         'email' => 'c'.$telefono.'@example.com',
-        'tipo' => 'persona',
-        'razon_social' => $nombre,
-        'documento_fiscal' => null,
+
+        'nombre' => $nombre,
+
         'telefono' => $telefono,
         'registrado_por' => SLF_OFICINA,
     ]);

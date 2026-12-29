@@ -9,7 +9,7 @@ final readonly class DatosProveedor
         public int $id,
         public ?int $usuarioTitularId,
         public string $tipo,
-        public string $razonSocial,
+        public string $nombre,
         public string $estado,
         public string $calificacionPromedio = '0.00',
         public int $calificacionesConteo = 0,

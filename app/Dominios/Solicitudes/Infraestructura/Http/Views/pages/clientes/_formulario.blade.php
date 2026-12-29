@@ -1,10 +1,10 @@
 {{--
-    Partial: formulario de alta a mano de un cliente (persona o empresa con sus
+    Partial: formulario de alta a mano de un cliente (la persona con sus
     contactos de referencia). Arquetipo Formulario, §6.3 de
     docs/diseno/guia_pantalla_panel.md. Solo alta: el cliente no se edita desde
     el panel.
 
-    Espera: $tipos (list<TipoCliente>) y $filasDeContacto (int, las filas de
+    Espera: $filasDeContacto (int, las filas de
     contacto que ofrece el formulario). Tras un error de validación, `old()`
     repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
     entra a su app con el celular y el código de un solo uso (ADR 0086).
@@ -70,16 +70,6 @@
                 :error="$errors->first('telefono')"
                 maxlength="30"
                 required
-                autocomplete="off"
-            />
-            <x-atoms.input
-                type="text"
-                name="empresa"
-                :label="__('solicitudes.clientes.campo_empresa')"
-                :value="old('empresa', '')"
-                :help="__('solicitudes.clientes.campo_empresa_ayuda')"
-                :error="$errors->first('empresa')"
-                maxlength="150"
                 autocomplete="off"
             />
         </x-molecules.form-section>

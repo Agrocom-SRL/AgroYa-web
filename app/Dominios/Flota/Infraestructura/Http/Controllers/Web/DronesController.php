@@ -83,7 +83,7 @@ final class DronesController
 
         $duenos = [];
         foreach ($drones->getCollection()->pluck('dueno_proveedor_id')->unique() as $id) {
-            $duenos[$id] = $this->proveedores->proveedor($id)->razonSocial ?? "#{$id}";
+            $duenos[$id] = $this->proveedores->proveedor($id)->nombre ?? "#{$id}";
         }
 
         return view('flota::pages.drones.index', [

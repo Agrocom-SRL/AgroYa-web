@@ -72,7 +72,7 @@ function oficinaMundo(): void
     Storage::fake('local');
     $ahora = now();
     DB::table('sec_usuarios')->insert(['id' => 9, 'name' => 'Rev', 'username' => 'rev', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'nombre' => 'P', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     // Toda cuenta de campo es operador (ADR 0101, punto 1): el sujeto de la subida es la fila de
     // `prv_operadores` del titular, nunca `prv_proveedores` directo.
     DB::table('prv_operadores')->insert(['id' => 1, 'proveedor_id' => 1, 'usuario_id' => 9, 'estado' => 'aprobado', 'disponibilidad' => 'disponible', 'created_at' => $ahora, 'updated_at' => $ahora]);

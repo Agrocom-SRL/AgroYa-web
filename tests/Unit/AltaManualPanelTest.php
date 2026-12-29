@@ -9,7 +9,6 @@ use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +123,7 @@ function proveedorDelPanel(array $cambios = []): array
 
 test('registrar un cliente con empresa de referencia y contactos guarda la empresa, los contactos, el principal elegido y a quien lo cargó', function () {
     $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel([
-        'empresa' => 'San Rafael SRL',
+
         'contactos' => [
             ['nombre' => 'Rosa Condori', 'telefono' => '76543210', 'cargo' => 'Gerente'],
             ['nombre' => '', 'telefono' => '', 'cargo' => ''],
@@ -160,7 +159,7 @@ test('un cliente persona se registra sin contactos y comparte las reglas de cuen
     $cliente = DB::table('sol_clientes')->first();
     expect(DB::table('sol_clientes')->count())->toBe(1)
         ->and(DB::table('sec_contactos_referencia')->count())->toBe(0)
-        ->and($cliente->razon_social)->toBe('Luis Antelo')
+        ->and($cliente->nombre)->toBe('Luis Antelo')
         ->and($cliente->empresa)->toBeNull();
 });
 
@@ -219,7 +218,7 @@ test('el proveedor no se registra desde el panel sin celular o con uno que no es
 test('un celular que ya tiene cuenta de proveedor no abre otra desde el panel', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
 
-    $this->from('/panel/cuentas/proveedores/crear')->post('/panel/cuentas/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_fiscal' => '9900', 'documento_identidad' => '654321']))
+    $this->from('/panel/cuentas/proveedores/crear')->post('/panel/cuentas/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_identidad' => '654321']))
         ->assertRedirect('/panel/cuentas/proveedores/crear');
 
     expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'))

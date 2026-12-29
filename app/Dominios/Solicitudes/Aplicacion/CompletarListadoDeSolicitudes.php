@@ -68,7 +68,7 @@ final class CompletarListadoDeSolicitudes
             $solicitud->setAttribute('oferta_adjudicada', $proveedor === null ? null : [
                 'id' => $solicitud->oferta_adjudicada_id,
                 'proveedor_id' => $proveedor->id,
-                'proveedor_nombre' => $proveedor->razonSocial,
+                'proveedor_nombre' => $proveedor->nombre,
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
             $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, in_array($solicitud->id, $vencidas, true) ? [] : $contactos);

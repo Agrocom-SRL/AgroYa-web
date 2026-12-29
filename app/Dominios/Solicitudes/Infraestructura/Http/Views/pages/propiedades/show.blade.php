@@ -31,7 +31,7 @@
 
             <x-organisms.page-header
                 :title="$terreno->nombre"
-                :subtitle="__('solicitudes.propiedades.detalle_subtitulo', ['cliente' => $terreno->cliente->razon_social ?? '—'])"
+                :subtitle="__('solicitudes.propiedades.detalle_subtitulo', ['cliente' => $terreno->cliente->nombre ?? '—'])"
             >
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" :label="__('solicitudes.propiedades.volver')" />
@@ -50,7 +50,7 @@
                         <div class="ag-form-section__field--full ag-relaciones">
                             <x-molecules.tarjeta-relacion
                                 :tipo="__('solicitudes.relaciones.cliente')"
-                                :nombre="$terreno->cliente->razon_social"
+                                :nombre="$terreno->cliente->nombre"
                                 :detalle="$terreno->cliente->telefono"
                                 :foto="$fotoCliente ? url($fotoCliente) : null"
                                 icono="person"

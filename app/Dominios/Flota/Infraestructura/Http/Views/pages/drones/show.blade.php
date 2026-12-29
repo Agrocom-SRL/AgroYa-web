@@ -89,8 +89,8 @@
                     <div class="ag-form-section__field--full ag-relaciones">
                         <x-molecules.tarjeta-relacion
                             :tipo="__('solicitudes.relaciones.operador')"
-                            :nombre="$persona->nombre ?? $operador->razonSocial ?? __('proveedores.sin_dato')"
-                            :detalle="$persona !== null && $operador !== null && $operador->razonSocial !== $persona->nombre ? $operador->razonSocial : null"
+                            :nombre="$persona->nombre ?? $operador->nombre ?? __('proveedores.sin_dato')"
+                            :detalle="$persona !== null && $operador !== null && $operador->nombre !== $persona->nombre ? $operador->nombre : null"
                             :foto="$fotoPersona ? url($fotoPersona) : null"
                             icono="engineering"
                             :href="$persona !== null && $puedeVerOperador ? route('panel.cuentas.operadores.show', $persona->id) : null"

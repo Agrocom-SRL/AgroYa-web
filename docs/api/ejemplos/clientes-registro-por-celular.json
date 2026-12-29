@@ -61,7 +61,7 @@
             "cliente": {
                 "id": 1,
                 "tipo": "persona",
-                "razon_social": "Rosario Antelo Paz",
+                "nombre": "Rosario Antelo Paz",
                 "empresa": "Agropecuaria San Rafael",
                 "documento_fiscal": null,
                 "telefono": "+591 69912345",

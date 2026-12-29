@@ -15,7 +15,7 @@
     Gateada por `proveedores.proveedor.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
 --}}
-<x-templates.panel-shell :title="$proveedor->razon_social" :tema="$tema">
+<x-templates.panel-shell :title="$proveedor->nombre" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
         :roles="$roles"
@@ -26,11 +26,11 @@
         :notifications="$notifications"
         :menu-badges="$menuBadges"
         :version="$version"
-        :vista-actual="$proveedor->razon_social"
+        :vista-actual="$proveedor->nombre"
     >
         <div class="ag-detalle">
             <x-organisms.page-header
-                :title="$proveedor->razon_social"
+                :title="$proveedor->nombre"
                 :subtitle="__('proveedores.proveedores.detalle_subtitulo', ['tipo' => __('proveedores.tipo.'.$proveedor->tipo->value)])"
             >
                 <x-slot:chip>
@@ -47,7 +47,7 @@
 
             <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$acciones" :estado="$proveedor->estado" modal-base="proveedor" />
 
-            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
+            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$proveedor->estado" :nombre="$proveedor->nombre" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
@@ -56,15 +56,15 @@
             @endif
 
             @isset($espera)
-                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="proveedor" :nombre="$proveedor->nombre" />
             @endisset
 
             @isset($celular)
-                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="proveedor" :nombre="$proveedor->nombre" />
             @endisset
 
             @isset($correo)
-                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="proveedor" :nombre="$proveedor->nombre" />
             @endisset
 
             @if (session('estado'))
@@ -106,15 +106,11 @@
                 <x-molecules.form-section accent="primary-2" :title="__('proveedores.proveedores.seccion_datos')" :count="trans_choice('proveedores.campos_contador', 8, ['cantidad' => 8])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_razon_social') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $proveedor->razon_social }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $proveedor->nombre }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_tipo') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_documento_fiscal') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $proveedor->documento_fiscal ?? __('proveedores.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_titular') }}</p>

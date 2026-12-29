@@ -104,8 +104,7 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
         }
 
         DB::table('sol_clientes')->whereIn('id', $clientes)->update([
-            'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),
-            'documento_fiscal' => null,
+            'nombre' => __('seguridad.eliminacion.nombre_anonimo'),
             'telefono' => null,
             'verificada_por_oficina_motivo' => null,
         ]);

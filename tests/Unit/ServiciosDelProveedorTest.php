@@ -93,7 +93,7 @@ function servicioTerreno(): int
 /** @param array<string, mixed> $extra */
 function servicioSolicitud(string $estado, ?int $equipoId, ?int $proveedorId = null, ?Carbon $modificada = null, array $extra = []): int
 {
-    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
     return DB::table('sol_solicitudes_servicio')->insertGetId([
         'uuid_cliente' => (string) Str::uuid(),

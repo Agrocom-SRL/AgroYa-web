@@ -44,8 +44,8 @@ function geiMundo(): void
     $ahora = now();
 
     DB::table('prv_proveedores')->insert([
-        ['id' => 1, 'usuario_titular_id' => GEI_TITULAR_INDEPENDIENTE, 'tipo' => 'independiente', 'razon_social' => 'Alberto Operador', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 2, 'usuario_titular_id' => GEI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones del Oriente', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 1, 'usuario_titular_id' => GEI_TITULAR_INDEPENDIENTE, 'tipo' => 'independiente', 'nombre' => 'Alberto Operador', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 2, 'usuario_titular_id' => GEI_TITULAR_TERCERO, 'tipo' => 'tercero', 'nombre' => 'Drones del Oriente', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 
     DB::table('prv_operadores')->insert([

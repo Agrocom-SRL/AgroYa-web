@@ -5,7 +5,8 @@ namespace App\Dominios\Proveedores\Dominio;
 /**
  * Tipo de proveedor (ADR 0028): `propio` es Agrocom, único y con prioridad de
  * asignación (ADR 0030); `independiente` es un operador que es su propio
- * proveedor; `tercero` es una empresa o dueño de drones con operadores a su cargo.
+ * proveedor; `tercero` es un registro heredado con varios operadores: no se crean
+ * nuevos (ADR 0115).
  */
 enum TipoProveedor: string
 {
@@ -16,7 +17,7 @@ enum TipoProveedor: string
     /** Tipos que una persona puede pedir al registrarse por su cuenta. */
     public function seRegistraPorSiMismo(): bool
     {
-        return $this !== self::Propio;
+        return $this === self::Independiente;
     }
 
     /** Quien se registra como independiente es también el operador de su proveedor. */

@@ -28,7 +28,6 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarCorreoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
-use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -88,8 +87,7 @@ final class ClientesController
 
         $clientes = Cliente::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
-            // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             // La cola primero: lo que espera una decisión, luego lo suspendido. Al pedir un orden por registro, manda la fecha.
             ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")->orderByDesc('id'))
@@ -121,8 +119,7 @@ final class ClientesController
 
     /**
      * `POST /panel/cuentas/clientes`: registra al cliente con el mismo caso de uso que el alta
-     * pública, alineado al registro de la app: tipo=persona, razon_social=nombre+apellido,
-     * documento_fiscal=null, sin documento de identidad. El autor queda en `created_by` y en
+     * pública, alineado al registro de la app: sin documento de identidad. El autor queda en `created_by` y en
      * la bitácora; el cliente nace activo, como el que se registra solo (no hay aprobación de clientes).
      */
     public function store(RegistrarClienteDesdePanelRequest $request, RegistrarCliente $registrar): RedirectResponse
@@ -130,12 +127,8 @@ final class ClientesController
         $datos = $request->validated();
         $datos['contactos'] = array_values($datos['contactos'] ?? []);
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
-        // Alinea con el registro de la app: tipo, razon_social, documento_fiscal, sin documento de identidad.
-        $datos['tipo'] = 'persona';
-        $datos['razon_social'] = trim($datos['nombre'].' '.$datos['apellido']);
-        // El caso de uso usa `nombre` como nombre de la cuenta (RegistroCuentas::crear); acá es el nombre completo.
-        $datos['nombre'] = $datos['razon_social'];
-        $datos['documento_fiscal'] = null;
+        // El nombre de la cuenta y el de la ficha son el nombre completo de la persona.
+        $datos['nombre'] = trim($datos['nombre'].' '.$datos['apellido']);
         $datos['documento_tipo'] = null;
         $datos['documento_numero'] = null;
         $datos['nombres'] = null;
@@ -154,7 +147,7 @@ final class ClientesController
             return redirect()->back()->withInput()->withErrors($errores);
         } catch (CuentaDuplicada $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
-        } catch (ClienteDuplicado|ContactoDeReferenciaRechazado $excepcion) {
+        } catch (ContactoDeReferenciaRechazado $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 

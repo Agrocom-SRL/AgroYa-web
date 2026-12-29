@@ -12,9 +12,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Cuerpo de `POST /panel/cuentas/proveedores`: la oficina registra a mano a un operador, con los mismos datos que
- * pide la app (ADR 0101, cierre): nombres, apellidos, celular, correo, documento de identidad y una empresa
- * opcional de referencia. Sin «Nombre completo», razón social, NIT ni usuario/contraseña — el nombre completo y la
- * razón social (igual al nombre completo, para un independiente) los arma
+ * pide la app (ADR 0101, cierre): nombres, apellidos, celular, correo, y documento de identidad. Sin «Nombre completo» ni usuario/contraseña: el nombre completo lo arma
  * {@see RegistrarProveedor::ejecutar()}, no esta clase ni el controlador.
  * El correo es obligatorio: el titular entra a su app con el código que le llega
  * ahí (ADR 0089, enmienda del 2026-12-17); el celular también, como contacto.
@@ -44,8 +42,7 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
     }
 
     /**
-     * Las reglas vigentes del alta manual (ADR 0101, cierre): nada de `nombre`, `username`, `password`,
-     * `razon_social` ni `documento_fiscal` — eso no se pide ni se valida, no se «quita» de un listado heredado.
+     * Las reglas vigentes del alta manual (ADR 0101, cierre).
      *
      * @return array<string, mixed>
      */
@@ -69,9 +66,6 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
             'documento_identidad' => ['required_without:documento_numero', 'nullable', 'string', 'max:30'],
             // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
             'mayor_de_edad' => ['required', 'accepted'],
-            // Dato de referencia opcional (ADR 0096, punto 3), distinto de `razon_social`; ya existe en el
-            // registro por celular de la app, y también en el alta a mano del panel.
-            'empresa' => ['nullable', 'string', 'max:150'],
         ];
     }
 

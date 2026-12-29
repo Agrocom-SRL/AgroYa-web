@@ -66,8 +66,8 @@ function clienteConTerreno(int $usuarioId, string $hectareas = '100.0000', bool 
 {
     $clienteId = DB::table('sol_clientes')->insertGetId([
         'usuario_id' => $usuarioId,
-        'tipo' => 'persona',
-        'razon_social' => "Cliente {$usuarioId}",
+
+        'nombre' => "Cliente {$usuarioId}",
         'telefono' => '70012345',
         'estado' => 'aprobado',
         'created_at' => now(),

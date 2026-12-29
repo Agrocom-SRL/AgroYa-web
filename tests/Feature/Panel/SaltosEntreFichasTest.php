@@ -162,10 +162,10 @@ function saltoEsquema(): int
     });
 
     $ahora = ['created_at' => now(), 'updated_at' => now()];
-    $cliente = DB::table('sol_clientes')->insertGetId(['usuario_id' => 701, 'tipo' => 'persona', 'razon_social' => 'Agro San Rafael', 'telefono' => '70012345', 'estado' => 'aprobado', ...$ahora]);
+    $cliente = DB::table('sol_clientes')->insertGetId(['usuario_id' => 701, 'nombre' => 'Agro San Rafael', 'telefono' => '70012345', 'estado' => 'aprobado', ...$ahora]);
     $terreno = DB::table('sol_terrenos')->insertGetId(['cliente_id' => $cliente, 'nombre' => 'La Esperanza', 'hectareas' => '100.0000', 'acceso_dificil' => false, ...$ahora]);
     DB::table('sol_terreno_fotos')->insert(['id' => 31, 'terreno_id' => $terreno, 'archivo' => 't.jpg', 'hash' => 'h', 'bytes' => 1, ...$ahora]);
-    $proveedor = DB::table('prv_proveedores')->insertGetId(['tipo' => 'independiente', 'razon_social' => 'Vuelos del Norte', 'estado' => 'aprobado', ...$ahora]);
+    $proveedor = DB::table('prv_proveedores')->insertGetId(['tipo' => 'independiente', 'nombre' => 'Vuelos del Norte', 'estado' => 'aprobado', ...$ahora]);
     $operador = DB::table('prv_operadores')->insertGetId(['proveedor_id' => $proveedor, 'usuario_id' => 702, 'estado' => 'aprobado', ...$ahora]);
     $dron = DB::table('flo_drones')->insertGetId(['dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'panel', ...$ahora]);
     DB::table('flo_dron_fotos')->insert(['id' => 41, 'dron_id' => $dron, 'archivo' => 'd.jpg', 'estado' => 'aprobada', ...$ahora]);

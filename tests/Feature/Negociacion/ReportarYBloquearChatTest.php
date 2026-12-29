@@ -86,7 +86,7 @@ beforeEach(function () {
     $this->luis = rbcCuenta('luis', 'proveedor', 'proveedor');
     $this->admin = rbcCuenta('ana.panel', 'panel', 'administrador');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_terrenos')->insert([
         'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now(),
     ]);

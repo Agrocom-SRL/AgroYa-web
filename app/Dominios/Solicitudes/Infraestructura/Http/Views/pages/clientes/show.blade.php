@@ -16,7 +16,7 @@
     verificado server-side.
 --}}
 @php
-    $titulo = $cliente->razon_social;
+    $titulo = $cliente->nombre;
     $estado = $cliente->estado->value;
     $suspendido = $estado === 'suspendido';
     $pendiente = $estado === 'pendiente';
@@ -40,7 +40,6 @@
 
             <x-organisms.page-header
                 :title="$titulo"
-                :subtitle="$cliente->empresa ? __('solicitudes.clientes.detalle_subtitulo', ['empresa' => $cliente->empresa]) : null"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
@@ -74,7 +73,7 @@
             </x-organisms.page-header>
 
             @if ($aprobarTodo !== null)
-                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$cliente->razon_social" :url="route('panel.cuentas.clientes.aprobar-todo', $cliente)" modal-base="cliente" />
+                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$cliente->nombre" :url="route('panel.cuentas.clientes.aprobar-todo', $cliente)" modal-base="cliente" />
             @endif
 
             @if ($puedeAprobar && $pendiente)
@@ -85,7 +84,7 @@
                 <x-molecules.confirm-modal
                     id="cliente-rechazar-modal"
                     form-id="cliente-rechazar-form"
-                    :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->razon_social])"
+                    :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->nombre])"
                     :message="__('solicitudes.clientes.rechazar_mensaje')"
                     :confirm-label="__('solicitudes.clientes.rechazar')"
                     tone="alert"
@@ -110,7 +109,7 @@
                 <x-molecules.confirm-modal
                     id="cliente-suspender-modal"
                     form-id="cliente-suspender-form"
-                    :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->razon_social])"
+                    :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->nombre])"
                     :message="__('solicitudes.clientes.suspender_mensaje')"
                     :confirm-label="__('solicitudes.clientes.suspender')"
                     tone="neutral"
@@ -175,15 +174,10 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 5, ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 4, ['cantidad' => 4])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_nombre') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona. --}}
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->nombre }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_telefono') }}</p>
@@ -271,11 +265,11 @@
                                 @endif
 
                                 @isset($celular)
-                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->nombre" :button-block="true" />
                                 @endisset
 
                                 @isset($correo)
-                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->nombre" :button-block="true" />
                                 @endisset
                             </div>
                         </x-molecules.form-section>

@@ -56,7 +56,7 @@
 
             @if ($empresaFiltrada)
                 <x-molecules.alert-strip variant="info" icon="filter_alt">
-                    {{ __('proveedores.operadores.filtro_empresa', ['empresa' => $empresaFiltrada->razon_social]) }}
+                    {{ __('proveedores.operadores.filtro_proveedor', ['nombre' => $empresaFiltrada->nombre]) }}
                 </x-molecules.alert-strip>
             @endif
 
@@ -137,9 +137,6 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? ($proveedores[$fila->proveedor_id] ?? "#{$fila->usuario_id}") }}</span>
-                                @if ($proveedoresObjetos[$fila->proveedor_id]?->empresa)
-                                    <span class="ag-proveedores__sub">{{ $proveedoresObjetos[$fila->proveedor_id]->empresa }}</span>
-                                @endif
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>

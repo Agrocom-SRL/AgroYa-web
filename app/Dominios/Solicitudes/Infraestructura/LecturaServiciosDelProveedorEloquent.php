@@ -121,7 +121,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 hectareasEjecutadas: $solicitud->hectareas_ejecutadas,
                 porcentajeAvance: $solicitud->porcentaje_avance,
                 // El cliente, su teléfono y sus contactos de referencia se entregan solo con el servicio adjudicado (§3.4).
-                contacto: ['nombre' => $solicitud->cliente->razon_social, 'telefono' => $solicitud->cliente->telefono],
+                contacto: ['nombre' => $solicitud->cliente->nombre, 'telefono' => $solicitud->cliente->telefono],
                 contactosDeReferencia: in_array($solicitud->id, $vencidas, true) ? [] : ($contactos[$solicitud->cliente->usuario_id] ?? []),
                 detalleHectareas: $solicitud->detalle_hectareas,
                 rescindidaPor: $solicitud->rescindida_por?->value,

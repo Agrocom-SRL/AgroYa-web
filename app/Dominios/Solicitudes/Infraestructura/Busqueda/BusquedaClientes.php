@@ -37,7 +37,7 @@ final class BusquedaClientes extends BusquedaEloquent
     /** @return list<string> */
     protected function columnas(): array
     {
-        return ['razon_social', 'documento_fiscal', 'telefono'];
+        return ['nombre', 'telefono'];
     }
 
     protected function icono(): string
@@ -54,8 +54,7 @@ final class BusquedaClientes extends BusquedaEloquent
     protected function fila(Model $modelo): ResultadoBusqueda
     {
         return new ResultadoBusqueda(
-            titulo: $modelo->razon_social,
-            detalle: $modelo->documento_fiscal,
+            titulo: $modelo->nombre,
             href: route('panel.cuentas.clientes.show', $modelo),
         );
     }

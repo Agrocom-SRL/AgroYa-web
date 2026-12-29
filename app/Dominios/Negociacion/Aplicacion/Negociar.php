@@ -146,7 +146,7 @@ final class Negociar
 
                 $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$oferta->id}", [
                     'solicitud' => $solicitudId,
-                    'proveedor' => $proveedor->razonSocial,
+                    'proveedor' => $proveedor->nombre,
                     'precio' => $precio,
                 ], $solicitudId, [$solicitud->clienteUsuarioId], $this->usuariosDe($proveedor->id));
 
@@ -286,7 +286,7 @@ final class Negociar
 
             $this->avisos->avisar('solicitud_adjudicada', "solicitud_adjudicada:{$solicitud->id}", [
                 'solicitud' => $solicitud->id,
-                'proveedor' => $proveedor->razonSocial,
+                'proveedor' => $proveedor->nombre,
                 'precio' => (string) $actual->precio_ha,
             ], $solicitud->id, [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
@@ -688,7 +688,7 @@ final class Negociar
 
     private function nombreDeProveedor(int $proveedorId): string
     {
-        return $this->proveedores->proveedor($proveedorId)->razonSocial ?? '';
+        return $this->proveedores->proveedor($proveedorId)->nombre ?? '';
     }
 
     /**

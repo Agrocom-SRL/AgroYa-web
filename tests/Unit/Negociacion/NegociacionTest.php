@@ -137,7 +137,7 @@ function negMundo(): void
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     foreach ([1 => [NEG_CLIENTE, 'Cliente Ana', '70011122'], 2 => [NEG_OTRO_CLIENTE, 'Cliente Beto', '70033344']] as $id => [$usuario, $nombre, $telefono]) {
-        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     }
 
     DB::table('sol_terrenos')->insert([
@@ -1392,7 +1392,7 @@ test('el mapa trae solo la primera foto del terreno como portada, sin datos del 
 
     foreach ($lista['items'] as $item) {
         expect($item['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo")->toContain('signature=')
-            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'razon_social']);
+            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'nombre']);
     }
 
     // Una sola ronda de consultas para cualquier cantidad de solicitudes: no crece con ellas.

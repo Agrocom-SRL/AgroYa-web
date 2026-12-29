@@ -62,7 +62,7 @@ beforeEach(function () {
 /** @param  array<string, mixed>  $cambios */
 function clienteSimple(string $username, string $telefono, array $cambios = []): array
 {
-    return [...Autorregistro::campos("{$username}@correo.test"), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
+    return [...Autorregistro::campos("{$username}@correo.test"), 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
 }
 
 /** @param  array<string, mixed>  $cambios */
@@ -74,7 +74,7 @@ function proveedorSimple(string $username, string $telefono, array $cambios = []
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
-        'razon_social' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
+        'nombre' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
         'documento_identidad' => "DOC{$secuencia}",
         ...$cambios,
     ];

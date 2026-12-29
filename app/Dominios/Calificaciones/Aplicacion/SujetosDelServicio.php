@@ -31,7 +31,7 @@ final class SujetosDelServicio
         }
 
         $proveedor = $this->proveedores->proveedor($servicio->proveedorId);
-        $sujetos[SujetoCalificacion::Proveedor->value] = ['id' => $servicio->proveedorId, 'nombre' => $proveedor->razonSocial ?? "#{$servicio->proveedorId}"];
+        $sujetos[SujetoCalificacion::Proveedor->value] = ['id' => $servicio->proveedorId, 'nombre' => $proveedor->nombre ?? "#{$servicio->proveedorId}"];
 
         $equipo = $servicio->equipoId === null ? null : $this->equipos->integrantes($servicio->equipoId);
 

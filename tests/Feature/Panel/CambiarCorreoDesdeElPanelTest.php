@@ -154,8 +154,8 @@ function cccCliente(string $telefono = '72288410'): int
 function cccProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
     $id = app(RegistrarProveedor::class)->ejecutar([
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
-        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
+        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
+        'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
         'registrado_por' => CCC_OFICINA,
     ])->id;
 

@@ -38,7 +38,7 @@ final class Autorregistro
      */
     public static function cliente(array $datos): Cliente
     {
-        $datos = [...self::campos((string) ($datos['email'] ?? 'cliente@correo.test')), 'tipo' => 'persona', ...$datos];
+        $datos = [...self::campos((string) ($datos['email'] ?? 'cliente@correo.test')), ...$datos];
 
         return app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
     }

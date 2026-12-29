@@ -37,7 +37,7 @@ beforeEach(function () {
 
     foreach ([1 => RESUMEN_USUARIO_ANA, 2 => RESUMEN_USUARIO_BETO] as $id => $usuario) {
         DB::table('sol_clientes')->insert([
-            'id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuario}",
+            'id' => $id, 'usuario_id' => $usuario, 'nombre' => "Cliente {$usuario}",
             'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
         ]);
     }

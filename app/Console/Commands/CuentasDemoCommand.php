@@ -281,29 +281,26 @@ final class CuentasDemoCommand extends Command
     }
 
     /**
-     * @return array{tipo: string, nombre: string, username: string, email: string, password: string, telefono: string, razon_social: null, documento_fiscal: null, contactos: list<array{nombre: string, telefono: string}>, registrado_por: int}
+     * @return array{nombre: string, username: string, email: string, password: string, telefono: string, contactos: list<array{nombre: string, telefono: string}>, registrado_por: int}
      */
     private function datosCliente(string $telefono, string $correo, int $adminId): array
     {
         return [
-            'tipo' => 'persona',
             'nombre' => 'Revisor Tiendas Cliente',
             'username' => self::PREFIJO_USUARIO.'cliente.'.self::digitos($telefono),
             'email' => $correo,
             'password' => AltaDeCuentasDemo::claveAlAzar(),
             'telefono' => $telefono,
-            'razon_social' => null,
-            'documento_fiscal' => null,
             'contactos' => [],
             'registrado_por' => $adminId,
         ];
     }
 
     /**
-     * El documento de la persona y el NIT son valores reservados de prueba (`DEMO` + los dígitos del teléfono):
+     * El documento de la persona es un valor reservado de prueba (`DEMO` + los dígitos del teléfono):
      * no son de una persona real y no chocan con otro par de cuentas demo.
      *
-     * @return array{tipo: string, nombre: string, username: string, email: string, password: string, telefono: string, razon_social: string, nombres: string, apellidos: string, documento_tipo: string, documento_numero: string, documento_identidad: string, documento_fiscal: string, registrado_por: int}
+     * @return array{tipo: string, nombre: string, username: string, email: string, password: string, telefono: string, nombres: string, apellidos: string, documento_tipo: string, documento_numero: string, documento_identidad: string, registrado_por: int}
      */
     private function datosProveedor(string $telefono, string $correo, int $adminId): array
     {
@@ -316,13 +313,11 @@ final class CuentasDemoCommand extends Command
             'email' => $correo,
             'password' => AltaDeCuentasDemo::claveAlAzar(),
             'telefono' => $telefono,
-            'razon_social' => 'Revisor Tiendas Drones',
             'nombres' => 'Revisor',
             'apellidos' => 'Tiendas Operador',
             'documento_tipo' => 'ci',
             'documento_numero' => $reservado,
             'documento_identidad' => $reservado,
-            'documento_fiscal' => $reservado,
             'registrado_por' => $adminId,
         ];
     }

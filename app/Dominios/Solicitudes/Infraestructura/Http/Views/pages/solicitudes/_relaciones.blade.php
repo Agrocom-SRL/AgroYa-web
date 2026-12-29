@@ -12,7 +12,7 @@
         <div class="ag-relaciones">
         <x-molecules.tarjeta-relacion
             :tipo="__('solicitudes.relaciones.cliente')"
-            :nombre="$solicitud->cliente->razon_social"
+            :nombre="$solicitud->cliente->nombre"
             :detalle="$solicitud->cliente->telefono"
             :foto="$relaciones['fotoCliente'] ? url($relaciones['fotoCliente']) : null"
             icono="person"

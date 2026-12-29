@@ -99,7 +99,7 @@ function rcMundo(): PromediosDelProveedor
 
     foreach ([[1, RC_CLIENTE, 'Cliente Ana'], [2, RC_OTRO_CLIENTE, 'Cliente Beto']] as [$id, $usuario, $nombre]) {
         DB::table('sol_clientes')->insert([
-            'id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'estado' => 'aprobado',
+            'id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'estado' => 'aprobado',
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }

@@ -350,7 +350,7 @@ return [
                 ['dato' => 'Nombre visible, celular y correo', 'destino' => 'Se anonimizan. El celular y el correo quedan libres.'],
                 ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
                 ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
-                ['dato' => 'Datos de empresa, contactos de referencia, documentos de operador, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
+                ['dato' => 'Contactos de referencia, documentos de operador, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
                 ['dato' => 'Propiedades', 'destino' => 'Las que no tuvieron trabajos se borran con sus fotos. En las que sí, se borran la ubicación, las fotos, los accesos, los colindantes, el municipio, la comunidad y las observaciones de tus solicitudes.'],
                 ['dato' => 'Mensajes y fotos del chat', 'destino' => 'Se borran el texto que escribiste y las fotos que enviaste. Los mensajes de la otra parte se borran 12 meses después de cerrado el trabajo y vencido el plazo de reclamo, salvo que haya un reclamo abierto.'],
                 ['dato' => 'Fotos del avance del trabajo', 'destino' => 'Se borran las que subiste. Las que subió la otra parte se borran 12 meses después de cerrado el trabajo y vencidos los plazos de reclamo y calificación, salvo que haya un reclamo abierto.'],

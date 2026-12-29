@@ -51,7 +51,7 @@ final class CambiarEstadoDeCliente
             event(new EstadoDeAprobacionCambiado(
                 sujetoTipo: 'cliente',
                 sujetoId: $cliente->id,
-                nombre: $cliente->razon_social,
+                nombre: $cliente->nombre,
                 historialId: $historial->id,
                 accion: $accion,
                 motivo: $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,

@@ -45,7 +45,7 @@
                 "proveedor": {
                     "rol": "titular",
                     "tipo": "independiente",
-                    "razon_social": "Rodrigo Suárez Vaca",
+                    "nombre": "Rodrigo Suárez Vaca",
                     "empresa": null,
                     "documento_fiscal": null,
                     "siguiente_paso": "listo"

@@ -256,7 +256,7 @@ final class ResolverAprobacion
     private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen, ?int $actorUsuarioId): void
     {
         [$nombre, $usuariosAAvisar] = $sujeto instanceof Proveedor
-            ? [$sujeto->razon_social, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
+            ? [$sujeto->nombre, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
             : [$this->nombreDeCuenta($sujeto->usuario_id), $this->cuentasUnicas([$sujeto->usuario_id, $sujeto->proveedor->usuario_titular_id])];
 
         event(new EstadoDeAprobacionCambiado(

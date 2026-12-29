@@ -30,7 +30,7 @@ function cuadriculaMundo(): void
     Storage::fake('local');
     $ahora = now();
     DB::table('sec_usuarios')->insert(['id' => 9, 'name' => 'Rev', 'username' => 'rev', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'nombre' => 'P', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $imagen = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('carnet.jpg', 900, 600), 'proveedores/1/documentos');
     $pdf = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->create('licencia.pdf', 20, 'application/pdf'), 'proveedores/1/documentos');

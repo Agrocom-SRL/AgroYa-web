@@ -38,7 +38,6 @@ use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Soporte\Dominio\ParteDeTicket;
 use App\Dominios\Verificacion\Dominio\EstadoDocumento;
 use App\Dominios\Verificacion\Dominio\TipoSujeto;

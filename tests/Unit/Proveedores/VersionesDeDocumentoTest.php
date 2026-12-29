@@ -66,7 +66,7 @@ beforeEach(function () {
     }
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => VD_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => VD_TITULAR, 'tipo' => 'tercero', 'nombre' => 'Proveedor', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
         'id' => VD_OPERADOR, 'proveedor_id' => 1, 'usuario_id' => VD_OPERADOR_USUARIO,         'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);

@@ -67,9 +67,9 @@ function dsMundo(): void
     $ahora = now();
 
     DB::table('prv_proveedores')->insert([
-        ['id' => 1, 'usuario_titular_id' => DS_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Empresa Uno', 'documento_fiscal' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 2, 'usuario_titular_id' => DS_TITULAR_AJENO, 'tipo' => 'tercero', 'razon_social' => 'Empresa Dos', 'documento_fiscal' => '2', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 3, 'usuario_titular_id' => DS_INDEPENDIENTE, 'tipo' => 'independiente', 'razon_social' => 'Independiente', 'documento_fiscal' => '3', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 1, 'usuario_titular_id' => DS_TITULAR, 'tipo' => 'tercero', 'nombre' => 'Empresa Uno', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 2, 'usuario_titular_id' => DS_TITULAR_AJENO, 'tipo' => 'tercero', 'nombre' => 'Empresa Dos', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 3, 'usuario_titular_id' => DS_INDEPENDIENTE, 'tipo' => 'independiente', 'nombre' => 'Independiente', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 
     foreach ([[11, 1, DS_OPERADOR], [12, 1, DS_OPERADOR_B], [21, 2, DS_OPERADOR_AJENO], [31, 3, DS_INDEPENDIENTE]] as [$id, $proveedor, $usuario]) {

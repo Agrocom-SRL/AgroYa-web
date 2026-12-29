@@ -73,8 +73,8 @@ beforeEach(function () {
 function spRegistrar(string $ruta, string $usuario, string $telefono, string $documento, array $extra = []): void
 {
     $propios = $ruta === '/api/clientes/registro'
-        ? ['tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento]
-        : ['tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
+        ? ['documento_tipo' => 'ci', 'documento_numero' => $documento]
+        : ['tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
 
     $datos = [
         'email' => "{$usuario}@correo.test",
@@ -200,7 +200,7 @@ it('el cliente edita su empresa de referencia y la lectura la devuelve, con bita
         ->assertOk()
         ->assertJsonPath('datos.cliente.empresa', 'Agropecuaria Los Andes');
 
-    expect(DB::table('sol_clientes')->where('razon_social', 'Rosa Condori Vargas')->value('empresa'))->toBe('Agropecuaria Los Andes')
+    expect(DB::table('sol_clientes')->where('nombre', 'Rosa Condori Vargas')->value('empresa'))->toBe('Agropecuaria Los Andes')
         ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_clientes')->where('accion', 'actualizado')->exists())->toBeTrue();
 
     // `null` explícito la borra de nuevo.
@@ -211,10 +211,10 @@ it('el cliente edita su empresa de referencia y la lectura la devuelve, con bita
 it('el proveedor independiente edita su empresa; el operador de una empresa no tiene una propia que editar', function () {
     spRegistrar('/api/proveedores/registro', 'rosa.titular', '+59170000105', '7845123 SC');
     // El dueño de la empresa (tercero): esta cuenta sigue siendo la titular de «Fumigaciones del Sur», nunca se toca.
-    spRegistrar('/api/proveedores/registro', 'empresa.duena', '+59170000106', '1111111', ['tipo' => 'tercero', 'razon_social' => 'Fumigaciones del Sur', 'nombres' => 'Dueña', 'apellidos' => 'Empresa', 'nombre' => 'Dueña Empresa']);
+    spRegistrar('/api/proveedores/registro', 'empresa.duena', '+59170000106', '1111111', ['tipo' => 'tercero', 'nombre' => 'Fumigaciones del Sur', 'nombres' => 'Dueña', 'apellidos' => 'Empresa', 'nombre' => 'Dueña Empresa']);
     // Victor se registra como independiente y luego se convierte en operador vinculado a esa empresa.
     spRegistrar('/api/proveedores/registro', 'victor.operador', '+59170000107', '2222222', ['nombres' => 'Victor', 'apellidos' => 'Rioja', 'nombre' => 'Victor Rioja']);
-    $empresaId = (int) DB::table('prv_proveedores')->where('razon_social', 'Fumigaciones del Sur')->value('id');
+    $empresaId = (int) DB::table('prv_proveedores')->where('nombre', 'Fumigaciones del Sur')->value('id');
     $operadorUsuarioId = (int) DB::table('sec_usuarios')->where('username', 'victor.operador')->value('id');
     DB::table('prv_operadores')->where('usuario_id', $operadorUsuarioId)->delete();
     DB::table('prv_proveedores')->where('usuario_titular_id', $operadorUsuarioId)->delete();
@@ -250,6 +250,6 @@ it('una cuenta no edita la empresa de otra: el alcance sale siempre del token, n
     comoDispositivo($sesionPropia)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Rosa'])
         ->assertOk()->assertJsonPath('datos.cliente.empresa', 'Empresa de Rosa');
 
-    expect(DB::table('sol_clientes')->where('razon_social', 'Bea Otra')->value('empresa'))->toBe('Empresa de Bea')
-        ->and(DB::table('sol_clientes')->where('razon_social', 'Rosa Condori Vargas')->value('empresa'))->toBe('Empresa de Rosa');
+    expect(DB::table('sol_clientes')->where('nombre', 'Bea Otra')->value('empresa'))->toBe('Empresa de Bea')
+        ->and(DB::table('sol_clientes')->where('nombre', 'Rosa Condori Vargas')->value('empresa'))->toBe('Empresa de Rosa');
 });

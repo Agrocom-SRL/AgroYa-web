@@ -102,7 +102,7 @@ final class ListarResenasDelCliente
                     }
                 }
 
-                $porUsuario[0] = $proveedor->razonSocial;
+                $porUsuario[0] = $proveedor->nombre;
             }
 
             $nombres[$proveedorId] = $porUsuario;

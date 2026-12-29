@@ -12,7 +12,7 @@
             "proveedor": {
                 "id": 2,
                 "tipo": "independiente",
-                "razon_social": "Rodrigo Suárez Vaca",
+                "nombre": "Rodrigo Suárez Vaca",
                 "empresa": null,
                 "documento_fiscal": null,
                 "telefono": "+591 69954321",

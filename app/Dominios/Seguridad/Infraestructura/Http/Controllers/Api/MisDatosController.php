@@ -45,17 +45,12 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'verificada_por_oficina', description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.', type: 'boolean', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'cliente', description: 'Ficha de cliente; `null` en una cuenta de proveedor.', properties: [
-            new OA\Property(property: 'tipo', type: 'string', enum: ['persona', 'empresa'], example: 'persona'),
-            new OA\Property(property: 'razon_social', type: 'string', example: 'Camila Rojas Pinto'),
-            new OA\Property(property: 'empresa', description: 'Dato de referencia opcional que la persona declaró al registrarse o editó desde acá (ADR 0096); no es una organización formal. `null` si no la declaró.', type: 'string', nullable: true, example: 'Agropecuaria Los Andes'),
-            new OA\Property(property: 'documento_fiscal', type: 'string', nullable: true, example: '1029384027'),
+            new OA\Property(property: 'nombre', type: 'string', example: 'Camila Rojas Pinto'),
         ], type: 'object', nullable: true),
-        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `razon_social` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
+        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `nombre` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
             new OA\Property(property: 'rol', description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).', type: 'string', enum: ['titular', 'operador'], example: 'titular'),
             new OA\Property(property: 'tipo', description: 'Tipo de proveedor del titular o de la empresa del operador.', type: 'string', example: 'independiente'),
-            new OA\Property(property: 'razon_social', type: 'string', example: 'Drones del Valle'),
-            new OA\Property(property: 'empresa', description: 'Dato de referencia opcional que declaró el titular al registrarse o editó desde acá (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.', type: 'string', nullable: true, example: 'Agroservicios del Sur'),
-            new OA\Property(property: 'documento_fiscal', description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.', type: 'string', nullable: true),
+            new OA\Property(property: 'nombre', type: 'string', example: 'Drones del Valle'),
             new OA\Property(property: 'siguiente_paso', description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador de una empresa o de Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'esperar_revision_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'estado', description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], nullable: true, example: 'aprobado'),
@@ -98,7 +93,6 @@ use OpenApi\Attributes as OA;
                 new OA\Property(property: 'motivo', type: 'string', nullable: true, example: null),
                 new OA\Property(property: 'requiere_password', description: 'Siempre `false` (ADR 0082); se conserva por compatibilidad.', type: 'boolean', example: false),
             ], type: 'object'),
-            new OA\Property(property: 'empresa', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'documento_identidad', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'username', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'telefono', ref: '#/components/schemas/CampoEditable'),
@@ -159,7 +153,6 @@ final class MisDatosController
             new OA\Property(property: 'nombres', type: 'string', maxLength: 80, example: 'Camila Andrea'),
             new OA\Property(property: 'apellidos', type: 'string', maxLength: 80, example: 'Rojas Pinto'),
             new OA\Property(property: 'correo_respaldo', type: 'string', format: 'email', example: 'camila.nuevo@example.com'),
-            new OA\Property(property: 'empresa', description: 'Dato de referencia opcional (ADR 0096, punto 3); no exige una organización formal. Envía `null` para borrarla.', type: 'string', maxLength: 150, nullable: true, example: 'Agropecuaria Los Andes'),
             new OA\Property(property: 'password', description: 'Obsoleto: ya no se exige ni se comprueba (ADR 0082). Se acepta y se ignora por las apps ya instaladas.', type: 'string', format: 'password', deprecated: true, nullable: true),
         ], type: 'object')),
         tags: ['Seguridad'],
@@ -181,7 +174,7 @@ final class MisDatosController
         $cuenta = $request->user('sanctum');
 
         try {
-            $datos = $this->editar->ejecutar($cuenta, $request->safe()->only(['nombres', 'apellidos', 'correo_respaldo', 'empresa']));
+            $datos = $this->editar->ejecutar($cuenta, $request->safe()->only(['nombres', 'apellidos', 'correo_respaldo']));
         } catch (EdicionDeDatosNoPermitida $falla) {
             return response()->json(['message' => $falla->getMessage(), 'codigo' => $falla->codigo, 'errors' => [$falla->campo => [$falla->getMessage()]]], 422);
         }

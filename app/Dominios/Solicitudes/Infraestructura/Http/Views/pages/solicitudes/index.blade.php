@@ -143,7 +143,7 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-solicitudes__nombre">{{ $solicitud->terreno->nombre }}</span>
-                                <span class="ag-solicitudes__sub">#{{ $solicitud->id }} · {{ $solicitud->cliente->razon_social }}</span>
+                                <span class="ag-solicitudes__sub">#{{ $solicitud->id }} · {{ $solicitud->cliente->nombre }}</span>
                             </span>
                             <span role="cell">
                                 {{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}

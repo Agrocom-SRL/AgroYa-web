@@ -72,7 +72,7 @@ final class SolicitudesController
 
         $solicitudes = SolicitudServicio::query()
             ->when($relacion !== null, fn ($consulta) => $consulta->whereIn($relacion['columna'], $relacion['ids']))
-            ->with(['terreno:id,nombre', 'cliente:id,razon_social'])
+            ->with(['terreno:id,nombre', 'cliente:id,nombre'])
             ->when($departamento !== null, fn ($consulta) => $consulta->where('departamento_codigo', $departamento))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
@@ -125,7 +125,7 @@ final class SolicitudesController
                 default => [],
             };
             $nombre = match ($clave) {
-                'cliente' => Cliente::query()->find($id)?->razon_social,
+                'cliente' => Cliente::query()->find($id)?->nombre,
                 'propiedad' => Terreno::query()->find($id)?->nombre,
                 'operador' => $proveedores->operador($id)?->nombre,
                 'dron' => $equipos === [] ? null : $equipos[array_key_first($equipos)]->dron,
@@ -184,7 +184,7 @@ final class SolicitudesController
             'puedeFinalizar' => $this->autorizacion->tienePermiso($request, self::PERMISO_FINALIZAR) && $solicitud->estado->admiteRescision(),
             'avances' => AvanceDelTrabajo::query()->where('solicitud_id', $solicitud->id)->orderByDesc('id')->get(),
             'puedeIntervenir' => $this->autorizacion->tienePermiso($request, self::PERMISO_INTERVENIR) && $solicitud->estado->enMercado(),
-            'nombreProveedor' => $solicitud->proveedor_id === null ? null : ($proveedores->proveedor($solicitud->proveedor_id)->razonSocial ?? "#{$solicitud->proveedor_id}"),
+            'nombreProveedor' => $solicitud->proveedor_id === null ? null : ($proveedores->proveedor($solicitud->proveedor_id)->nombre ?? "#{$solicitud->proveedor_id}"),
             'puedeVerSeguimiento' => $puedeVerSeguimiento,
             'accesoAlChat' => $accesoAlChat,
             'chat' => $chat,

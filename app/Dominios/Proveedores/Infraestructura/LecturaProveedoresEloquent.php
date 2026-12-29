@@ -65,8 +65,8 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     {
         return Proveedor::query()
             ->whereIn('estado', [EstadoAprobacion::Pendiente->value, EstadoAprobacion::Aprobado->value])
-            ->orderBy('razon_social')
-            ->pluck('razon_social', 'id')
+            ->orderBy('nombre')
+            ->pluck('nombre', 'id')
             ->all();
     }
 
@@ -190,7 +190,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             $proveedor->id,
             $proveedor->usuario_titular_id,
             $proveedor->tipo->value,
-            $proveedor->razon_social,
+            $proveedor->nombre,
             $proveedor->estado->value,
             (string) $proveedor->calificacion_promedio,
             $proveedor->calificaciones_conteo,

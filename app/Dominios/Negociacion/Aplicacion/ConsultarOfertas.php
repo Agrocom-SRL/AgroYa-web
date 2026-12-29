@@ -245,7 +245,7 @@ final class ConsultarOfertas
 
         return [
             'id' => $proveedorId,
-            'nombre' => $proveedor?->razonSocial,
+            'nombre' => $proveedor?->nombre,
             'tipo' => $proveedor?->tipo,
             'foto_url' => $fotoUrl,
             'calificacion_promedio' => $proveedor?->calificacionPromedio,

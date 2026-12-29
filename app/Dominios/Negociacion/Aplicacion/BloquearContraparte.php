@@ -119,7 +119,7 @@ final class BloquearContraparte
     public function nombreDeLaContraparte(Bloqueo $bloqueo, ?array $contexto = null): string
     {
         if ($bloqueo->bloqueado_por === Participantes::CLIENTE) {
-            return $this->proveedores->proveedor($bloqueo->proveedor_id)->razonSocial ?? "#{$bloqueo->proveedor_id}";
+            return $this->proveedores->proveedor($bloqueo->proveedor_id)->nombre ?? "#{$bloqueo->proveedor_id}";
         }
 
         $contexto ??= $this->contexto->porIds([$bloqueo->solicitud_id]);

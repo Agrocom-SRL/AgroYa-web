@@ -31,7 +31,7 @@ class ProveedorPropioSeeder extends Seeder
         Proveedor::query()->create([
             'usuario_titular_id' => null,
             'tipo' => TipoProveedor::Propio,
-            'razon_social' => self::RAZON_SOCIAL,
+            'nombre' => self::RAZON_SOCIAL,
             'estado' => EstadoAprobacion::Pendiente,
         ]);
     }

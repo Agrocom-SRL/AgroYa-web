@@ -32,7 +32,7 @@ function adpMundo(): void
     ]);
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => ADP_PROVEEDOR, 'usuario_titular_id' => null, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => ADP_PROVEEDOR, 'usuario_titular_id' => null, 'tipo' => 'tercero', 'nombre' => 'Drones SRL', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 11, 'proveedor_id' => ADP_PROVEEDOR, 'usuario_id' => ADP_OPERADOR_A, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => ADP_PROVEEDOR, 'usuario_id' => ADP_OPERADOR_B, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
