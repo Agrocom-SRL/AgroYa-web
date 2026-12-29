@@ -209,13 +209,13 @@ return [
                 ],
             ],
             [
-                'titulo' => 'Operadores de :titular: tienen prioridad',
+                'titulo' => 'Cómo se ordenan los avisos y las ofertas',
                 'parrafos' => [
-                    'Algunos operadores trabajan directamente para :titular. En la plataforma pasan por la misma verificación y se rigen por las mismas reglas que los demás, pero tienen prioridad en dos cosas:',
+                    'En :producto hay operadores que trabajan por su cuenta y otros que trabajan directamente para :titular. Todos pasan por la misma verificación. Ser un buen operador da prioridad: la calificación cuenta en dos cosas, junto con otros criterios del servicio:',
                 ],
                 'items' => [
-                    'Avisos de solicitudes nuevas: salen por grupos, con unos minutos de diferencia. Primero los reciben los operadores de :titular y después los demás, ordenados por calificación. Mientras la solicitud siga abierta, los grupos continúan hasta llegar a los operadores que cumplen sus condiciones.',
-                    'Orden «Recomendado» de las ofertas: la app muestra primero las ofertas de los operadores de :titular y después las demás por calificación.',
+                    'Avisos de solicitudes nuevas: no llegan a todos a la vez, salen por grupos. Una buena calificación ayuda a recibirlos antes. Mientras la solicitud siga abierta, los grupos continúan hasta llegar a los operadores que cumplen sus condiciones.',
+                    'Orden «Recomendado» de las ofertas: tiene en cuenta la calificación del operador y otros criterios del servicio.',
                 ],
                 'parrafos_finales' => [
                     'El cliente puede ordenar las ofertas por menor precio, por mejor calificación o por más reciente, y decide libremente con quién trabaja.',
@@ -465,7 +465,7 @@ return [
                 ],
                 'items' => [
                     'Crear tu cuenta, verificar que eres quien dices ser y evitar cuentas repetidas o fraudes. Por eso una misma persona tiene, como máximo, una cuenta de cliente y una de operador.',
-                    'Mostrar las solicitudes a los operadores registrados, notificarles las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes. Los operadores de :titular reciben antes esos avisos y sus ofertas aparecen primero en el orden «Recomendado» (ver los términos).',
+                    'Mostrar las solicitudes a los operadores registrados, notificarles las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes. Para ordenar los avisos y las ofertas usamos la calificación del operador y otros criterios del servicio (ver los términos).',
                     'Usar las fechas de los trabajos de un operador para saber si está disponible.',
                     'Registrar el estado y el resultado de cada trabajo: fotos del avance, rescisiones, cierre, precio y calificaciones.',
                     'Enviarte notificaciones dentro de la app y notificaciones push de ofertas, adjudicaciones, mensajes, solicitudes nuevas y operadores que dejan de estar disponibles; recordarte los documentos que faltan o están por vencer (30 y 7 días antes, y cada pocos días mientras tu cuenta tenga documentos pendientes); y avisarte de los cambios de estado de tu cuenta.',

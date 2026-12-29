@@ -188,11 +188,12 @@ it('cada documento enlaza al otro y el pie del login enlaza a los dos', function
 it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones ni fecha de nacimiento', function () {
     $this->get('/terminos')
         ->assertOk()
-        ->assertSee('muestra primero las ofertas de los operadores')
+        ->assertSee('tiene en cuenta la calificación del operador y otros criterios del servicio')
+        ->assertDontSee('muestra primero las ofertas de los operadores')
         ->assertSee('menor precio, por mejor calificación o por más reciente')
         ->assertSee('no pedimos tu fecha de nacimiento')
         ->assertDontSee('hasta tres operadores')
-        ->assertDontSee('no tienen prioridad');
+        ->assertDontSee('tienen prioridad');
 });
 
 it('la política dice qué se guarda de las fotos del avance, quién las ve y cuándo se borran', function () {
