@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\RelacionesDeFlota;
+use App\Dominios\Indicadores\Contratos\EnlaceACalificacion;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
@@ -96,6 +97,7 @@ final class OperadoresController
         $proveedores = Proveedor::query()->whereIn('id', $proveedoresIds)->get()->keyBy('id');
 
         return view('proveedores::pages.operadores.index', [
+            'urlsCalificacion' => app(EnlaceACalificacion::class)->para($request, 'operador', $operadores->getCollection()->pluck('usuario_id')->all(), __('proveedores.operadores.titulo')),
             ...$this->autorizacion->cascara($request),
             'operadores' => $operadores,
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
@@ -192,6 +194,7 @@ final class OperadoresController
         return view('proveedores::pages.operadores.show', [
             'contactosDeReferencia' => $contactos->deCuentas([$operador->usuario_id])[$operador->usuario_id] ?? [],
             ...$cascara,
+            'urlCalificacion' => app(EnlaceACalificacion::class)->para($request, 'operador', [$operador->usuario_id], $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id]->nombre ?? __('proveedores.operadores.titulo'))[$operador->usuario_id] ?? null,
             'operador' => $operador,
             'proveedor' => $proveedor,
             'esIndependiente' => $esIndependiente,

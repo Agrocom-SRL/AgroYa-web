@@ -67,6 +67,9 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
+                    @if ($urlCalificacion !== null)
+                        <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
+                    @endif
                     @if ($aprobarTodo !== null)
                         <x-atoms.button type="button" variant="primary" icon="done_all" data-bs-toggle="modal" data-bs-target="#operador-aprobar-todo-modal">
                             {{ __('aprobacion.total.boton') }}

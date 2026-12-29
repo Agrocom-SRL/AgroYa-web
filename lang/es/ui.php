@@ -106,6 +106,7 @@ return [
     // memento de navegación, 17/9/2026): microcopy del componente, no de
     // cada pantalla — mismo criterio que 'action' de arriba.
     'navegacion' => [
+        'ver_calificacion' => 'Ver calificación',
         'volver' => 'Volver',
         'volver_a' => 'Volver a :origen',
         'rastro' => 'Pasos recorridos',

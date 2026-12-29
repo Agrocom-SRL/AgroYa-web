@@ -65,3 +65,10 @@
         position: static;
     }
 }
+
+/* El resumen de una cuenta sube por encima del contenido cuando las columnas se apilan. */
+@media (max-width: 1199.98px) {
+    .ag-form-layout--resumen-primero .ag-form-layout__aside {
+        order: -1;
+    }
+}

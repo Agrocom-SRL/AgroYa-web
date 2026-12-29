@@ -25,18 +25,15 @@
             $enlace = fn (int $id): \Illuminate\Support\HtmlString|string => $puedeVerSolicitudes
                 ? new \Illuminate\Support\HtmlString('<a class="ag-conducta__enlace" href="'.e(route('panel.solicitudes.show', $id)).'">'.e(__('indicadores.servicio', ['id' => $id])).'</a>')
                 : __('indicadores.servicio', ['id' => $id]);
+            $estado = $indicador['suspendida'] ? 'suspendida' : ($ficha['suspendible'] ? 'aprobada' : null);
+            $resumen = array_values(array_filter([
+                ['label' => __('indicadores.resumen.tipo'), 'value' => __('indicadores.tipo.'.$sujeto->tipo)],
+                ['label' => __('indicadores.resumen.nivel'), 'value' => __('indicadores.nivel.'.$indicador['nivel'])],
+                $estado === null ? null : ['label' => __('indicadores.resumen.estado'), 'value' => __('indicadores.resumen.'.$estado)],
+            ]));
         @endphp
         <div class="ag-detalle">
             <x-organisms.page-header :title="$ficha['nombre']" :subtitle="__('indicadores.tipo.'.$sujeto->tipo)">
-                <x-slot:media>
-                    {{-- Las iniciales quedan debajo: sin foto, o si la foto no carga, se ven ellas. --}}
-                    <div class="ag-conducta__foto">
-                        <span aria-hidden="true">{{ mb_strtoupper(mb_substr($ficha['nombre'], 0, 1).mb_substr((string) \Illuminate\Support\Str::of($ficha['nombre'])->trim()->explode(' ')->skip(1)->first(), 0, 1)) }}</span>
-                        @if ($fotoUrl !== null)
-                            <x-atoms.image-modal :src="$fotoUrl" :label="__('indicadores.foto_de', ['nombre' => $ficha['nombre']])" />
-                        @endif
-                    </div>
-                </x-slot:media>
                 <x-slot:chip>
                     <x-atoms.semaforo-punto :nivel="$indicador['nivel']" />
                     @if ($indicador['suspendida'])
@@ -64,9 +61,10 @@
 
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card :state="$indicador['nivel']" :label="__('indicadores.col_puntos')" icon="traffic" :value="$indicador['puntos']" />
-                <x-molecules.stat-card state="warning" :label="__('indicadores.col_hechos')" icon="flag" :value="$indicador['cantidad_de_hechos']" />
+                {{-- Solo los puntos llevan color de nivel; las otras tres, uno fijo que ningún nivel usa. --}}
+                <x-molecules.stat-card state="distintivo-1" :label="__('indicadores.col_hechos')" icon="flag" :value="$indicador['cantidad_de_hechos']" />
                 <x-molecules.stat-card state="info" :label="__('indicadores.col_promedio')" icon="star" :value="$promedio" :foot="trans_choice('indicadores.calificaciones_n', $cantidadDeCalificaciones)" />
-                <x-molecules.stat-card :state="$nivelDeUso" :label="__('indicadores.col_actividad')" icon="schedule" :value="$ultimaFecha" />
+                <x-molecules.stat-card state="distintivo-2" :label="__('indicadores.col_actividad')" icon="schedule" :value="$ultimaFecha" />
             </div>
 
             @if (! $suspendible && ! $indicador['suspendida'])
@@ -103,7 +101,21 @@
                     </x-molecules.confirm-modal>
             @endif
 
-            <x-molecules.form-layout>
+            {{-- En el teléfono el resumen va arriba del contenido. --}}
+            <x-molecules.form-layout class="ag-form-layout--resumen-primero">
+            <x-slot:aside>
+                <x-molecules.summary-card :title="$ficha['nombre']" :items="$resumen">
+                    <x-slot:media>
+                        {{-- Las iniciales quedan debajo: sin foto, o si la foto no carga, se ven ellas. --}}
+                        <div class="ag-conducta__foto">
+                            <span aria-hidden="true">{{ mb_strtoupper(mb_substr($ficha['nombre'], 0, 1).mb_substr((string) \Illuminate\Support\Str::of($ficha['nombre'])->trim()->explode(' ')->skip(1)->first(), 0, 1)) }}</span>
+                            @if ($fotoUrl !== null)
+                                <x-atoms.image-modal :src="$fotoUrl" :label="__('indicadores.foto_de', ['nombre' => $ficha['nombre']])" />
+                            @endif
+                        </div>
+                    </x-slot:media>
+                </x-molecules.summary-card>
+            </x-slot:aside>
             <x-organisms.semaforo-tarjeta :indicador="$indicador" />
 
             @if ($calificaciones !== null)

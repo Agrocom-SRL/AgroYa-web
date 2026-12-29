@@ -32,10 +32,6 @@
 ])
 
 <div {{ $attributes->class(['ag-page-header', 'ag-page-header--destacado' => $destacado]) }}>
-    @isset($media)
-        <div class="ag-page-header__identidad">
-        {{ $media }}
-    @endisset
     <div class="ag-page-header__heading">
         <h1 class="ag-page-header__title">{{ $title }}</h1>
 
@@ -50,9 +46,6 @@
             <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
         @endif
     </div>
-    @isset($media)
-        </div>
-    @endisset
 
     @isset($actions)
         <div class="ag-page-header__actions">{{ $actions }}</div>
