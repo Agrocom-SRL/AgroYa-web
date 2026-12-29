@@ -4986,7 +4986,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa), `correo_en_uso` (otra cuenta del mismo tipo tomó el correo mientras se guardaba) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -4999,6 +4999,7 @@ paths:
                     type: string
                     enum:
                       - identidad_verificada
+                      - correo_en_uso
                       - ultimo_contacto_verificado
                       - no_editable
                       - edicion_agotada

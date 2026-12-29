@@ -12,7 +12,8 @@ use RuntimeException;
  */
 final class CuentaYaRegistrada extends RuntimeException
 {
-    public function __construct(public readonly TipoCuenta $tipoCuenta)
+    /** @param  ?string  $campo  `telefono` si se sabe que fue el celular; solo para pintar el error en el panel, nunca viaja en la API. */
+    public function __construct(public readonly TipoCuenta $tipoCuenta, public readonly ?string $campo = null)
     {
         parent::__construct(Texto::de('seguridad.errores.cuenta_ya_registrada', [
             'tipo' => Texto::de('seguridad.tipos_de_cuenta.'.$tipoCuenta->value),
