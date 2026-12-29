@@ -24,40 +24,69 @@
 
             <x-organisms.semaforo-resumen :resumen="$resumen" :filtros="$filtros" />
 
-            <x-molecules.tabs variant="segmented" :items="[
-                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => $vetos === null && ! $filtros['todas'] && ! $filtros['cerradas'] && $filtros['nivel'] === null],
-                ['id' => 'todas', 'label' => __('indicadores.ver_todas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'todas']), 'active' => $filtros['todas'] && $filtros['nivel'] === null],
-                ['id' => 'cerradas', 'label' => __('indicadores.ver_cerradas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'cerradas']), 'active' => $filtros['cerradas'] && $filtros['nivel'] === null],
-                ...($puedeVetar ? [['id' => 'vetos', 'label' => __('indicadores.ver_vetos'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'vetos']), 'active' => $vetos !== null]] : []),
-            ]" />
-
-            @if ($vetos !== null)
-                @include('indicadores::pages.usuarios._vetos')
-            @else
             <div class="ag-table-toolbar">
+                <x-organisms.filter-panel
+                    :action="route('panel.calificaciones.usuarios')"
+                    :active-count="count(array_filter([$filtros['ver'], $filtros['nivel'], $filtros['tipo'], $filtros['orden']]))"
+                    :clear-url="route('panel.calificaciones.usuarios', array_filter(['q' => $filtros['q']]))"
+                >
+                    <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                    <x-atoms.select
+                        name="ver"
+                        id="filtro-ver"
+                        :label="__('indicadores.filtro_mostrar')"
+                        :options="['todas' => __('indicadores.ver_todas'), 'cerradas' => __('indicadores.ver_cerradas')] + ($puedeVetar ? ['vetos' => __('indicadores.ver_vetos')] : [])"
+                        :value="$vetos !== null ? 'vetos' : $filtros['ver']"
+                        :placeholder="__('indicadores.ver_atencion')"
+                    />
+                    <x-atoms.select
+                        name="nivel"
+                        id="filtro-nivel"
+                        :label="__('indicadores.col_nivel')"
+                        :options="$opcionesNivel"
+                        :value="$filtros['nivel']"
+                        :placeholder="__('solicitudes.panel.filtro_todos')"
+                    />
+                    <x-atoms.select
+                        name="tipo"
+                        id="filtro-tipo"
+                        :label="__('indicadores.col_tipo')"
+                        :options="$opcionesTipo"
+                        :value="$filtros['tipo']"
+                        :placeholder="__('solicitudes.panel.filtro_todos')"
+                    />
+                    <x-atoms.select
+                        name="orden"
+                        id="filtro-orden"
+                        :label="__('indicadores.filtro_orden')"
+                        :options="['recientes' => __('indicadores.orden_recientes'), 'antiguos' => __('indicadores.orden_antiguos')]"
+                        :value="$filtros['orden']"
+                        :placeholder="__('indicadores.orden_riesgo')"
+                    />
+                </x-organisms.filter-panel>
                 <x-molecules.table-search
                     :action="route('panel.calificaciones.usuarios')"
                     :value="$filtros['q']"
                     :placeholder="__('indicadores.buscar')"
                     :clear-label="__('ui.tabla.buscador_limpiar')"
-                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['todas'] ? 'todas' : ($filtros['cerradas'] ? 'cerradas' : null)]"
+                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['ver'], 'orden' => $filtros['orden']]"
                 />
             </div>
 
-            @if ($filtros['nivel'] !== null)
-                <p>{{ __('indicadores.filtrado_por', ['nivel' => __('indicadores.nivel.'.$filtros['nivel'])]) }}{{ $filtros['tipo'] === null ? '' : ' · '.__('indicadores.tipo.'.$filtros['tipo']) }}</p>
-            @endif
-
+            @if ($vetos !== null)
+                @include('indicadores::pages.usuarios._vetos')
+            @else
             @if ($cuentas->isEmpty())
                 <x-molecules.empty-state icon="task_alt" :title="__('indicadores.lista_vacia_titulo')" :detail="__('indicadores.lista_vacia_detalle')" />
             @else
-                <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.8fr) minmax(0, 0.8fr)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
+                        <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_cuenta') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_nivel') }}</span>
-                        <span role="columnheader">{{ __('indicadores.col_tipo') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_que_paso') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_actividad') }}</span>
+                        <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
                     @foreach ($cuentas as $cuenta)
@@ -81,15 +110,25 @@
                             ])->value();
                         @endphp
                         <div class="ag-index-table__row" role="row">
-                            <span role="cell"><a class="ag-conducta__enlace" href="{{ $destino }}">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</a></span>
+                            <span role="cell" class="ag-index-table__indice">{{ ($cuentas->currentPage() - 1) * $cuentas->perPage() + $loop->iteration }}</span>
+                            <span role="cell">
+                                <span class="ag-solicitudes__nombre">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</span>
+                                <span class="ag-solicitudes__sub">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
+                            </span>
                             <span role="cell"><x-atoms.semaforo-punto :nivel="$cuenta->nivel" />
                                 @if ($cuenta->suspendida)
                                     <x-atoms.badge variant="neutral">{{ __('indicadores.suspendida') }}</x-atoms.badge>
                                 @endif
                             </span>
-                            <span role="cell">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
                             <span role="cell">{{ $partes->isEmpty() ? __('indicadores.sin_hechos_corto') : $partes->implode(' · ') }}</span>
                             <span role="cell">{{ $cuenta->ultima_actividad_en ? \Illuminate\Support\Carbon::parse($cuenta->ultima_actividad_en)->timezone('America/La_Paz')->format('d/m/Y') : __('indicadores.sin_ultima_actividad_corto') }}</span>
+                            <span role="cell" class="ag-index-table__acciones">
+                                <x-organisms.row-actions>
+                                    <x-slot:ver>
+                                        <x-molecules.row-action kind="ver" :href="$destino" icon="visibility" :label="__('indicadores.ver_cuenta')" />
+                                    </x-slot:ver>
+                                </x-organisms.row-actions>
+                            </span>
                         </div>
                     @endforeach
                 </x-molecules.index-table>

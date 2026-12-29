@@ -19,7 +19,7 @@ interface IndicadoresDeCuentas
      * en `ocultos`. Sin él no se muestra ninguno.
      *
      * @param  (\Closure(string): bool)|null  $puede
-     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, ocultos: int}|null
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, ocultos: int, suspendida: bool, puntos: int, cantidad_de_hechos: int}|null
      */
     public function deFicha(int $usuarioId, ?\Closure $puede = null): ?array;
 
@@ -34,7 +34,7 @@ interface IndicadoresDeCuentas
      * @param  list<int>|null  $soloUsuarios  los que encontró el buscador; con él se mira cualquier nivel.
      * @return LengthAwarePaginator<int, \stdClass> de mayor a menor riesgo; sin `$todas` ni `$nivel`, solo las que requieren atención o más.
      */
-    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false): LengthAwarePaginator;
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false, ?string $orden = null): LengthAwarePaginator;
 
     /** @param  list<string>  $tipos */
     public function porAtender(array $tipos): int;

@@ -101,7 +101,7 @@ final class Indicadores implements IndicadoresDeCuentas
     /** Los niveles que piden que una persona mire la cuenta. */
     private const POR_ATENDER = ['vetado', 'bloquear', 'observacion', 'atencion'];
 
-    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false): LengthAwarePaginator
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false, ?string $orden = null): LengthAwarePaginator
     {
         return $this->cuentas($tipos)
             ->when($nivel !== null, fn (QueryBuilder $c) => $c->where('nivel', $nivel))
@@ -109,6 +109,8 @@ final class Indicadores implements IndicadoresDeCuentas
             ->when($cerradas, fn (QueryBuilder $c) => $c->where(fn (QueryBuilder $q) => $q->where('suspendida', true)->orWhere('nivel', 'vetado')))
             ->when($nivel === null && ! $todas && ! $cerradas && $soloUsuarios === null, fn (QueryBuilder $c) => $this->pendientes($c))
             // Mayor riesgo primero: el vetado y, después, de rojo a blanco.
+            ->when($orden === 'recientes', fn (QueryBuilder $c) => $c->orderByDesc('ultima_actividad_en'))
+            ->when($orden === 'antiguos', fn (QueryBuilder $c) => $c->orderBy('ultima_actividad_en'))
             ->orderByRaw("CASE WHEN nivel = 'vetado' THEN -101 ELSE posicion END")
             ->orderBy('usuario_id')
             ->paginate($porPagina, ['usuario_id', 'tipo', 'posicion', 'nivel', 'suspendida', 'hechos', 'ultima_actividad_en'])
@@ -157,6 +159,9 @@ final class Indicadores implements IndicadoresDeCuentas
 
             $visible = static fn (string $tipo): bool => $puede !== null && $puede(self::PERMISOS[$tipo]);
             $total = count($ficha['hechos']);
+            // Cifras de la cuenta entera: cuentan también lo que el rol no puede ver en detalle.
+            $ficha['puntos'] = array_sum(array_column($ficha['hechos'], 'puntos'));
+            $ficha['cantidad_de_hechos'] = $total;
             $ficha['hechos'] = array_values(array_filter($ficha['hechos'], static fn (array $h): bool => $visible($h['tipo'])));
             $ocultos = $total - count($ficha['hechos']);
 
@@ -213,7 +218,7 @@ final class Indicadores implements IndicadoresDeCuentas
 
     /**
      * @param  list<int>  $revision
-     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}}|null
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, suspendida: bool}|null
      */
     private function guardar(int $usuarioId, array $revision): ?array
     {
