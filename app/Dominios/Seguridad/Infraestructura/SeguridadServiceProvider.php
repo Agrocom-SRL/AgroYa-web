@@ -34,6 +34,7 @@ use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
 use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
+use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -186,6 +187,8 @@ final class SeguridadServiceProvider extends ServiceProvider
         Blade::if('puede', fn (string $codigo): bool => PermisoVista::puede($codigo));
 
         // Datos públicos de la empresa (Sistema › Datos de la empresa) para el sitio y las páginas legales.
+        $this->app->bind(DatosPublicosEmpresa::class, DatosPublicosDeLaEmpresa::class);
+
         View::composer(['sitio.*', 'legal.documento', 'components.templates.sitio-layout'], function ($vista): void {
             $vista->with('empresa', $this->app->make(DatosPublicosDeLaEmpresa::class)->todos());
         });

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use Illuminate\Database\QueryException;
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\Cache;
  * {@see GuardarDatosSitio}) la olvida. Si alguna tabla todavía no existe (una
  * base sin migrar), el sitio sigue con los valores de entorno.
  */
-final class DatosPublicosDeLaEmpresa
+final class DatosPublicosDeLaEmpresa implements DatosPublicosEmpresa
 {
     public const CLAVE_CACHE = 'sitio.datos_publicos';
 

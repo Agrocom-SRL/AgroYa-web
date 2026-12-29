@@ -97,6 +97,176 @@ final class FormularioLegal
     }
 
     /**
+     * Devuelve el contenido nuevo con el mismo orden de claves que el anterior, para que abrir y
+     * guardar sin cambios deje el documento idéntico byte a byte. No cambia ningún valor.
+     *
+     * @param  array<array-key, mixed>  $nuevo
+     * @param  array<array-key, mixed>  $anterior
+     * @return array<array-key, mixed>
+     */
+    public static function conservarOrden(array $nuevo, array $anterior): array
+    {
+        if (array_is_list($nuevo)) {
+            // Las secciones se emparejan por título (se pueden haber movido); lo demás, por posición.
+            $porTitulo = [];
+            foreach ($anterior as $elemento) {
+                if (is_array($elemento) && isset($elemento['titulo'])) {
+                    $porTitulo[$elemento['titulo']] = $elemento;
+                }
+            }
+
+            foreach ($nuevo as $i => $valor) {
+                if (is_array($valor)) {
+                    $previo = $porTitulo[$valor['titulo'] ?? ''] ?? $anterior[$i] ?? [];
+                    $nuevo[$i] = self::conservarOrden($valor, is_array($previo) ? $previo : []);
+                }
+            }
+
+            return $nuevo;
+        }
+
+        $ordenado = [];
+        foreach (array_keys($anterior) as $clave) {
+            if (array_key_exists($clave, $nuevo)) {
+                $ordenado[$clave] = $nuevo[$clave];
+            } elseif ($anterior[$clave] === []) {
+                $ordenado[$clave] = [];
+            }
+        }
+        $ordenado += $nuevo;
+
+        foreach ($ordenado as $clave => $valor) {
+            if (is_array($valor) && is_array($anterior[$clave] ?? null)) {
+                $ordenado[$clave] = self::conservarOrden($valor, $anterior[$clave]);
+            }
+        }
+
+        return $ordenado;
+    }
+
+    /**
+     * Qué cambia al publicar `$nuevo` sobre `$anterior`, para confirmarlo antes. Las secciones se
+     * emparejan por título y, las que no, por posición (cambiaron de título).
+     *
+     * @param  array<string, mixed>  $anterior
+     * @param  array<string, mixed>  $nuevo
+     * @param  list<string>  $marcadores
+     * @return array{cabecera: bool, orden: bool, agregadas: list<string>, quitadas: list<string>, modificadas: list<string>, marcadores: array<string, int>}
+     */
+    public static function cambios(array $anterior, array $nuevo, array $marcadores): array
+    {
+        $igual = function (mixed $a, mixed $b): bool {
+            $ordenar = function (mixed $v) use (&$ordenar): mixed {
+                if (is_array($v)) {
+                    if (! array_is_list($v)) {
+                        ksort($v);
+                    }
+
+                    return array_map($ordenar, $v);
+                }
+
+                return $v;
+            };
+
+            return $ordenar($a) === $ordenar($b);
+        };
+
+        $antes = array_values($anterior['secciones'] ?? []);
+        $ahora = array_values($nuevo['secciones'] ?? []);
+        $pares = [];
+        $libres = $antes;
+
+        foreach ($ahora as $i => $seccion) {
+            foreach ($libres as $j => $previa) {
+                if (($previa['titulo'] ?? '') === ($seccion['titulo'] ?? '')) {
+                    $pares[$i] = $j;
+                    unset($libres[$j]);
+                    break;
+                }
+            }
+        }
+
+        $agregadas = [];
+        $modificadas = [];
+
+        // Renombradas: la sección libre de texto más parecido (aunque se hayan quitado otras).
+        $cuerpo = function (array $seccion): string {
+            unset($seccion['titulo']);
+            ksort($seccion);
+
+            return $seccion === [] ? '' : (string) json_encode($seccion, JSON_UNESCAPED_UNICODE);
+        };
+
+        foreach ($ahora as $i => $seccion) {
+            if (isset($pares[$i])) {
+                continue;
+            }
+
+            $mejor = null;
+            $parecido = 50.0;
+
+            foreach ($libres as $j => $previa) {
+                similar_text($cuerpo($previa), $cuerpo($seccion), $porcentaje);
+
+                if ($cuerpo($seccion) === '' && $cuerpo($previa) === '' && $i === $j) {
+                    $porcentaje = 100.0;
+                }
+
+                if ($porcentaje > $parecido) {
+                    $mejor = $j;
+                    $parecido = $porcentaje;
+                }
+            }
+
+            if ($mejor !== null) {
+                $pares[$i] = $mejor;
+                unset($libres[$mejor]);
+            }
+        }
+
+        foreach ($ahora as $i => $seccion) {
+            if (! isset($pares[$i])) {
+                $agregadas[] = (string) ($seccion['titulo'] ?? '');
+            } elseif (! $igual($antes[$pares[$i]], $seccion)) {
+                $modificadas[] = (string) ($seccion['titulo'] ?? '');
+            }
+        }
+
+        ksort($pares);
+        $posiciones = array_values($pares);
+        $ordenadas = $posiciones;
+        sort($ordenadas);
+
+        // Más largos primero: `:sitio` no debe contarse dentro de `:sitio_empresa`.
+        usort($marcadores, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        $patron = '/'.implode('|', array_map(fn (string $m): string => preg_quote($m, '/'), $marcadores)).'/';
+        $contar = function (array $contenido) use ($patron): array {
+            preg_match_all($patron, (string) json_encode($contenido, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $hallados);
+
+            return array_count_values($hallados[0]);
+        };
+        $despues = $contar($nuevo);
+        $faltan = [];
+
+        foreach ($contar($anterior) as $marcador => $veces) {
+            if ($veces > ($despues[$marcador] ?? 0)) {
+                $faltan[$marcador] = $veces - ($despues[$marcador] ?? 0);
+            }
+        }
+
+        $cabecera = fn (array $c): array => [$c['titulo'] ?? '', $c['titulo_pestana'] ?? '', $c['introduccion'] ?? []];
+
+        return [
+            'cabecera' => $cabecera($anterior) !== $cabecera($nuevo),
+            'orden' => $posiciones !== $ordenadas,
+            'agregadas' => $agregadas,
+            'quitadas' => array_values(array_map(fn (array $s): string => (string) ($s['titulo'] ?? ''), $libres)),
+            'modificadas' => $modificadas,
+            'marcadores' => $faltan,
+        ];
+    }
+
+    /**
      * Errores de forma que las reglas del FormRequest no ven: una pregunta sin respuesta o
      * condicionales que no son la lista `{si, texto}` que vino del servidor.
      *
