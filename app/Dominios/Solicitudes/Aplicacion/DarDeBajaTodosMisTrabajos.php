@@ -6,7 +6,7 @@ use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
-use App\Dominios\Flota\Contratos\AlcanceDelIntegrante;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -126,7 +126,7 @@ final class DarDeBajaTodosMisTrabajos
             ->orderBy('id')
             ->get()
             // Un integrante que no es titular solo da de baja los trabajos que opera él.
-            ->filter(fn (SolicitudServicio $solicitud): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $solicitud->equipo_id))
+            ->filter(fn (SolicitudServicio $solicitud): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $solicitud->equipo_id, $solicitud->id))
             ->values();
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
-use App\Dominios\Flota\Contratos\AlcanceDelIntegrante;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -37,7 +37,7 @@ final class RedactarAvisosDelProveedor
             $ofertas = DB::table('neg_ofertas')->where('proveedor_id', $proveedor->id)->get(['id', 'solicitud_id', 'estado', 'equipo_id']);
 
             if ($proveedor->tipo === 'tercero') {
-                $ofertas = $ofertas->filter(fn (object $oferta): bool => $this->alcance->esQuienOpera($proveedor, $usuarioId, $oferta->equipo_id === null ? null : (int) $oferta->equipo_id));
+                $ofertas = $ofertas->filter(fn (object $oferta): bool => $this->alcance->esElNombreMostrado($proveedor, $usuarioId, $oferta->equipo_id === null ? null : (int) $oferta->equipo_id));
             }
 
             $this->avisos->deOfertas($ofertas->map(static fn (object $o): int => (int) $o->id)->values()->all());
