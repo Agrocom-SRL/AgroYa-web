@@ -32,8 +32,8 @@
             >
                 @if ($avisos->isNotEmpty())
                     <x-slot:actions>
-                        <x-atoms.button type="submit" form="notificaciones-marcar-todas" variant="outline" icon="done_all">{{ __('notificaciones.mias.marcar_todas') }}</x-atoms.button>
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#notificaciones-eliminar-modal" variant="danger-outline" icon="delete">{{ __('notificaciones.mias.eliminar_todas') }}</x-atoms.button>
+                        <x-atoms.button type="submit" form="notificaciones-marcar-todas" variant="primary" icon="done_all">{{ __('notificaciones.mias.marcar_todas') }}</x-atoms.button>
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#notificaciones-eliminar-modal" variant="danger" icon="delete">{{ __('notificaciones.mias.eliminar_todas') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>

@@ -41,7 +41,7 @@
                     @endif
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" solo-volver />
+                    <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" />
                     <x-atoms.button :href="$urlFicha" variant="info" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
                     @include('indicadores::pages.usuarios._botones')
                 </x-slot:actions>

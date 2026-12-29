@@ -44,7 +44,7 @@
                 @if ($puedeCrear || session('navegacion_pila'))
                     <x-slot:actions>
                         @if (session('navegacion_pila'))
-                            <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" :label="__('ui.navegacion.volver')" />
+                            <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" />
                         @endif
                         @if ($puedeCrear)
                             <x-atoms.button :href="route('panel.cuentas.propiedades.create')" variant="primary" icon="add">{{ __('solicitudes.propiedades.registrar_boton') }}</x-atoms.button>

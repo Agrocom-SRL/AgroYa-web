@@ -19,7 +19,7 @@
         :subtitle="__('solicitudes.clientes.registrar_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" />
         </x-slot:actions>
     </x-organisms.page-header>
 

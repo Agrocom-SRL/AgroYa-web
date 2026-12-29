@@ -120,7 +120,6 @@ return [
             'col_estado' => 'Estado',
             'de_servicio' => 'Servicio #:solicitud',
             'ver' => 'Ver reporte',
-            'volver' => 'Volver a los reportes',
             'paginacion_aria' => 'Paginación de los reportes del chat',
             'detalle_titulo' => 'Reporte del chat #:id',
             'detalle_subtitulo' => 'Servicio #:solicitud',

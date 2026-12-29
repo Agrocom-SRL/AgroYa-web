@@ -66,7 +66,7 @@
                     @endif
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" />
                     @if ($urlCalificacion !== null)
                         <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
                     @endif

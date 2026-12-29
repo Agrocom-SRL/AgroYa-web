@@ -24,7 +24,7 @@
         :subtitle="__($esEdicion ? 'solicitudes.cultivos.editar_subtitulo' : 'solicitudes.cultivos.crear_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.cultivos.index')" :label="__('solicitudes.cultivos.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cultivos.index')" />
         </x-slot:actions>
     </x-organisms.page-header>
 

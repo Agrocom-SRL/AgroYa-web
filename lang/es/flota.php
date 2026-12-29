@@ -84,7 +84,6 @@ return [
         'col_estado' => 'Estado',
         'litros' => ':litros L',
         'paginacion_aria' => 'Paginación de drones',
-        'volver' => 'Volver a drones',
         'kpi_capacidad' => 'Capacidad del tanque',
         'kpi_ciclos' => 'Ciclos de batería',
         'kpi_ciclos_pie' => 'Suben con cada recarga',

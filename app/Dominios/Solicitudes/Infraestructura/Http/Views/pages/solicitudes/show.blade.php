@@ -56,7 +56,7 @@
                     <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.solicitudes.index')" :label="__('solicitudes.panel.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.solicitudes.index')" />
                     @if ($puedeFinalizar)
                         <x-atoms.button
                             type="button"
@@ -73,7 +73,7 @@
                             type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#solicitud-cancelar-modal"
-                            variant="alert-outline"
+                            variant="alert"
                             icon="cancel"
                         >
                             {{ __('solicitudes.panel.cancelar_accion') }}

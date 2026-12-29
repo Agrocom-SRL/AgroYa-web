@@ -45,14 +45,14 @@
                     <x-atoms.badge :variant="$tonoPorEstado[$estadoValor]">{{ __('seguridad.usuarios.estado_'.$estadoValor) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.usuarios.index')" :label="__('seguridad.usuarios.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.usuarios.index')" />
                     @if ($puedeEditar)
-                        <x-atoms.button :href="route('panel.usuarios.edit', $usuario)" variant="warning-outline" icon="edit">{{ __('seguridad.usuarios.editar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.usuarios.edit', $usuario)" variant="warning" icon="edit">{{ __('seguridad.usuarios.editar') }}</x-atoms.button>
                     @endif
                     @if ($puedeBloquear)
                         <x-atoms.button
                             type="button"
-                            :variant="$tonoPorEstado[$estadoDestino].'-outline'"
+                            :variant="$tonoPorEstado[$estadoDestino]"
                             :icon="$usuario->state ? 'lock' : 'lock_open'"
                             data-bs-toggle="modal"
                             data-bs-target="#usuario-bloqueo-modal"
