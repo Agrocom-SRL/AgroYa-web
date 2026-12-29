@@ -1,5 +1,8 @@
 <?php
 
+use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
+use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
+use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
@@ -10,6 +13,7 @@ use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
+use App\Dominios\Solicitudes\Aplicacion\DarDeBajaTodosMisTrabajos;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -382,3 +386,120 @@ it('dos registros a la vez con el mismo documento responden como cuenta ya regis
     'índice del documento' => ['sec_personas.documento_tipo_activo, sec_personas.documento_numero_activo', 409],
     'otro índice' => ['sec_personas.otro', 500],
 ]);
+
+/**
+ * Un `tercero` con titular y dos integrantes dados de alta con el caso de uso del vínculo (el del panel), cada uno con su equipo,
+ * una oferta vigente y, si se pide, un trabajo adjudicado.
+ *
+ * @return array<string, array{usuario: int, operador: int, equipo: int, oferta: int, trabajo: ?int}>
+ */
+function terceroConIntegrantes(bool $conTrabajos): array
+{
+    $titular = registrarYVerificarPorCelular('proveedor');
+    $proveedor = (int) DB::table('prv_proveedores')->where('usuario_titular_id', $titular->id)->value('id');
+    DB::table('prv_proveedores')->where('id', $proveedor)->update(['tipo' => 'tercero', 'estado' => 'aprobado']);
+
+    foreach (['ana' => '+59171000001', 'beto' => '+59171000002'] as $nombre => $telefono) {
+        app(RegistrarOperador::class)->ejecutarParaProveedor($proveedor, $titular->id, ['nombre' => ucfirst($nombre), 'telefono' => $telefono]);
+    }
+
+    Schema::disableForeignKeyConstraints();
+    $cliente = filaDeEliminacion('sol_clientes', ['usuario_id' => 999, 'estado' => 'aprobado']);
+    $terreno = filaDeEliminacion('sol_terrenos', ['cliente_id' => $cliente]);
+    $partes = [];
+
+    foreach (DB::table('prv_operadores')->where('proveedor_id', $proveedor)->orderBy('id')->get() as $operador) {
+        $quien = $operador->usuario_id === $titular->id ? 'titular' : mb_strtolower((string) DB::table('sec_usuarios')->where('id', $operador->usuario_id)->value('name'));
+        $equipo = filaDeEliminacion('flo_equipos', ['proveedor_id' => $proveedor, 'operador_id' => $operador->id, 'dron_id' => filaDeEliminacion('flo_drones', ['dueno_proveedor_id' => $proveedor, 'origen' => 'externo'])]);
+        $solicitud = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => $cliente, 'terreno_id' => $terreno, 'tipo_aplicacion' => 'herbicida', 'estado' => 'con_ofertas']);
+        $oferta = filaDeEliminacion('neg_ofertas', ['proveedor_id' => $proveedor, 'solicitud_id' => $solicitud, 'equipo_id' => $equipo, 'estado' => 'vigente', 'autor' => 'proveedor', 'precio_ha' => 50, 'vence_en' => now()->addDays(30)]);
+        $trabajo = null;
+
+        if ($conTrabajos) {
+            $trabajo = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => $cliente, 'terreno_id' => $terreno, 'tipo_aplicacion' => 'herbicida', 'estado' => 'adjudicada', 'proveedor_id' => $proveedor, 'equipo_id' => $equipo, 'adjudicada_en' => now()]);
+            filaDeEliminacion('neg_ofertas', ['proveedor_id' => $proveedor, 'solicitud_id' => $trabajo, 'equipo_id' => $equipo, 'estado' => 'aceptada', 'autor' => 'proveedor']);
+        }
+
+        $partes[$quien] = ['usuario' => (int) $operador->usuario_id, 'operador' => (int) $operador->id, 'equipo' => $equipo, 'oferta' => $oferta, 'trabajo' => $trabajo];
+    }
+
+    Schema::enableForeignKeyConstraints();
+
+    return $partes;
+}
+
+it('el integrante que elimina su cuenta retira y revisa solo sus ofertas y sus trabajos', function () {
+    $p = terceroConIntegrantes(conTrabajos: true);
+    $negociacion = app(EliminacionDeNegociaciones::class);
+    $baja = app(DarDeBajaTodosMisTrabajos::class);
+
+    expect($negociacion->impedimentos($p['ana']['usuario']))->toBe(['servicio_en_curso'])
+        ->and($baja->vistaPrevia($p['ana']['usuario'])['trabajos'])->toBe(1);
+
+    expect($baja->ejecutar($p['ana']['usuario'], 'Dejo de trabajar en la empresa'))->toBe([$p['ana']['trabajo']]);
+    expect($negociacion->impedimentos($p['ana']['usuario']))->toBe([])
+        ->and($negociacion->impedimentos($p['beto']['usuario']))->toBe(['servicio_en_curso']);
+
+    $negociacion->alSolicitar($p['ana']['usuario']);
+
+    $estado = static fn (string $quien): string => DB::table('neg_ofertas')->where('id', $p[$quien]['oferta'])->value('estado');
+    expect([$estado('ana'), $estado('beto'), $estado('titular')])->toBe(['retirada', 'vigente', 'vigente'])
+        ->and(DB::table('sol_solicitudes_servicio')->whereIn('id', [$p['beto']['trabajo'], $p['titular']['trabajo']])->pluck('estado')->unique()->all())->toBe(['adjudicada']);
+});
+
+it('el titular no puede eliminar con un trabajo en marcha de cualquiera y, al eliminarse, el integrante queda vinculado', function () {
+    $p = terceroConIntegrantes(conTrabajos: false);
+    $titular = SecUser::query()->findOrFail($p['titular']['usuario']);
+    $negociacion = app(EliminacionDeNegociaciones::class);
+    Schema::disableForeignKeyConstraints();
+    $trabajo = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => 1, 'tipo_aplicacion' => 'herbicida', 'estado' => 'adjudicada']);
+    filaDeEliminacion('neg_ofertas', ['proveedor_id' => DB::table('prv_operadores')->where('id', $p['ana']['operador'])->value('proveedor_id'), 'solicitud_id' => $trabajo, 'equipo_id' => $p['ana']['equipo'], 'estado' => 'aceptada']);
+    DB::table('sol_solicitudes_servicio')->where('id', $trabajo)->update(['cliente_id' => DB::table('sol_clientes')->value('id')]);
+    Schema::enableForeignKeyConstraints();
+
+    expect($negociacion->impedimentos($titular->id))->toBe(['servicio_en_curso']);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $trabajo)->update(['estado' => 'finalizada']);
+    eliminarYVencer($titular);
+
+    expect(DB::table('neg_ofertas')->whereIn('id', [$p['ana']['oferta'], $p['beto']['oferta'], $p['titular']['oferta']])->pluck('estado')->unique()->all())->toBe(['retirada'])
+        ->and(DB::table('prv_operadores')->where('id', $p['ana']['operador'])->whereNull('deleted_at')->value('usuario_id'))->toBe($p['ana']['usuario'])
+        ->and((bool) DB::table('sec_usuarios')->where('id', $p['ana']['usuario'])->value('state'))->toBeTrue()
+        ->and(DB::table('sec_usuarios')->where('id', $p['ana']['usuario'])->value('name'))->toBe('Ana');
+});
+
+it('sin equipo, el integrante solo toca lo que ofertó él y un reclamo ajeno no lo frena', function (string $autor) {
+    $p = terceroConIntegrantes(conTrabajos: true);
+    // Sin equipo: lo de `ana` (la primera que no es titular) solo es suyo si ella lo ofertó.
+    DB::table('neg_ofertas')->update(['equipo_id' => null]);
+    DB::table('sol_solicitudes_servicio')->update(['equipo_id' => null]);
+    $autorId = $autor === 'nadie' ? null : $p[$autor]['usuario'];
+    DB::table('neg_ofertas')->update(['created_by' => $autorId]);
+    Schema::disableForeignKeyConstraints();
+    filaDeEliminacion('rcl_reclamos', ['solicitud_id' => $p['titular']['trabajo'], 'proveedor_id' => DB::table('prv_operadores')->where('id', $p['ana']['operador'])->value('proveedor_id'), 'abierta_por_usuario_id' => 999, 'cliente_usuario_id' => 999, 'estado' => 'abierta']);
+    Schema::enableForeignKeyConstraints();
+    $negociacion = app(EliminacionDeNegociaciones::class);
+    $reclamos = app(EliminacionDeReclamos::class);
+    $suyo = $autor === 'ana';
+
+    expect($negociacion->impedimentos($p['ana']['usuario']))->toBe($suyo ? ['servicio_en_curso'] : [])
+        ->and(app(DarDeBajaTodosMisTrabajos::class)->vistaPrevia($p['ana']['usuario'])['trabajos'])->toBe($suyo ? 3 : 0)
+        ->and($reclamos->impedimentos($p['ana']['usuario']))->toBe($suyo ? ['reclamo_de_contraparte_abierto'] : [])
+        ->and($reclamos->impedimentos($p['titular']['usuario']))->toBe(['reclamo_de_contraparte_abierto']);
+
+    $negociacion->alSolicitar($p['ana']['usuario']);
+
+    expect(DB::table('neg_ofertas')->where('id', $p['titular']['oferta'])->value('estado'))->toBe($suyo ? 'retirada' : 'vigente');
+})->with(['titular', 'nadie', 'ana']);
+
+it('con equipo, el reclamo del trabajo propio frena al integrante y el de otro no', function () {
+    $p = terceroConIntegrantes(conTrabajos: true);
+    $proveedor = DB::table('prv_operadores')->where('id', $p['ana']['operador'])->value('proveedor_id');
+    Schema::disableForeignKeyConstraints();
+    filaDeEliminacion('rcl_reclamos', ['solicitud_id' => $p['ana']['trabajo'], 'proveedor_id' => $proveedor, 'abierta_por_usuario_id' => 999, 'cliente_usuario_id' => 999, 'estado' => 'abierta']);
+    Schema::enableForeignKeyConstraints();
+    $reclamos = app(EliminacionDeReclamos::class);
+
+    expect($reclamos->impedimentos($p['ana']['usuario']))->toBe(['reclamo_de_contraparte_abierto'])
+        ->and($reclamos->impedimentos($p['beto']['usuario']))->toBe([]);
+});

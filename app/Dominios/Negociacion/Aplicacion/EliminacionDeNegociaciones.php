@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
@@ -27,6 +28,7 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaServicios $servicios,
         private readonly AlmacenDeMedios $almacen,
+        private readonly AlcanceDelIntegrante $alcance,
     ) {}
 
     public function impedimentos(int $usuarioId): array
@@ -40,6 +42,8 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         $solicitudes = Oferta::query()
             ->where('proveedor_id', $proveedor->id)
             ->where('estado', EstadoOferta::Aceptada->value)
+            ->get()
+            ->filter(fn (Oferta $oferta): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $oferta->equipo_id, $oferta->solicitud_id))
             ->pluck('solicitud_id');
 
         foreach ($solicitudes as $solicitudId) {
@@ -65,6 +69,7 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
             ->where('proveedor_id', $proveedor->id)
             ->where('estado', EstadoOferta::Vigente->value)
             ->get()
+            ->filter(fn (Oferta $oferta): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $oferta->equipo_id, $oferta->solicitud_id))
             ->each(function (Oferta $oferta) use ($usuarioId): void {
                 try {
                     $oferta->autor === Negociar::LADO_PROVEEDOR
