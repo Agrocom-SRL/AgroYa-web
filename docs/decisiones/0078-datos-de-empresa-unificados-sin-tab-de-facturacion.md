@@ -1,6 +1,6 @@
 # ADR 0078 — Datos de empresa unificados: sin tab de facturación, jurisdicción en el panel
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0016 (configuración del sistema), ADR 0019 (logo de la empresa), ADR 0077 (documentos legales)
+**Estado:** aceptada, revisable; enmendada por el ADR 0114 (el panel ya no edita razón social, NIT ni jurisdicción) · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0016 (configuración del sistema), ADR 0019 (logo de la empresa), ADR 0077 (documentos legales)
 
 ## Contexto
 
