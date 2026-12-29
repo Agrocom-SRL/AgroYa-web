@@ -825,6 +825,8 @@ test('todo acceso al modelo Notificacion sale acotado por cuenta con deUsuario()
             'app/Dominios/Notificaciones/Infraestructura/Http/Controllers/Web/AvisosController.php',
             // Retira a propósito, de todas las cuentas, el aviso «nueva solicitud abierta» de una solicitud que ya no se puede ofertar.
             'app/Dominios/Notificaciones/Aplicacion/RetirarAvisosDeSolicitud.php',
+            // Redacta el nombre de una cuenta eliminada en los avisos de otros: por recurso e id, sin leerlos para nadie.
+            'app/Dominios/Notificaciones/Aplicacion/RedactarAvisos.php',
         ], true)) {
             continue;
         }

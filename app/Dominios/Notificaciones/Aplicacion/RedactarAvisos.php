@@ -5,8 +5,8 @@ namespace App\Dominios\Notificaciones\Aplicacion;
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 
 /** Va por consulta directa: el modelo dejaría en la bitácora otra copia de lo que se quiere borrar. */
 final class RedactarAvisos implements RedaccionDeAvisos
@@ -24,8 +24,12 @@ final class RedactarAvisos implements RedaccionDeAvisos
 
     public function delRecurso(string $recurso, array $ids): void
     {
+        if ($ids === []) {
+            return;
+        }
+
         $this->redactar(
-            DB::table('ntf_notificaciones')->where('recurso_tipo', $recurso)->whereIn('recurso_id', $ids)
+            Notificacion::withTrashed()->toBase()->where('recurso_tipo', $recurso)->whereIn('recurso_id', $ids)
                 ->whereIn('tipo', array_map(static fn (TipoNotificacion $t): string => $t->value, self::CON_NOMBRE)),
             'nombre',
         );
@@ -33,8 +37,12 @@ final class RedactarAvisos implements RedaccionDeAvisos
 
     public function delProveedorAdjudicado(array $ids): void
     {
+        if ($ids === []) {
+            return;
+        }
+
         $this->redactar(
-            DB::table('ntf_notificaciones')->where('recurso_tipo', 'solicitud')->whereIn('recurso_id', $ids)
+            Notificacion::withTrashed()->toBase()->where('recurso_tipo', 'solicitud')->whereIn('recurso_id', $ids)
                 ->whereIn('tipo', [TipoNotificacion::SolicitudAdjudicada->value, TipoNotificacion::CalificacionReportada->value]),
             'proveedor',
         );
@@ -42,8 +50,12 @@ final class RedactarAvisos implements RedaccionDeAvisos
 
     public function deOfertas(array $ids): void
     {
+        if ($ids === []) {
+            return;
+        }
+
         $this->redactar(
-            DB::table('ntf_notificaciones')->whereIn('clave_evento', array_map(
+            Notificacion::withTrashed()->toBase()->whereIn('clave_evento', array_map(
                 static fn (int $id): string => TipoNotificacion::OfertaRecibida->value.':'.$id,
                 $ids,
             )),
@@ -63,7 +75,7 @@ final class RedactarAvisos implements RedaccionDeAvisos
             }
 
             $parametros[$clave] = __('seguridad.eliminacion.nombre_anonimo');
-            DB::table('ntf_notificaciones')->where('id', $aviso->id)->update(['parametros' => json_encode($parametros, JSON_UNESCAPED_UNICODE)]);
+            Notificacion::withTrashed()->toBase()->where('id', $aviso->id)->update(['parametros' => json_encode($parametros, JSON_UNESCAPED_UNICODE)]);
             $redactados[] = (int) $aviso->id;
         }
 
