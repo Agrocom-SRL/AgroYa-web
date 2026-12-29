@@ -84,4 +84,4 @@ Cuando un administrador veta una cuenta, se guarda durante **5 años** una huell
 
 ## Eliminación hecha por la oficina sobre una cuenta inactiva (ADR 0116)
 
-Anonimiza lo mismo que el pedido propio, sin los 7 días de arrepentimiento, y no impide registrarse de nuevo.
+Solo se puede tras un año (365 días) sin actividad; sin ninguna, desde el registro. Anonimiza lo mismo que el pedido propio, sin los 7 días de arrepentimiento, y no impide registrarse de nuevo.

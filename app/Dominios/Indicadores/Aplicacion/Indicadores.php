@@ -259,10 +259,7 @@ final class Indicadores implements IndicadoresDeCuentas
         // Punto de entrada del veto: la columna la marcará un administrador (todavía no hay pantalla).
         $vetado = DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->whereNotNull('vetado_en')->exists()
             || $this->vetos->vigente($usuarioId) !== null;
-        $ultimaAccion = null;
-        foreach ($this->acciones as $fuente) {
-            $ultimaAccion = max($ultimaAccion, $fuente->ultimaAccion($sujeto));
-        }
+        $ultimaAccion = $this->ultimaAccion($sujeto);
         $ultima = $ultimaAccion !== null && $ultimaAccion > $actividad['ultima'] ? Carbon::instance($ultimaAccion) : $actividad['ultima'];
         $resultado = $calculo->resultado($puntos, $ultima, $actividad['creada'], $ahora, $vetado, $ultimaAccion !== null);
 
@@ -293,6 +290,28 @@ final class Indicadores implements IndicadoresDeCuentas
             ], $cuentan),
             'promedio' => $promedio,
         ];
+    }
+
+    /** La última vez que la cuenta hizo algo; si nunca hizo nada, su registro. `null` si la cuenta no existe. */
+    public function ultimaActividad(SujetoDelIndicador $sujeto): ?DateTimeInterface
+    {
+        $actividad = $this->actividad->de($sujeto->usuarioId);
+
+        if ($actividad === null) {
+            return null;
+        }
+
+        return max($actividad['ultima'], $this->ultimaAccion($sujeto)) ?? $actividad['creada'];
+    }
+
+    private function ultimaAccion(SujetoDelIndicador $sujeto): ?DateTimeInterface
+    {
+        $ultima = null;
+        foreach ($this->acciones as $fuente) {
+            $ultima = max($ultima, $fuente->ultimaAccion($sujeto));
+        }
+
+        return $ultima;
     }
 
     private function sujeto(int $usuarioId): ?SujetoDelIndicador

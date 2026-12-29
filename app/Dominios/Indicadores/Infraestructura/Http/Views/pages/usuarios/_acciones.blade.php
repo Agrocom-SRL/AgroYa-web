@@ -58,7 +58,7 @@
     @endif
 
     @if ($puedeEliminar)
-        @if ($impedimentos !== [] && ! in_array('no_esta_inactiva', $impedimentos, true))
+        @if ($impedimentos !== [] && collect($impedimentos)->doesntContain(fn (string $m): bool => str_starts_with($m, \App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta::FALTA_PLAZO)))
             <x-molecules.alert-strip variant="info" icon="info">{{ __('indicadores.no_eliminable') }} {{ collect($impedimentos)->map(\App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta::explicar(...))->implode(' ') }}</x-molecules.alert-strip>
         @endif
         @if ($impedimentos === [])
