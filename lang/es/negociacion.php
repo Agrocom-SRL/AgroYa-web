@@ -39,6 +39,7 @@ return [
         'solicitud_ya_adjudicada' => 'La solicitud ya fue adjudicada a otra oferta.',
         'oferta_no_vigente' => 'La oferta ya no está vigente: venció, la retiraron o ya se respondió.',
         'oferta_definitiva' => 'Esta es la última oferta de la negociación: solo se puede aceptar o rechazar.',
+        'otra_parte_no_disponible' => 'La otra parte no está disponible en este momento.',
         'no_es_su_turno' => 'Esta oferta es tuya: la responde la otra parte.',
         'negociacion_vigente' => 'Ya tienes una negociación vigente en esta solicitud.',
         'aviso_ya_ofertado' => 'Ya hiciste una oferta en esta solicitud: no puedes omitirla.',

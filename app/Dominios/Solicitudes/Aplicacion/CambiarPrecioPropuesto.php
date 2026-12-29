@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class CambiarPrecioPropuesto
 {
-    public function __construct(private readonly ObtenerSolicitudDelCliente $solicitudes) {}
+    public function __construct(
+        private readonly ObtenerSolicitudDelCliente $solicitudes,
+        private readonly ClienteDeLaCuenta $clientes,
+    ) {}
 
     /** @throws SolicitudInvalida */
     public function ejecutar(int $usuarioId, int $solicitudId, string $precioHa, ?string $justificacionPrecio = null, bool $conJustificacion = false): SolicitudServicio
@@ -27,6 +30,7 @@ final class CambiarPrecioPropuesto
         PublicarSolicitud::validarPrecioDe($precioHa);
 
         $solicitud = $this->solicitudes->ejecutar($usuarioId, $solicitudId);
+        $this->clientes->exigirSinSancion($usuarioId);
 
         return DB::transaction(function () use ($solicitud, $precioHa, $justificacionPrecio, $conJustificacion): SolicitudServicio {
             /** @var SolicitudServicio $actual */

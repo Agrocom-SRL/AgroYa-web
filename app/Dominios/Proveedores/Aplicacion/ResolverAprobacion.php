@@ -119,7 +119,10 @@ final class ResolverAprobacion
                     $this->documentos->faltantes($tipo->value, $sujetoId),
                 );
 
-                if ($faltantes !== [] && $accion !== AccionAprobacion::Aprobar) {
+                // Quien fue aprobado por la oficina sin documentos vuelve a ese estado al rehabilitarlo (ADR 0062).
+                $vuelve = $accion === AccionAprobacion::Rehabilitar && $this->aprobadoPorLaOficina($tipo, $sujeto);
+
+                if ($faltantes !== [] && $accion !== AccionAprobacion::Aprobar && ! $vuelve) {
                     throw new DocumentosIncompletos($faltantes);
                 }
             }
@@ -143,7 +146,7 @@ final class ResolverAprobacion
                 }
             }
 
-            $marcarPorOficina = $faltantes !== [] && $sujeto instanceof Operador;
+            $marcarPorOficina = $accion === AccionAprobacion::Aprobar && $faltantes !== [] && $sujeto instanceof Operador;
             $motivoDelHistorial = $accion === AccionAprobacion::Aprobar
                 ? ConstanciaDeAprobacion::texto(
                     array_map(static fn (TipoDocumento $documento): string => Texto::de('proveedores.documentos.tipo.'.$documento->value), $faltantes),
@@ -199,6 +202,18 @@ final class ResolverAprobacion
                 $this->recordatorio->alAprobar($sujeto);
             }
         });
+    }
+
+    /** La marca la lleva el operador; en el independiente vale también para su fila de proveedor. */
+    private function aprobadoPorLaOficina(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto): bool
+    {
+        if ($sujeto instanceof Operador) {
+            return $sujeto->verificada_por_oficina_en !== null;
+        }
+
+        $par = $this->equivalentes->otro($tipo, $sujeto->id);
+
+        return $par !== null && Operador::query()->find($par['id'])?->verificada_por_oficina_en !== null;
     }
 
     /**

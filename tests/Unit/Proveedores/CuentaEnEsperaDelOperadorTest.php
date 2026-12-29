@@ -113,6 +113,11 @@ beforeEach(function () {
             return null;
         }
 
+        public function cuentasRestringidas(): array
+        {
+            return [];
+        }
+
         public function tienePrioridadBaja(int $usuarioId): bool
         {
             return false;

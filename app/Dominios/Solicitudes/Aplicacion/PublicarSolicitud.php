@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
@@ -42,6 +43,7 @@ final class PublicarSolicitud
      * @throws SolicitudInvalida
      * @throws CuentaNoAprobada si el cliente todavía no está aprobado.
      * @throws CuentaEnEspera si un administrador puso la cuenta «en espera».
+     * @throws CuentaRestringida `403 cuenta_restringida` con una restricción vigente (ADR 0058).
      * @throws TransicionSolicitudNoPermitida
      */
     public function ejecutar(int $usuarioId, int $solicitudId, ?int $proveedorExcluidoId = null): SolicitudServicio
