@@ -243,3 +243,41 @@
     font-size: 1.125rem;
     overflow-wrap: anywhere;
 }
+
+/* El nombre del nivel va entero: salta de línea, no se recorta. */
+.ag-conducta__kpis .ag-stat-card__head {
+    align-items: flex-start;
+}
+
+.ag-conducta__kpis .ag-stat-card__label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+}
+
+.ag-conducta__ver-uso {
+    margin-top: var(--ag-space-2);
+}
+
+/* Con poco ancho de contenido las cinco no caben en fila sin apretarse. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .ag-conducta__kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Los filtros de la lista caben en una fila: el texto largo salta dentro de su botón. */
+@media (max-width: 767.98px) {
+    .ag-conducta .ag-tabs--segmented .ag-tabs__tab {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding-inline: var(--ag-space-1);
+        white-space: normal;
+        line-height: 1.2;
+        font-size: 0.75rem;
+        text-align: center;
+        justify-content: center;
+    }
+}
