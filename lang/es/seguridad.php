@@ -13,6 +13,18 @@
  */
 
 return [
+    // Contactos de referencia de una cuenta (ADR 0109).
+    'contactos_referencia' => [
+        'limite_de_contactos' => 'Puedes registrar hasta 5 contactos. Elimina uno para agregar otro.',
+        'contacto_repetido' => 'Ese número ya está entre tus contactos.',
+        'contacto_no_existe' => 'El contacto no existe.',
+        'campos' => ['nombre' => 'nombre', 'telefono' => 'número'],
+        'titulo' => 'Contactos de referencia',
+        'vacio_titulo' => 'Sin contactos de referencia',
+        'vacio_detalle' => 'La cuenta no registró otros números.',
+        'columna_nombre' => 'Nombre',
+        'columna_telefono' => 'Número',
+    ],
 
     // Copy del panel editorial de templates/auth-layout (galería de fotos +
     // wordmark + headline) — compartido por login y selección de rol, ambos
@@ -677,6 +689,7 @@ return [
             'sec_tokens_dispositivo' => 'Dispositivos con sesión',
             'sec_usuario_preferencias' => 'Preferencias de usuario',
             'sol_cliente_contactos' => 'Contactos de cliente',
+            'sec_contactos_referencia' => 'Contactos de referencia',
             'sol_cliente_cambios_estado' => 'Historial de estados del cliente',
             'sol_clientes' => 'Clientes',
             'sol_departamentos' => 'Departamentos',

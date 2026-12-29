@@ -26,6 +26,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProvee
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactosDeReferenciaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DatosPersonalesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
@@ -40,7 +41,6 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\AvancesDelTrab
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\BajaMasivaDeTrabajosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
-use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\RegistroClientePorCelularController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
@@ -190,6 +190,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::post('/cuenta/aceptaciones', [AceptacionesDeCuentaController::class, 'store'])->middleware('throttle:10,1')->name('api.cuenta.aceptaciones');
 
     // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
+    // Contactos de referencia propios, en las dos apps (ADR 0109).
+    Route::get('/cuenta/contactos', [ContactosDeReferenciaController::class, 'index'])->name('api.cuenta.contactos.index');
+    Route::post('/cuenta/contactos', [ContactosDeReferenciaController::class, 'store'])->middleware('throttle:20,1')->name('api.cuenta.contactos.store');
+    Route::put('/cuenta/contactos/{id}', [ContactosDeReferenciaController::class, 'update'])->middleware('throttle:20,1')->whereNumber('id')->name('api.cuenta.contactos.update');
+    Route::delete('/cuenta/contactos/{id}', [ContactosDeReferenciaController::class, 'destroy'])->whereNumber('id')->name('api.cuenta.contactos.destroy');
     Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
     Route::patch('/cuenta/mis-datos', [MisDatosController::class, 'update'])->middleware('throttle:10,1')->name('api.cuenta.mis-datos.editar');
 
@@ -395,16 +400,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
 
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
-
-    // Contactos de referencia del cliente: las personas con quienes el proveedor coordina el servicio.
-    Route::get('/clientes/mi/contactos', [ContactosController::class, 'index'])->name('api.clientes.contactos.index');
-    Route::post('/clientes/mi/contactos', [ContactosController::class, 'store'])->name('api.clientes.contactos.store');
-    Route::put('/clientes/mi/contactos/{id}', [ContactosController::class, 'update'])
-        ->whereNumber('id')
-        ->name('api.clientes.contactos.update');
-    Route::delete('/clientes/mi/contactos/{id}', [ContactosController::class, 'destroy'])
-        ->whereNumber('id')
-        ->name('api.clientes.contactos.destroy');
 
     // Marketplace (ADR 0027): el cliente registra sus terrenos y pide servicios.
     // Superficie online, sin outbox (ADR 0028). El alcance (solo lo propio, un

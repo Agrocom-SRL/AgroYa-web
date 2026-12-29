@@ -233,10 +233,10 @@ try {
         ['tipo' => 'propio', 'razon_social' => 'Propio de prueba'],
         ['tipo' => 'propio', 'razon_social' => 'Otro propio'],
         ['un independiente' => ['tipo' => 'independiente', 'razon_social' => 'Independiente']]);
-    $unico('sol_cliente_contactos', 'sol_cliente_contactos_cliente_id_principal_unique',
-        ['cliente_id' => 900091, 'es_principal' => true],
-        ['cliente_id' => 900091, 'es_principal' => true],
-        ['un contacto no principal' => ['cliente_id' => 900091, 'es_principal' => false]]);
+    $unico('sec_contactos_referencia', 'sec_contactos_referencia_usuario_telefono_vigente_unique',
+        ['usuario_id' => 900091, 'telefono' => '+59170000001'],
+        ['usuario_id' => 900091, 'telefono' => '+59170000001'],
+        ['el mismo número dado de baja' => ['usuario_id' => 900091, 'telefono' => '+59170000001', 'deleted_at' => $borrado]]);
 
     // Catálogo: el nombre no distingue mayúsculas (antes, lower(nombre)).
     $unico('sol_cultivos', 'sol_cultivos_nombre_activo_unique',

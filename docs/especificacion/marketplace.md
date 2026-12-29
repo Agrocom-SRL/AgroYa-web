@@ -52,7 +52,7 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 ### 4.1 Clientes y propiedades
 
 - **`sol_clientes`**: `id`, `usuario_id`, `tipo` (`persona` | `empresa`), `razon_social`, `documento_fiscal`, `telefono`, `nombre_comercial`, `logo_ref` (ambos opcionales; `razon_social` y `documento_fiscal`, el NIT, son opcionales cuando el cliente es una persona), `estado` (el ciclo de aprobación de §5.2: nace `pendiente`), `motivo_estado`, `calificacion_promedio` (decimal 3,2), `calificaciones_conteo`.
-- **`sol_cliente_contactos`**: personas de referencia del cliente. `id`, `cliente_id`, `nombre`, `telefono`, `cargo` (nulo), `es_principal`, baja lógica. Una empresa tiene al menos un contacto vigente; hay un solo principal vigente (el primero que se crea; si se da de baja, lo releva el más antiguo). La solicitud guarda `contacto_id` (`sol_solicitudes_servicio`): el elegido al crearla o, si no elige, el principal de la empresa. Tras adjudicar, el proveedor recibe el nombre, el teléfono y el cargo de esa persona, y la razón social de la empresa; antes de adjudicar no ve ninguno (ADR 0043).
+- **`sec_contactos_referencia`**: hasta cinco contactos de referencia por cuenta de app (cliente u operador): `usuario_id`, `nombre`, `telefono` (E.164, sin repetir en la cuenta), baja lógica. La otra parte los ve solo tras adjudicar y hasta 30 días después de terminar o rescindir el trabajo (ADR 0109). La solicitud admite `detalle_hectareas` (texto opcional, hasta 500 caracteres).
 - **`sol_terrenos`**: la propiedad o lote del cliente. `id`, `uuid_cliente` (opcional, único: hace idempotente el registro desde la app), `cliente_id`, `nombre`, `geometria` (GeoJSON `Point`: la ubicación de la propiedad, un solo punto; no se dibujan lotes ni polígonos, ADR 0095. Un `Polygon`/`MultiPolygon` heredado se lee por su centro), `hectareas` (decimal 12,4), `cultivo`, `referencias_acceso`, `colindantes_sensibles` (texto: apiarios, cultivos orgánicos, viviendas), `limpieza` (`limpio`, `algunos_obstaculos` o `muchos_obstaculos`, catálogo de HU-73; no es lo mismo que `acceso_dificil`), `departamento_codigo` y `provincia_codigo` (del catálogo; obligatorios para publicar), `municipio` (texto libre), `estado_terreno` (texto breve: maleza, humedad, obstáculos, líneas eléctricas).
 - **`sol_terreno_fotos`**: `id`, `terreno_id`, `archivo`, `hash`, `bytes`, `descripcion`. Imagen comprimida a menos de 300 KB, hasta 10 por terreno (`medios.limites.por_entidad.terreno_fotos`, ADR 0050), en el disco privado. Las sube el cliente dueño y las ve el operador en el detalle de la solicitud antes de ofertar, con una URL firmada de corta vida (15 minutos).
 - **`sol_departamentos`** y **`sol_provincias`**: catálogo oficial de Bolivia (9 departamentos y 112 provincias, con el código del INE), de solo lectura y sin geometría. No es una zona administrable. Se publica en `GET /catalogos/ubicaciones`. El departamento es el único filtro geográfico (decide a quién llega la solicitud, §6.17); la provincia y el municipio informan al operador.
@@ -316,15 +316,15 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 
 | Método y ruta | Función |
 |---|---|
-| `POST /clientes/registro` | Alta de cliente; una empresa envía `contactos` o queda con quien registra como contacto principal |
-| `GET/POST /clientes/mi/contactos`, `PUT/DELETE /clientes/mi/contactos/{id}` | Contactos de referencia del cliente |
+| `POST /clientes/registro` | Alta de cliente |
+| `GET/POST /cuenta/contactos`, `PUT/DELETE /cuenta/contactos/{id}` | Contactos de referencia propios, en las dos apps |
 | `GET/POST/PUT /terrenos`, `POST /terrenos/{id}/fotos`, `DELETE /terrenos/{id}/fotos/{foto}` | Propiedad, lotes y fotos de su estado; `POST /terrenos` es idempotente por `uuid_cliente` cuando la app lo envía (un reintento responde 200 con el mismo terreno) |
 | `GET /catalogos/ubicaciones` | Departamentos y provincias de Bolivia para ubicar el terreno (sin token) |
 | `GET /catalogos/urgencia` | Tope de días de la fecha límite, umbral de sugerencia y motivos de urgencia (sin token) |
 | `GET /catalogos/productos` | Productos por tipo de insumo, tope de aplicaciones y valores de la limpieza del terreno (sin token) |
 | `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), y sus reseñas paginadas de a 20, las más recientes primero (`resenas`: autor con solo su nombre visible, estrellas, etiquetas, comentario y fecha; sin las ocultas por moderación, ADR 0051) |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
-| `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |
+| `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`) y edita el borrador |
 | `GET /solicitudes`, `GET /solicitudes/{id}` | Lista y detalle con precio y monto final |
 | `POST /solicitudes/{id}/publicar`, `/cancelar` | Abre la solicitud o la cancela (antes de adjudicar) |
 | `GET`, `POST /solicitudes/{id}/avances`, `DELETE /solicitudes/{id}/avances/{avance}` | Fotos del avance: las sube y quita el operador, las ven las dos partes (ADR 0104) |
@@ -402,7 +402,7 @@ En una página que no pertenece a ningún ítem (búsqueda, perfil, Mis notifica
 |---|---|---|
 | Inicio | `panel/dashboard` | Tablero: solicitudes por estado y por departamento, hectáreas abiertas a ofertas y la cola de lo que espera una decisión |
 | Mercado | `panel/solicitudes` | Lista con filtros por estado y departamento; la ficha muestra cada negociación por proveedor con sus rondas y, con `solicitudes.solicitud.ver_seguimiento`, el chat (datos de las partes). Muestra las fotos del avance. Finaliza con motivo un trabajo que el operador no marcó (`solicitudes.solicitud.finalizar`, ADR 0104). Cancela con motivo (`solicitudes.solicitud.cancelar`) o cierra la negociación de un proveedor con motivo (`solicitudes.solicitud.intervenir`) mientras la solicitud sigue abierta a ofertas |
-| Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de persona o empresa con contactos (`solicitudes.cliente.crear`) |
+| Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de persona o empresa con contactos opcionales (`solicitudes.cliente.crear`) |
 | Proveedores | `panel/proveedores/crear`, `panel/operadores/crear`, `panel/drones-flota/crear` | Alta a mano de proveedor (independiente con su operador, o tercero), de un operador de un tercero y del dron de un proveedor, con `proveedores.proveedor.crear`, `proveedores.operador.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
 | Mercado | `panel/calificaciones` | Oculta o deja visible una calificación con causa y motivo |
 | Atención | `panel/reclamos` | Reclamos: lo que un cliente o un proveedor reclama sobre un servicio ya prestado; se toma, se media y se resuelve. Va en Atención porque atender a quien usa la plataforma no es operar el mercado |
