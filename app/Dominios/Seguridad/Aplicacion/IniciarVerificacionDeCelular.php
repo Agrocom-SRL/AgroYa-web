@@ -21,8 +21,8 @@ use Throwable;
 /**
  * Inicia la verificación del correo por código de un solo uso (ADR 0086, 0087 y 0089: el correo es el único canal). Genera un código de 6 dígitos, guarda solo su HMAC, lo envía y devuelve el identificador y los plazos.
  *
- * - Vence a los 20 minutos; hay un solo código vigente por destino y app (pedir otro anula el anterior).
- * - Entre dos envíos al mismo destino y app pasan al menos 30 segundos (`DemasiadosCodigos` con `INTERVALO`).
+ * - Vence a los 10 minutos; hay un solo código vigente por destino y app (pedir otro anula el anterior).
+ * - Entre dos envíos al mismo destino y app pasan al menos 60 segundos (`DemasiadosCodigos` con `INTERVALO`).
  * - No consulta si el destino tiene cuenta: la respuesta es la misma para cualquier correo (anti-sondeo).
  * - El código en claro existe solo en memoria durante la llamada: no se persiste, no entra a la cola y no se escribe en
  *   logs ni en excepciones. Por eso el envío es en línea (un job necesitaría llevar el código en su carga).
@@ -45,7 +45,7 @@ final class IniciarVerificacionDeCelular
      *
      * @throws InvalidArgumentException si el correo o la app no son válidos.
      * @throws CanalNoDisponible si el correo no está disponible (sin SMTP).
-     * @throws DemasiadosCodigos si pasaron menos de 30 segundos desde el último envío (`segundos` = lo que falta).
+     * @throws DemasiadosCodigos si pasaron menos de 60 segundos desde el último envío (`segundos` = lo que falta).
      */
     public function ejecutar(string $correo, string $app): VerificacionDeCelularIniciada
     {
@@ -149,8 +149,8 @@ final class IniciarVerificacionDeCelular
                 'intentos' => 0,
                 'canal' => $canal->value,
                 'enviada_en' => now(),
-                'reenviar_en' => now()->addSeconds((int) config('verificacion.codigo.intervalo_reenvio_segundos', 30)),
-                'vence_en' => now()->addMinutes((int) config('verificacion.celular.vigencia_minutos', 20)),
+                'reenviar_en' => now()->addSeconds((int) config('verificacion.codigo.intervalo_reenvio_segundos', 60)),
+                'vence_en' => now()->addMinutes((int) config('verificacion.celular.vigencia_minutos', 10)),
             ]);
         });
     }
