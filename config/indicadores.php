@@ -34,6 +34,9 @@ return [
     // Inactividad, en días sin hacer nada: hasta `activo` verde, hasta `poco_uso` lechuga, hasta `uso_escaso` pistacho.
     'dias' => ['activo' => 30, 'poco_uso' => 90, 'uso_escaso' => 365],
 
+    // Desde cuántos días sin actividad la oficina puede eliminar una cuenta (ADR 0116). No depende de los tramos de color.
+    'dias_para_eliminar' => 365,
+
     // Quien se registró y todavía no hizo nada: tantos días en lechuga claro, después blanco.
     'dias_de_gracia_al_registrarse' => 30,
     'posicion_recien_registrado' => 15,

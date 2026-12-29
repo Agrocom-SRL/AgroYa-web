@@ -408,14 +408,14 @@ it('«Eliminar» del panel no deja datos, tampoco en vetos ni mensajes; si falla
 
     app()->tag(ParticipanteQueFalla::class, 'eliminacion.participantes');
     ParticipanteQueFalla::$usuarioId = $usuario->id;
-    expect(fn () => app(AccionesSobreCuenta::class)->eliminar($sujeto, 'sin_actividad', 'Zulema no volvió', $admin))
+    expect(fn () => app(AccionesSobreCuenta::class)->eliminar($sujeto, 'Zulema no volvió', $admin))
         ->toThrow(AccionRechazada::class, __('indicadores.rechazo.eliminacion_fallida'));
     expect(DB::table('sec_usuarios')->where('id', $usuario->id)->value('email'))->toBe('cliente@correo.test')
         ->and(DB::table('sec_eliminaciones')->count())->toBe(0)
         ->and(DB::table('ind_acciones')->where('accion', 'eliminar')->count())->toBe(0);
 
     ParticipanteQueFalla::$usuarioId = 0;
-    app(AccionesSobreCuenta::class)->eliminar($sujeto, 'sin_actividad', 'Zulema no volvió', $admin);
+    app(AccionesSobreCuenta::class)->eliminar($sujeto, 'Zulema no volvió', $admin);
 
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('ejecutada')
         ->and(DB::table('plt_bitacoras')->get()->filter(fn ($f) => preg_match('/zulema|quiroga/i', (string) $f->despues))->map(fn ($f) => $f->tabla.' '.$f->despues)->values()->all())->toBe([])

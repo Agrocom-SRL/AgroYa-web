@@ -3,6 +3,7 @@
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Aplicacion\Indicadores;
+use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
@@ -533,4 +534,25 @@ test('la cifra «Vetado» y su lista salen de los vetos, no de la posición calc
     expect(app(Indicadores::class)->resumen()['cliente']['vetado'])->toBe(1)
         ->and(app(VetosDeCuentas::class)->vigentes(20, 'cliente')->total())->toBe(1)
         ->and(app(VetosDeCuentas::class)->vigentes(20, 'proveedor')->total())->toBe(0);
+});
+
+test('solo se elimina tras 365 días de calendario de La Paz sin actividad, y dice cuánto falta', function (int $dias, int $faltan) {
+    // 01:00 UTC: en La Paz todavía es el día anterior.
+    $this->travelTo(Carbon::parse('2027-03-10 01:00:00', 'UTC'));
+    $cliente = cuentaParaAcciones();
+    $ultima = Carbon::parse('2027-03-09 23:30:00', 'America/La_Paz')->subDays($dias)->utc();
+    DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->update(['created_at' => $ultima, 'ultima_actividad_en' => $ultima]);
+    $sujeto = new SujetoDelIndicador($cliente->usuario_id, 'cliente', $cliente->id);
+
+    expect(app(AccionesSobreCuenta::class)->impedimentosParaEliminar($sujeto))->toBe($faltan > 0 ? ["falta_plazo:{$faltan}"] : []);
+})->with([[364, 1], [365, 0], [366, 0]]);
+
+test('sin ninguna actividad el plazo cuenta desde el registro, y por la dirección directa se rechaza antes', function () {
+    $cliente = cuentaParaAcciones();
+    DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->update(['created_at' => now()->subDays(100), 'ultima_actividad_en' => null]);
+    administradorActuando($this, ['seguridad.cuenta.eliminar']);
+
+    $this->post(route('panel.calificaciones.usuarios.eliminar', $cliente->usuario_id), ['motivo' => 'Sin uso', 'nombre' => $cliente->nombre])
+        ->assertSessionHasErrors(['estado' => __('indicadores.rechazo.falta_plazo', ['cual' => 265])]);
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()->assertDontSee('cuenta-eliminar-modal')->assertDontSee('Todavía no se puede eliminar');
 });
