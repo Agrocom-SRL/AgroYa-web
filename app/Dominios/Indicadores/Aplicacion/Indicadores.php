@@ -229,7 +229,7 @@ final class Indicadores implements IndicadoresDeCuentas
         $resultado = $calculo->resultado($puntos, $ultima, $actividad['creada'], $ahora, $vetado, $ultimaAccion !== null);
 
         // Los hechos de más peso primero: la lista muestra los dos principales.
-        $resumen = array_map(fn (array $c): array => ['tipo' => $c['hecho']->tipo, 'puntos' => $c['puntos']], array_values($cuentan));
+        $resumen = array_map(fn (array $c): array => ['tipo' => $c['hecho']->tipo, 'puntos' => $c['puntos']], $cuentan);
         if (($promedio['puntos'] ?? 0) > 0) {
             $resumen[] = ['tipo' => 'promedio', 'puntos' => $promedio['puntos']];
         }
