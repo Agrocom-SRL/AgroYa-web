@@ -18,6 +18,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
+use App\Dominios\Negociacion\Contratos\OfertasAbiertasDeEquipos;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Contratos\TrabajoEnMarcha;
 use App\Dominios\Negociacion\Infraestructura\Console\AvanzarOleadasDeAvisosCommand;
@@ -66,6 +67,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         $this->app->bind(LecturaPreferenciasDelOperador::class, ObtenerPreferenciasDelOperador::class);
         $this->app->bind(OfertasVigentesPorSolicitud::class, OfertasVigentesPorSolicitudEloquent::class);
         $this->app->bind(TrabajoEnMarcha::class, UnTrabajoALaVez::class);
+        $this->app->bind(OfertasAbiertasDeEquipos::class, OfertasAbiertasDeEquiposEloquent::class);
     }
 
     public function boot(): void

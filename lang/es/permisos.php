@@ -56,7 +56,6 @@ return [
 
         // Operadores y drones del mercado: altas, aprobación, suspensión y baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel',
-        'proveedores.operador.crear' => 'Registrar a un operador desde el panel',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar el correo con el que un operador entra a su app',
         'proveedores.operador.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
@@ -69,6 +68,7 @@ return [
         'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.marcar_agrocom' => 'Marcar o quitar a un operador del equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'flota.dron.ver' => 'Ver el listado y la ficha de drones del mercado',
         'flota.dron.aprobar' => 'Aprobar o rechazar un dron y rehabilitar a uno suspendido',
@@ -194,7 +194,6 @@ return [
 
         // Operadores
         'proveedores.proveedor.crear' => 'Crear',
-        'proveedores.operador.crear' => 'Crear',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar celular',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar correo',
         'proveedores.operador.cambiar_celular' => 'Cambiar celular',
@@ -204,6 +203,7 @@ return [
         'proveedores.proveedor.dar_baja' => 'Eliminar',
         'proveedores.operador.aprobar' => 'Aprobar',
         'proveedores.operador.suspender' => 'Suspender',
+        'proveedores.operador.marcar_agrocom' => 'Equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar',
         'proveedores.documento.cargar' => 'Cargar',
 

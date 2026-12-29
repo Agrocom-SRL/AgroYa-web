@@ -25,11 +25,11 @@ return [
         ],
         'adjudicacion' => [
             'titulo' => 'Adjudicación',
-            'descripcion' => 'Cuando un trabajo se adjudica, se te asigna o cambia de proveedor.',
+            'descripcion' => 'Cuando un trabajo se adjudica, se te asigna o cambia de operador.',
         ],
         'cancelaciones' => [
             'titulo' => 'Cancelaciones',
-            'descripcion' => 'Cuando se cancela una solicitud o se queda sin proveedor.',
+            'descripcion' => 'Cuando se cancela una solicitud o se queda sin operador.',
         ],
         'rescisiones' => [
             'titulo' => 'Rescisiones',

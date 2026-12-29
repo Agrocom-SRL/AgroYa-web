@@ -27,6 +27,7 @@ use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Busqueda\BusquedaProveedores;
 use App\Dominios\Proveedores\Infraestructura\Console\AsignarTitularPropioCommand;
 use App\Dominios\Proveedores\Infraestructura\Console\RecordarDocumentosDeOperadoresCommand;
+use App\Dominios\Proveedores\Infraestructura\Console\SepararEquipoAgrocomCommand;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use Illuminate\Support\Facades\Event;
@@ -88,7 +89,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([Console\RevisarTercerosCommand::class, AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);
+            $this->commands([Console\RevisarTercerosCommand::class, AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class, SepararEquipoAgrocomCommand::class]);
         }
     }
 }

@@ -89,7 +89,7 @@ final class ProveedoresFalsos implements LecturaProveedores
     {
         return array_values(array_filter(
             $this->proveedores,
-            fn (DatosProveedor $p): bool => $p->estaAprobado() && (($grupo === 'propio') === ($p->tipo === 'propio')),
+            fn (DatosProveedor $p): bool => $p->estaAprobado() && (($grupo === 'propio') === $p->tienePrioridad()),
         ));
     }
 

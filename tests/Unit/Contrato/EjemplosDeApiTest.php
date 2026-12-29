@@ -153,7 +153,7 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
         'listarMisServicios', 'finalizarSolicitud', 'rescindirSolicitud', 'enviarMensaje', 'listarMensajes',
         'verPreferenciasDeAviso', 'guardarPreferenciasDeAviso',
         // Disponibilidad del proveedor (ADR 0045, punto 8).
-        'cambiarMiDisponibilidad', 'cambiarDisponibilidadDeOperador',
+        'cambiarMiDisponibilidad',
         // Cliente: terrenos y solicitudes.
         'listarTerrenos', 'crearTerreno', 'actualizarTerreno', 'listarSolicitudes', 'crearSolicitud', 'estimarSolicitud',
         'publicarSolicitud', 'verSolicitud', 'cancelarSolicitud',

@@ -17,13 +17,10 @@ return [
         'capacidad_tanque_l' => 'capacidad del tanque',
         'proveedor_id' => 'operador',
         'operador_id' => 'operador',
-        'dron_id' => 'dron',
         'en_linea' => 'estado en línea',
         'lat' => 'latitud',
         'lng' => 'longitud',
         'equipo_id' => 'equipo',
-        'vigente_desde' => 'inicio de la vigencia',
-        'vigente_hasta' => 'fin de la vigencia',
     ],
 
     'errores' => [
@@ -33,7 +30,6 @@ return [
         'fotos_de_dron_llenas' => 'Un dron admite hasta :maximo fotos. Elimina una para subir otra.',
         'dron_ajeno' => 'No encontramos ese dron entre los tuyos.',
         'motivo_requerido' => 'Indica el motivo del rechazo.',
-        'equipo_ajeno' => 'No encontramos ese equipo entre los tuyos.',
         'dron_no_editable' => 'Un dron aprobado no se edita. Si es otro dron, regístralo como uno nuevo.',
         'operador_ajeno' => 'Ese operador no es de tu cuenta.',
         'integrante_no_disponible' => 'El :rol no está disponible: debe estar pendiente o aprobado.',
@@ -122,7 +118,7 @@ return [
             'fuera_de_vigencia' => 'Tu equipo de operador y dron no está vigente. Escribe a soporte.',
         ],
         'panel' => [
-            'proveedor_no_aprobado' => 'La cuenta o su proveedor no está aprobado.',
+            'proveedor_no_aprobado' => 'La cuenta del operador no está aprobada.',
             'operador_no_aprobado' => 'El operador no está aprobado.',
             'dron_no_aprobado' => 'El dron no está aprobado.',
             'documentos_operador_incompletos' => 'Faltan documentos del operador.',

@@ -93,7 +93,7 @@ beforeEach(function () {
         }
     });
 
-    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear', 'flota.dron.crear']);
+    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'flota.dron.crear']);
 
     $this->withoutMiddleware();
     $this->actingAs((new SecUser)->forceFill(['id' => ADMIN_OFICINA, 'name' => 'Oficina']), 'interno');
@@ -310,11 +310,11 @@ test('los formularios de alta de cliente y de proveedor piden el celular y ya no
     }
 });
 
-test('el administrador recibe los permisos de alta de clientes, proveedores y operadores', function () {
+test('el administrador recibe los permisos de alta de clientes y proveedores', function () {
     $permisos = (new ReflectionClassConstant(SeguridadSeeder::class, 'PERMISOS'))->getValue();
     $deApp = array_merge(...array_values((array) config('permisos_app', [])));
 
-    foreach (['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear'] as $codigo) {
+    foreach (['solicitudes.cliente.crear', 'proveedores.proveedor.crear'] as $codigo) {
         // El administrador recibe todo el catálogo del panel salvo los permisos que ejercen las cuentas de app.
         expect($permisos)->toHaveKey($codigo)->and($deApp)->not->toContain($codigo);
     }

@@ -66,6 +66,8 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
             'documento_identidad' => ['required_without:documento_numero', 'nullable', 'string', 'max:30'],
             // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
             'mayor_de_edad' => ['required', 'accepted'],
+            // Equipo Agrocom (ADR 0119): pide además su propio permiso, que verifica el controlador.
+            'es_de_agrocom' => ['sometimes', 'boolean'],
         ];
     }
 
