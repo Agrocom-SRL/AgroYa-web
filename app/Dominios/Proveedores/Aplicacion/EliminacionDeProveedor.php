@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Lo que Proveedores aporta a la eliminación de una cuenta de proveedor o operador (ADR 0047, puntos 3 y 6): los operadores
  * vinculados activos de la empresa de la que la cuenta es titular la impiden (hay que liberarlos); al ejecutarla se borran los
  * documentos (con sus archivos, por {@see RetiroDeDocumentos}: desde la F-A del ADR 0100 `ver_documentos` es de `Verificacion`,
- * nunca de este módulo) y los datos personales de la ficha: razón social, documento fiscal, teléfono y licencia. La
+ * nunca de este módulo) y los datos personales de la ficha: razón social, documentos de identidad y fiscal, teléfono y licencia. La
  * ficha y su historial de estados se conservan porque los servicios y las calificaciones la referencian.
  */
 final class EliminacionDeProveedor implements ParticipanteDeEliminacion
@@ -46,6 +46,7 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 
         DB::table('prv_proveedores')->whereIn('id', $proveedores)->update([
             'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),
+            'documento_identidad' => null,
             'documento_fiscal' => null,
             'telefono' => null,
         ]);

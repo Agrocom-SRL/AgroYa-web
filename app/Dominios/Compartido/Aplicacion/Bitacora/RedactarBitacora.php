@@ -24,7 +24,7 @@ final class RedactarBitacora
     /** Claves de la bitácora que llevan identidad, contacto o texto libre escrito por una persona. */
     public const array CLAVES_PERSONALES = [
         'name', 'username', 'email', 'telefono', 'password', 'remember_token',
-        'nombres', 'apellidos', 'documento_numero', 'fecha_nacimiento',
+        'nombres', 'apellidos', 'documento_numero', 'documento_identidad', 'fecha_nacimiento',
         'razon_social', 'nombre_comercial', 'documento_fiscal', 'direccion', 'nombre', 'celular',
         'foto_perfil_ref', 'archivo', 'archivo_ref', 'nombre_original', 'uuid_dispositivo',
         'texto', 'detalle', 'asunto', 'comentario', 'motivo', 'nota', 'observaciones', 'detalle_hectareas',
