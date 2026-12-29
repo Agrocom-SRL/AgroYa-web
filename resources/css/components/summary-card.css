@@ -85,3 +85,9 @@
     gap: var(--ag-space-2);
     margin-top: var(--ag-space-1);
 }
+
+.ag-summary-card__media {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--ag-space-3);
+}

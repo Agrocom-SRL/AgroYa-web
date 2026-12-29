@@ -210,6 +210,12 @@
                                         <x-molecules.row-action kind="ver" :href="route('panel.cuentas.clientes.show', $cliente)" icon="visibility" :label="__('solicitudes.clientes.ver')" />
                                     </x-slot:ver>
 
+                                    @if (isset($urlsCalificacion[$cliente->usuario_id]))
+                                        <x-slot:permisos>
+                                            <x-molecules.row-action kind="permisos" :href="$urlsCalificacion[$cliente->usuario_id]" icon="star" :label="__('ui.navegacion.ver_calificacion')" />
+                                        </x-slot:permisos>
+                                    @endif
+
                                     @if ($conAprobar)
                                         <x-slot:aprobar>
                                             <x-molecules.row-action kind="aprobar" type="submit" :form="'cliente-aprobar-form-'.$cliente->id" icon="check_circle" :label="__('solicitudes.clientes.aprobar')" />

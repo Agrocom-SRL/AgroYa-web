@@ -9,7 +9,7 @@
     - ver → info-outline · revisar → distintivo-1-outline (violeta, ícono `fact_check`; solo la
       cola de documentos, donde abre el modal de revisión: en el resto, revisar es Ver) · editar → warning-outline · aprobar → success-outline
     - permisos → distintivo-1-outline (violeta: no es un estado ni una baja; lleva a la
-      asignación de permisos de un rol)
+      asignación de permisos de un rol, o en Cuentas a la calificación de la cuenta)
     - transicion → `<tono>-outline` del estado de llegada (prop `tone`); `danger` se
       traduce a `alert` (el rojo vino es solo de Eliminar) y suspender, bloquear u
       ocultar usan `neutral` (gris)

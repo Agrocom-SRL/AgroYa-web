@@ -11,6 +11,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Indicadores\Contratos\EnlaceACalificacion;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
@@ -96,6 +97,7 @@ final class ClientesController
             ->withQueryString();
 
         return view('solicitudes::pages.clientes.index', [
+            'urlsCalificacion' => app(EnlaceACalificacion::class)->para($request, 'cliente', $clientes->getCollection()->pluck('usuario_id')->all(), __('solicitudes.clientes.titulo')),
             ...$this->autorizacion->cascara($request),
             'clientes' => $clientes,
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'orden' => $orden],
@@ -194,6 +196,7 @@ final class ClientesController
         return view('solicitudes::pages.clientes.show', [
             'contactosDeReferencia' => $contactos->deCuentas([$cliente->usuario_id])[$cliente->usuario_id] ?? [],
             ...$cascara,
+            'urlCalificacion' => app(EnlaceACalificacion::class)->para($request, 'cliente', [$cliente->usuario_id], $cliente->nombre)[$cliente->usuario_id] ?? null,
             'cliente' => $cliente,
             'cuenta' => $cuentas->porIds([$cliente->usuario_id])[$cliente->usuario_id] ?? null,
             'solicitudes' => $solicitudes,

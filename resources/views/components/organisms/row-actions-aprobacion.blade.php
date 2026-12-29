@@ -16,6 +16,7 @@
     - url-resolver (string): destino del POST.
     - modal-base (string): prefijo único del id de los modales (uno por fila).
     - href-ver (string|null), label-ver (string|null): enlace a la ficha. Sin `href-ver` no hay «Ver».
+    - href-calificacion (string|null): enlace a la calificación de la cuenta.
 --}}
 @props([
     'acciones' => [],
@@ -25,6 +26,7 @@
     'modalBase',
     'hrefVer' => null,
     'labelVer' => null,
+    'hrefCalificacion' => null,
 ])
 
 @php
@@ -52,6 +54,12 @@
         <x-slot:ver>
             <x-molecules.row-action kind="ver" :href="$hrefVer" icon="visibility" :label="$labelVer ?? __('ui.tabla.ver')" />
         </x-slot:ver>
+    @endif
+
+    @if ($hrefCalificacion)
+        <x-slot:permisos>
+            <x-molecules.row-action kind="permisos" :href="$hrefCalificacion" icon="star" :label="__('ui.navegacion.ver_calificacion')" />
+        </x-slot:permisos>
     @endif
 
     @if ($aprobar)
