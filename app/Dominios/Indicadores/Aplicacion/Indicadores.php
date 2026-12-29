@@ -50,15 +50,18 @@ final class Indicadores implements IndicadoresDeCuentas
         $revision = $this->actividad->idsDeRevision();
         DB::table('ind_posiciones')->whereIn('usuario_id', $revision)->delete();
 
-        $total = 0;
+        $vivas = [];
         foreach ($this->directorios as $directorio) {
             foreach ($directorio->usuarios() as $usuarioId) {
                 $this->guardar($usuarioId, $revision);
-                $total++;
+                $vivas[] = $usuarioId;
             }
         }
 
-        return $total;
+        // Las cuentas que ya no son de un cliente u operador dejan de contarse en el resumen.
+        DB::table('ind_posiciones')->whereNotIn('usuario_id', $vivas)->whereNull('vetado_en')->delete();
+
+        return count($vivas);
     }
 
     public function aplicar(Builder $consulta, string $tipo, string $columnaUsuario, ?string $nivel, ?string $orden): void

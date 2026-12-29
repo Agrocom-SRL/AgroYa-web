@@ -104,3 +104,17 @@ test('usar la sesión registra la actividad como mucho una vez al día', functio
 
     expect($primera)->toStartWith(now()->toDateString())->and($ultima())->toBe($primera);
 });
+
+test('el operador titular tiene indicador y la tarea diaria lo guarda', function () {
+    $cuenta = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create();
+    DB::table('sec_usuarios')->where('id', $cuenta->id)->update(['ultima_actividad_en' => now(), 'created_at' => now()->subYear()]);
+    $proveedor = DB::table('prv_proveedores')->insertGetId([
+        'usuario_titular_id' => $cuenta->id, 'tipo' => 'independiente', 'razon_social' => 'Titular', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('prv_operadores')->insert(['proveedor_id' => $proveedor, 'usuario_id' => $cuenta->id, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->artisan('indicadores:recalcular')->assertSuccessful();
+
+    expect(app(IndicadoresDeCuentas::class)->deListado([$cuenta->id]))->toBe([$cuenta->id => ['posicion' => 0, 'nivel' => 'activo']])
+        ->and(app(IndicadoresDeCuentas::class)->deFicha($cuenta->id))->not->toBeNull();
+});
