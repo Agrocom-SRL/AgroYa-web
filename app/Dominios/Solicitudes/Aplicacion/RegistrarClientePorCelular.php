@@ -11,7 +11,6 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Support\Facades\DB;
 
@@ -58,14 +57,10 @@ final class RegistrarClientePorCelular
             $this->celular->aceptarDocumentosLegales($usuarioId, TipoCuenta::Cliente, $datos['acepta_terminos_version'] ?? null, $datos['acepta_privacidad_version'] ?? null);
 
             // Nace `pendiente` (ADR 0046): arma sus terrenos y borradores, pero no publica ni negocia hasta la aprobación.
-            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
 
             $cliente = $this->estados->registrar([
                 'usuario_id' => $usuarioId,
-                'tipo' => TipoCliente::Persona,
-                'razon_social' => $nombreCompleto,
-                'empresa' => $empresa,
-                'documento_fiscal' => null,
+                'nombre' => $nombreCompleto,
                 'telefono' => $telefono,
                 'created_by' => $usuarioId,
                 'updated_by' => $usuarioId,

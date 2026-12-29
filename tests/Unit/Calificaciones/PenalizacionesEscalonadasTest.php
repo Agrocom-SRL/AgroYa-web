@@ -78,7 +78,7 @@ beforeEach(function () {
         DB::table($tabla)->delete();
     }
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => PE_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => PE_CLIENTE, 'nombre' => 'Cliente Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [7 => new DatosProveedor(7, PE_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado')],

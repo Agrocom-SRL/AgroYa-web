@@ -10,8 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Cuerpo de `POST /panel/cuentas/clientes`: la oficina registra a mano a un cliente
  * con los mismos datos que la app ({@see RegistrarClientePorCelular}):
- * nombre, apellido, celular, correo, empresa (opcional). Un cliente siempre nace
- * como Persona con razon_social = nombre + apellido. El formulario manda tres filas
+ * nombre, apellido, celular y correo.
+ * El formulario manda tres filas
  * de contacto de referencia (opcionales siempre) y cuál es el principal, no una lista.
  * Sin usuario ni contraseña (ADR 0086, enmienda del 2026-12-17). Un `username` o
  * `password` que aún llegue no se valida y se ignora.
@@ -50,25 +50,20 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
 
         $this->merge(['contactos' => $contactos]);
         ReglasDeContacto::normalizarCorreo($this);
-        // Fija tipo = persona y documento_fiscal = null para alinear con el registro de la app.
-        $this->merge(['tipo' => 'persona', 'documento_fiscal' => null]);
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
         $reglas = RegistrarClienteRequest::reglasDeRegistro();
-        // Quita campos que el panel no pide: tipo (se fija a persona), razon_social (= nombre + apellido),
-        // documento_fiscal (= null), documento_tipo/numero/nombres/apellidos (documentos de la persona),
-        // username, password (sin usuario/contraseña en el panel).
-        unset($reglas['tipo'], $reglas['username'], $reglas['password'], $reglas['razon_social'], $reglas['documento_fiscal'], $reglas['documento_tipo'], $reglas['documento_numero'], $reglas['nombres'], $reglas['apellidos']);
+        // Quita lo que el panel no pide: documento de identidad, usuario y contraseña.
+        unset($reglas['username'], $reglas['password'], $reglas['documento_tipo'], $reglas['documento_numero'], $reglas['nombres'], $reglas['apellidos']);
 
         return [
             ...$reglas,
             'nombre' => ['required', 'string', 'max:150'],  // Nombre de pila de la persona.
             'apellido' => ['required', 'string', 'max:150'],  // Apellido de la persona.
             'email' => ReglasDeContacto::correoObligatorio(TipoCuenta::Cliente),
-            'empresa' => ['nullable', 'string', 'max:150'],  // Empresa de referencia opcional (ADR 0096).
             'contactos' => ['nullable', 'array', 'max:'.self::FILAS_DE_CONTACTO],  // Contactos de referencia siempre opcionales.
         ];
     }

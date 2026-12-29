@@ -104,7 +104,7 @@ function editarCuenta(string $nombre, int $rol): SecUser
 function editarCliente(int $usuarioId): int
 {
     return DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $usuarioId, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuarioId}", 'telefono' => '70012345',
+        'usuario_id' => $usuarioId, 'nombre' => "Cliente {$usuarioId}", 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 }

@@ -51,8 +51,8 @@ beforeEach(function () {
 
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => AC_PROVEEDOR_ID, 'usuario_titular_id' => AC_USUARIO, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => AC_PROVEEDOR_ID, 'usuario_titular_id' => AC_USUARIO, 'tipo' => 'independiente', 'nombre' => 'Juana Mamani',
+        'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => AC_OPERADOR_ID, 'proveedor_id' => AC_PROVEEDOR_ID, 'usuario_id' => AC_USUARIO, 'estado' => 'pendiente',

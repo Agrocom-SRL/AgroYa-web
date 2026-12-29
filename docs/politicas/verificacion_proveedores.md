@@ -52,14 +52,14 @@ Cada archivo es una versión del requisito (ADR 0073): con la cuenta aprobada, s
 
 | Sujeto | Qué se pide |
 |---|---|
-| Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); documento fiscal si es empresa y domicilio de operación como datos del registro |
+| Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); y domicilio de operación como datos del registro |
 | Operador | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
 | Cliente | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias, ADR 0098), las mismas que el operador, por `PUT /api/verificacion/selfie` y `PUT /api/verificacion/documento` con `tipo` |
 | Dron | Marca, modelo, capacidad del tanque y las fotos del equipo que el proveedor elija (al menos una; ADR 0091). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
 
 La identidad del titular y del operador la cubre además la verificación de identidad (selfie y documento). El operador registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un operador y un dron con al menos una foto aprobada; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
 
-Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, logo, NIT, razón social y nombre comercial.
+Un cliente y un operador son una persona (ADR 0115): no se registran empresa, razón social ni documento fiscal.
 
 ## Proceso
 
@@ -72,9 +72,9 @@ Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, log
 
 El administrador puede crear cuentas de app desde el panel y aprobarlas él mismo, con la misma regla de una cuenta de cada tipo por persona; nadie aprueba su propia cuenta desde la app. Si la persona no tiene su documento a la mano, el administrador adjunta el que tenga o deja un archivo marcador que genera el sistema, y escribe el motivo («verificado en persona en la oficina»). La verificación queda marcada como **«cargada por administrador, sin documento de la persona»** en la ficha, la cola de revisión, el historial y la bitácora, y la app le pide a la persona completar su selfie y su documento. La marca existe para que nadie confunda una aprobación por decisión de la oficina con una verificación documental.
 
-## Operadores de una empresa
+## Proveedores con varios operadores
 
-Cada operador de una empresa tiene su **cuenta propia** de proveedor, con su verificación de identidad y su licencia, y la empresa tiene un **encargado** con su propia cuenta, que gestiona el vínculo. El vínculo se crea por invitación del encargado o por solicitud del operador con el código de la empresa, y necesita el consentimiento de los dos. El encargado puede **liberar** al operador para que trabaje por su cuenta con la misma cuenta, sin volver a registrarse como operador ni repetir su selfie y su documento; para ofrecer por su cuenta, el operador liberado completa lo que pide un proveedor independiente (dron con fotos, domicilio de operación) y un administrador lo aprueba. El cliente ve el equipo, y quién es el operador, solo después de adjudicar. En nombre de la empresa **ofrece el encargado**, con un equipo de la empresa; puede delegar la oferta a operadores concretos (opción apagada por defecto) y el operador sin delegación ve el mapa pero no ofrece (ADR 0045, punto 36; ADR 0046, punto 38).
+No se crean nuevos (ADR 0115). En los heredados cada operador conserva su **cuenta propia**, con su verificación de identidad; el titular gestiona el vínculo y puede liberarlo. El cliente ve el equipo, y a la persona operadora que lo atiende, solo después de adjudicar.
 
 ## Equipo del servicio
 

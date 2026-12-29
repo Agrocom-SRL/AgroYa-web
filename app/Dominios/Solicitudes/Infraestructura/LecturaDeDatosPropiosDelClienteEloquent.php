@@ -26,10 +26,7 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
         $porSubir = $this->verificacion->sinSubir('cliente', $cliente->id);
 
         return new DatosPropiosDelCliente(
-            tipo: $cliente->tipo->value,
-            razonSocial: $cliente->razon_social,
-            empresa: $cliente->empresa,
-            documentoFiscal: $cliente->documento_fiscal,
+            nombre: $cliente->nombre,
             estado: $cliente->estado->value,
             // El motivo solo se entrega cuando explica un rechazo, un bloqueo o una baja; en `pendiente` y `aprobado` no aplica.
             motivoEstado: $cliente->estado === EstadoAprobacion::Aprobado || $cliente->estado === EstadoAprobacion::Pendiente ? null : $cliente->motivo_estado,

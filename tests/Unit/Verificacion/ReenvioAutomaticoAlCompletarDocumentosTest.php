@@ -58,16 +58,16 @@ beforeEach(function () {
 function radCliente(string $estado): void
 {
     DB::table('sol_clientes')->insert([
-        'id' => RAD_CLIENTE_ID, 'usuario_id' => RAD_USUARIO_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Cliente de prueba',
-        'documento_fiscal' => null, 'telefono' => null, 'estado' => $estado, 'created_at' => now(), 'updated_at' => now(),
+        'id' => RAD_CLIENTE_ID, 'usuario_id' => RAD_USUARIO_CLIENTE, 'nombre' => 'Cliente de prueba',
+        'telefono' => null, 'estado' => $estado, 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
 function radOperador(string $estado): void
 {
     DB::table('prv_proveedores')->insert([
-        'id' => RAD_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => RAD_USUARIO_OPERADOR, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones de prueba',
-        'documento_fiscal' => '999', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+        'id' => RAD_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => RAD_USUARIO_OPERADOR, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones de prueba',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('prv_operadores')->insert([
         'id' => RAD_OPERADOR_ID, 'proveedor_id' => RAD_PROVEEDOR_TERCERO_ID, 'usuario_id' => RAD_USUARIO_OPERADOR, 'estado' => $estado,

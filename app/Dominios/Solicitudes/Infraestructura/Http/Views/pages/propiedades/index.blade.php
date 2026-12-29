@@ -58,7 +58,7 @@
                     <x-slot:action>
                         <a href="{{ route('panel.cuentas.propiedades.index') }}">{{ __('solicitudes.propiedades.filtro_cliente_quitar') }}</a>
                     </x-slot:action>
-                    {{ __('solicitudes.propiedades.filtro_cliente_titulo', ['cliente' => $clienteFiltro->razon_social]) }}
+                    {{ __('solicitudes.propiedades.filtro_cliente_titulo', ['cliente' => $clienteFiltro->nombre]) }}
                 </x-molecules.alert-strip>
             @endif
 
@@ -144,7 +144,7 @@
                                     <span class="ag-solicitudes__sub">{{ $propiedad->cultivo }}</span>
                                 @endif
                             </span>
-                            <span role="cell">{{ $propiedad->cliente->razon_social ?? '—' }}</span>
+                            <span role="cell">{{ $propiedad->cliente->nombre ?? '—' }}</span>
                             <span role="cell">{{ $ubicacionDeFila($propiedad) }}</span>
                             <span role="cell" class="ag-solicitudes__cifra">{{ $propiedad->hectareas !== null ? number_format((float) $propiedad->hectareas, 2, ',', '.') : '—' }}</span>
                             <span role="cell" class="ag-solicitudes__cifra">{{ $propiedad->fotos_count }}</span>

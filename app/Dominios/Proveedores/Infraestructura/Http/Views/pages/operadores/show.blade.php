@@ -34,7 +34,7 @@
 --}}
 @php
     // Sin nombre de persona en la cuenta, el nombre con el que se registró.
-    $nombreOperador = $cuenta->nombre ?? ($proveedor->razon_social ?: "#{$operador->usuario_id}");
+    $nombreOperador = $cuenta->nombre ?? ($proveedor->nombre ?: "#{$operador->usuario_id}");
 @endphp
 <x-templates.panel-shell :title="$nombreOperador" :tema="$tema">
     <x-templates.panel-layout
@@ -54,9 +54,6 @@
 
             @php
                 $subtitulo = null;
-                if ($esIndependiente && $proveedor->empresa && $proveedor->empresa !== $nombreOperador) {
-                    $subtitulo = __('proveedores.operadores.detalle_subtitulo_empresa', ['empresa' => $proveedor->empresa]);
-                }
             @endphp
             <x-organisms.page-header
                 :title="$nombreOperador"
@@ -124,9 +121,6 @@
             @php
                 // Contar campos reales que se muestran
                 $camposConteo = 3; // Nombre, Correo, Teléfono siempre
-                if ($esIndependiente && $proveedor->empresa) {
-                    $camposConteo++;
-                }
                 $camposConteo++; // Puede ofertar siempre
             @endphp
             <x-molecules.form-layout>
@@ -146,14 +140,6 @@
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $proveedor->telefono ?? __('proveedores.sin_dato') }}</p>
                     </div>
-                    {{-- Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular
-                         independiente; el operador de una empresa ya muestra la suya como «campo_proveedor». --}}
-                    @if ($esIndependiente && $proveedor->empresa)
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_empresa') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ $proveedor->empresa }}</p>
-                        </div>
-                    @endif
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
                         <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>

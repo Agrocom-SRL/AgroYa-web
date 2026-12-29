@@ -44,7 +44,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
     }
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => SD_TITULAR, 'tipo' => $tipo, 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => SD_TITULAR, 'tipo' => $tipo, 'nombre' => 'Proveedor', 'telefono' => null, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 11, 'proveedor_id' => 1, 'usuario_id' => SD_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     if ($documentos) {

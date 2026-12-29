@@ -14,6 +14,7 @@ use App\Dominios\Flota\Contratos\EquiposDeOfertas;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
@@ -21,6 +22,7 @@ use App\Dominios\Negociacion\Infraestructura\Eloquent\Cancelacion;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudNegociable;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
@@ -52,8 +54,10 @@ final class Negociar
     public const string LADO_PROVEEDOR = 'proveedor';
 
     public function __construct(
+        private readonly LecturaIntegrantesDeEquipo $integrantesDeEquipo,
         private readonly PasosDeSolicitud $solicitudes,
         private readonly LecturaProveedores $proveedores,
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly LecturaEquipos $equipos,
         private readonly EquiposDeOfertas $equiposDeOfertas,
         private readonly FlotaDeLaCuenta $flota,
@@ -146,7 +150,7 @@ final class Negociar
 
                 $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$oferta->id}", [
                     'solicitud' => $solicitudId,
-                    'proveedor' => $proveedor->razonSocial,
+                    'proveedor' => $this->nombreVisible->de($proveedor, $this->integrantesDeEquipo->integrantes($equipo->equipoId)?->operadorId),
                     'precio' => $precio,
                 ], $solicitudId, [$solicitud->clienteUsuarioId], $this->usuariosDe($proveedor->id));
 
@@ -225,7 +229,7 @@ final class Negociar
 
             $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$nueva->id}", [
                 'solicitud' => $solicitud->id,
-                'proveedor' => $this->nombreDeProveedor($actual->proveedor_id),
+                'proveedor' => $this->nombreDeProveedor($actual->proveedor_id, $actual->equipo_id),
                 'precio' => $precio,
             ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
@@ -286,7 +290,7 @@ final class Negociar
 
             $this->avisos->avisar('solicitud_adjudicada', "solicitud_adjudicada:{$solicitud->id}", [
                 'solicitud' => $solicitud->id,
-                'proveedor' => $proveedor->razonSocial,
+                'proveedor' => $this->nombreVisible->de($proveedor, $this->integrantesDeEquipo->integrantes($equipo->equipoId)?->operadorId),
                 'precio' => (string) $actual->precio_ha,
             ], $solicitud->id, [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
@@ -686,9 +690,11 @@ final class Negociar
         return $nota === '' ? null : $nota;
     }
 
-    private function nombreDeProveedor(int $proveedorId): string
+    private function nombreDeProveedor(int $proveedorId, ?int $equipoId): string
     {
-        return $this->proveedores->proveedor($proveedorId)->razonSocial ?? '';
+        $proveedor = $this->proveedores->proveedor($proveedorId);
+
+        return $proveedor === null ? '' : $this->nombreVisible->de($proveedor, $equipoId === null ? null : $this->integrantesDeEquipo->integrantes($equipoId)?->operadorId);
     }
 
     /**

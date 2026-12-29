@@ -9,7 +9,6 @@
             "token_de_verificacion": "<token-de-verificacion>",
             "nombre": "Rosario",
             "apellido": "Antelo Paz",
-            "empresa": "Agropecuaria San Rafael",
             "documento_identidad": {
                 "tipo": "ci",
                 "numero": "4821937"

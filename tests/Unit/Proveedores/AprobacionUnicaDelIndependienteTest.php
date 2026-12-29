@@ -49,8 +49,8 @@ function auIndependiente(string $estado = 'pendiente'): void
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => AU_USUARIO, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => $estado, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => AU_USUARIO, 'tipo' => 'independiente', 'nombre' => 'Juana Mamani',
+        'telefono' => '+59170099887', 'estado' => $estado, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => AU_OPERADOR_ID, 'proveedor_id' => AU_PROVEEDOR_ID, 'usuario_id' => AU_USUARIO, 'estado' => $estado,
@@ -63,8 +63,8 @@ function auOperadorDeEmpresa(string $estado = 'pendiente'): void
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => null, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones Oriente SRL',
-        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => 'aprobado', 'aprobado_en' => $ahora,
+        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => null, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones Oriente SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'aprobado_en' => $ahora,
         'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
@@ -179,8 +179,8 @@ function auTerceroConTitularOperador(string $estadoProveedor, string $estadoTitu
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => AU_USUARIO, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones Oriente SRL',
-        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => $estadoProveedor, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => AU_USUARIO, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones Oriente SRL',
+        'telefono' => null, 'estado' => $estadoProveedor, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => AU_OPERADOR_ID, 'proveedor_id' => AU_PROVEEDOR_ID, 'usuario_id' => AU_USUARIO, 'estado' => $estadoTitular,

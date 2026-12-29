@@ -37,7 +37,7 @@ final class BusquedaProveedores extends BusquedaEloquent
     /** @return list<string> */
     protected function columnas(): array
     {
-        return ['razon_social', 'documento_fiscal'];
+        return ['nombre'];
     }
 
     protected function icono(): string
@@ -54,8 +54,7 @@ final class BusquedaProveedores extends BusquedaEloquent
     protected function fila(Model $modelo): ResultadoBusqueda
     {
         return new ResultadoBusqueda(
-            titulo: $modelo->razon_social,
-            detalle: $modelo->documento_fiscal,
+            titulo: $modelo->nombre,
             href: route('panel.cuentas.proveedores.show', $modelo),
         );
     }

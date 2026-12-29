@@ -85,10 +85,10 @@ beforeEach(function () {
     $this->actingAs((new SecUser)->forceFill(['id' => 950, 'name' => 'Oficina']), 'interno');
 });
 
-function propCliente(string $razonSocial, string $telefono): int
+function propCliente(string $nombre, string $telefono): int
 {
     return DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => random_int(1000, 999999), 'tipo' => 'persona', 'razon_social' => $razonSocial, 'telefono' => $telefono,
+        'usuario_id' => random_int(1000, 999999), 'nombre' => $nombre, 'telefono' => $telefono,
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 }

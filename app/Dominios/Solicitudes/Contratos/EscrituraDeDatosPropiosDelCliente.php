@@ -10,8 +10,7 @@ namespace App\Dominios\Solicitudes\Contratos;
 interface EscrituraDeDatosPropiosDelCliente
 {
     /**
-     * Actualiza la empresa de referencia opcional (ADR 0096, punto 3) del cliente de la cuenta; no hace nada
-     * si la cuenta no tiene ficha de cliente. Deja su propia bitácora de auditoría (el modelo la registra).
+     * Mantiene el nombre visible al día con el de la persona de la cuenta (ADR 0115). No toca al proveedor `propio`.
      */
-    public function actualizarEmpresa(int $usuarioId, ?string $empresa, int $autorId): void;
+    public function actualizarNombre(int $usuarioId, string $nombre, int $autorId): void;
 }

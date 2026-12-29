@@ -110,8 +110,7 @@ function avEmpresa(string $prefijo): array
         'email' => "titular.{$prefijo}@correo.test",
         'password' => 'abcd',
         'telefono' => '+59170'.random_int(100000, 999999),
-        'razon_social' => "Fumigaciones {$prefijo}",
-        'documento_fiscal' => strtoupper($prefijo).random_int(1000, 9999),
+        'nombre' => "Fumigaciones {$prefijo}",
     ]);
 
     $registrar = app(RegistrarOperador::class);

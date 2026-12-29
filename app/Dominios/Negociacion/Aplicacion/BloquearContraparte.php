@@ -2,12 +2,14 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Bloqueo;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Solicitudes\Contratos\DatosContextoSolicitud;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
@@ -33,12 +35,14 @@ final class BloquearContraparte
     public const string MOTIVO_DE_CIERRE = 'bloqueo';
 
     public function __construct(
+        private readonly LecturaIntegrantesDeEquipo $integrantesDeEquipo,
         private readonly Participantes $participantes,
         private readonly Bloqueos $bloqueos,
         private readonly PasosDeSolicitud $solicitudes,
         private readonly MaquinaEstadosOferta $estados,
         private readonly Negociar $negociar,
         private readonly LecturaProveedores $proveedores,
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly LecturaContextoSolicitudes $contexto,
     ) {}
 
@@ -119,7 +123,11 @@ final class BloquearContraparte
     public function nombreDeLaContraparte(Bloqueo $bloqueo, ?array $contexto = null): string
     {
         if ($bloqueo->bloqueado_por === Participantes::CLIENTE) {
-            return $this->proveedores->proveedor($bloqueo->proveedor_id)->razonSocial ?? "#{$bloqueo->proveedor_id}";
+            $proveedor = $this->proveedores->proveedor($bloqueo->proveedor_id);
+            $equipoId = Oferta::query()->where('solicitud_id', $bloqueo->solicitud_id)->where('proveedor_id', $bloqueo->proveedor_id)->latest('id')->value('equipo_id');
+            $operadorId = $equipoId === null ? null : $this->integrantesDeEquipo->integrantes((int) $equipoId)?->operadorId;
+
+            return $proveedor === null ? "#{$bloqueo->proveedor_id}" : $this->nombreVisible->de($proveedor, $operadorId);
         }
 
         $contexto ??= $this->contexto->porIds([$bloqueo->solicitud_id]);

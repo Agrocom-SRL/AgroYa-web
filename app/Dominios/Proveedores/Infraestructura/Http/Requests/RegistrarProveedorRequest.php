@@ -48,7 +48,6 @@ final class RegistrarProveedorRequest extends FormRequest
             ...ReglasDeCuenta::reglas(),
             // E.164 con Bolivia por defecto (ADR 0046): único entre las cuentas de proveedor.
             'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
-            'razon_social' => ['required', 'string', 'max:150'],
             // Datos de la persona (el operador o el titular): el administrador los revisa al aprobar.
             'nombres' => ['required', 'string', 'max:80'],
             'apellidos' => ['required', 'string', 'max:80'],
@@ -57,7 +56,6 @@ final class RegistrarProveedorRequest extends FormRequest
             'documento_tipo' => ['nullable', 'string', Rule::in(ReglasDeContacto::tiposDeDocumento())],
             'documento_numero' => ['nullable', 'string', 'max:40'],
             'documento_identidad' => ['required_without:documento_numero', 'nullable', 'string', 'max:30'],
-            'documento_fiscal' => ['required', 'string', 'max:30'],
         ];
     }
 

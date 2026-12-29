@@ -16,10 +16,7 @@ final readonly class DatosPropiosDelProveedor
     public function __construct(
         public string $rol,
         public string $tipo,
-        public string $razonSocial,
-        /** Dato de referencia opcional que declaró el titular independiente (ADR 0096, punto 3); `null` si no la declaró o es operador de una empresa. */
-        public ?string $empresa,
-        public ?string $documentoFiscal,
+        public string $nombre,
         public string $estado,
         public ?string $motivoEstado,
         public ?string $aprobadoEn,

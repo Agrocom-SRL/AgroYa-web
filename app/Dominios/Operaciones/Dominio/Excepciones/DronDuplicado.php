@@ -12,7 +12,7 @@ use RuntimeException;
  * bloquea el re-alta con el mismo identificador). El caso de uso que
  * persiste `Dron` captura la `QueryException` y la relanza como esta
  * excepción — nunca deja propagarse el 500 crudo del motor de base de datos.
- * Mismo criterio que `ClienteDuplicado` en Comercial.
+ * Mismo criterio que los demás duplicados del panel.
  */
 final class DronDuplicado extends RuntimeException
 {

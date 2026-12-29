@@ -20,7 +20,7 @@ final class LecturaNegociacionParaPanelEloquent implements LecturaNegociacionPar
         $negociaciones = $ofertas->groupBy('proveedor_id')->map(function ($delProveedor, $proveedorId): array {
             return [
                 'proveedor_id' => (int) $proveedorId,
-                'proveedor' => $this->proveedores->proveedor((int) $proveedorId)->razonSocial ?? "#{$proveedorId}",
+                'proveedor' => $this->proveedores->proveedor((int) $proveedorId)->nombre ?? "#{$proveedorId}",
                 'vigente' => $delProveedor->contains(fn (Oferta $oferta): bool => $oferta->estado === EstadoOferta::Vigente),
                 'ofertas' => $delProveedor->map(fn (Oferta $oferta): array => [
                     'numero' => $oferta->numero,

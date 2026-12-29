@@ -119,8 +119,8 @@
                                 {{ ($clientes->currentPage() - 1) * $clientes->perPage() + $loop->iteration }}
                             </span>
                             <span role="cell">
-                                <span class="ag-solicitudes__nombre">{{ $cliente->razon_social }}</span>
-                                <span class="ag-solicitudes__sub">{{ implode(' · ', array_filter([$cliente->empresa, $cliente->telefono])) ?: __('solicitudes.clientes.sin_contacto') }}</span>
+                                <span class="ag-solicitudes__nombre">{{ $cliente->nombre }}</span>
+                                <span class="ag-solicitudes__sub">{{ $cliente->telefono ?: __('solicitudes.clientes.sin_contacto') }}</span>
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
@@ -156,7 +156,7 @@
                                     <x-molecules.confirm-modal
                                         :id="'cliente-rechazar-modal-'.$cliente->id"
                                         :form-id="'cliente-rechazar-form-'.$cliente->id"
-                                        :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->razon_social])"
+                                        :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->nombre])"
                                         :message="__('solicitudes.clientes.rechazar_mensaje')"
                                         :confirm-label="__('solicitudes.clientes.rechazar')"
                                         tone="alert"
@@ -181,7 +181,7 @@
                                     <x-molecules.confirm-modal
                                         :id="'cliente-suspender-modal-'.$cliente->id"
                                         :form-id="'cliente-suspender-form-'.$cliente->id"
-                                        :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->razon_social])"
+                                        :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->nombre])"
                                         :message="__('solicitudes.clientes.suspender_mensaje')"
                                         :confirm-label="__('solicitudes.clientes.suspender')"
                                         tone="neutral"

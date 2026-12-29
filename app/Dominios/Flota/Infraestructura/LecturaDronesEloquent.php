@@ -35,7 +35,9 @@ final class LecturaDronesEloquent implements LecturaDrones
 
     public function tieneDronConFotosSubidas(int $proveedorId): bool
     {
+        // Con `ONLY_FULL_GROUP_BY` (modo estricto) solo se puede seleccionar la columna agrupada.
         return DB::table('flo_dron_fotos')
+            ->select('dron_id')
             ->whereIn('dron_id', $this->dronesVivosDe($proveedorId)->select('id'))
             ->whereIn('estado', ['en_revision', 'aprobada'])
             ->whereNull('deleted_at')

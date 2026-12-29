@@ -71,7 +71,7 @@ function pagMundo(): void
 function pagCliente(int $usuario): int
 {
     return DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuario}", 'telefono' => '70012345',
+        'usuario_id' => $usuario, 'nombre' => "Cliente {$usuario}", 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 }

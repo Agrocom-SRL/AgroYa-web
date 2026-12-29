@@ -3,6 +3,7 @@
 namespace App\Dominios\Proveedores\Infraestructura;
 
 use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
+use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 
 /**
@@ -11,15 +12,15 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
  */
 final class EscrituraDeDatosPropiosDelProveedorEloquent implements EscrituraDeDatosPropiosDelProveedor
 {
-    public function actualizarEmpresa(int $usuarioId, ?string $empresa, int $autorId): void
+    public function actualizarNombre(int $usuarioId, string $nombre, int $autorId): void
     {
         $proveedor = Proveedor::query()->where('usuario_titular_id', $usuarioId)->first();
 
-        if ($proveedor === null) {
+        if ($proveedor === null || $proveedor->tipo === TipoProveedor::Propio) {
             return;
         }
 
-        $proveedor->empresa = $empresa;
+        $proveedor->nombre = mb_substr($nombre, 0, 150);
         $proveedor->updated_by = $autorId;
         $proveedor->save();
     }

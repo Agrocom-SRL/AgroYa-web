@@ -4,7 +4,6 @@ namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
-use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\Excepciones\EdicionDeDatosNoPermitida;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -16,11 +15,11 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Editar los datos propios de la cuenta (`PATCH /api/cuenta/mis-datos`): nombres y apellidos mientras la identidad no esté
- * verificada, el correo de respaldo y la empresa de referencia opcional (ADR 0096, punto 3). No pide contraseña: las
+ * verificada, y el correo de respaldo. No pide contraseña: las
  * cuentas de las apps no tienen (ADR 0082, enmienda del 2026-12-16) y la sesión del dispositivo, abierta con el celular
  * verificado, es la autenticación. El alcance es la cuenta del token; lo que se puede editar lo dice
- * {@see ConsultarMisDatos} (una sola fuente). `empresa` vive en `sol_clientes` y `prv_proveedores`, fuera de Seguridad:
- * se escribe por los contratos del módulo dueño (ADR 0003, regla 2), nunca por un modelo ajeno. El correo anterior
+ * {@see ConsultarMisDatos} (una sola fuente). El nombre visible vive en `sol_clientes` y `prv_proveedores`, fuera de
+ * Seguridad: se escribe por los contratos del módulo dueño (ADR 0003, regla 2), nunca por un modelo ajeno. El correo anterior
  * recibe un aviso; el correo no se escribe en la bitácora ni en logs.
  */
 final class EditarMisDatos
@@ -32,7 +31,7 @@ final class EditarMisDatos
     ) {}
 
     /**
-     * @param  array{nombres?: string, apellidos?: string, correo_respaldo?: string, empresa?: ?string}  $cambios
+     * @param  array{nombres?: string, apellidos?: string, correo_respaldo?: string}  $cambios
      * @return array<string, mixed>|null los datos ya actualizados (los de {@see ConsultarMisDatos}), `null` si la cuenta no es de app.
      *
      * @throws EdicionDeDatosNoPermitida
@@ -47,7 +46,7 @@ final class EditarMisDatos
 
         $edicion = $actuales['edicion'];
 
-        foreach (['nombres' => 'identidad_verificada', 'apellidos' => 'identidad_verificada', 'empresa' => 'no_editable'] as $campo => $codigo) {
+        foreach (['nombres' => 'identidad_verificada', 'apellidos' => 'identidad_verificada'] as $campo => $codigo) {
             if (array_key_exists($campo, $cambios) && ! $edicion[$campo]['editable']) {
                 throw new EdicionDeDatosNoPermitida($campo, (string) $edicion[$campo]['motivo'], $codigo);
             }
@@ -64,7 +63,6 @@ final class EditarMisDatos
 
         DB::transaction(function () use ($cuenta, $cambios, $correoNuevo, $correoAnterior): void {
             $this->guardarNombre($cuenta, $cambios);
-            $this->guardarEmpresa($cuenta, $cambios);
 
             if ($correoNuevo !== null && $correoNuevo !== $correoAnterior) {
                 $cuenta->ocultarCorreoEnBitacora = true;
@@ -112,20 +110,11 @@ final class EditarMisDatos
         $cuenta->name = trim($persona->nombres.' '.$persona->apellidos);
         $cuenta->updated_by = $cuenta->id;
         $cuenta->save();
-    }
 
-    /** @param  array<string, mixed>  $cambios */
-    private function guardarEmpresa(SecUser $cuenta, array $cambios): void
-    {
-        if (! array_key_exists('empresa', $cambios)) {
-            return;
+        // La persona es la misma en las dos cuentas (ADR 0046): el nombre visible cambia en ambas fichas.
+        foreach (SecUser::query()->where('persona_id', $persona->id)->pluck('id') as $usuarioId) {
+            $this->clientes->actualizarNombre((int) $usuarioId, $cuenta->name, $cuenta->id);
+            $this->proveedores->actualizarNombre((int) $usuarioId, $cuenta->name, $cuenta->id);
         }
-
-        /** @var ?string $empresa */
-        $empresa = $cambios['empresa'];
-
-        $cuenta->tipo_cuenta === TipoCuenta::Cliente
-            ? $this->clientes->actualizarEmpresa($cuenta->id, $empresa, $cuenta->id)
-            : $this->proveedores->actualizarEmpresa($cuenta->id, $empresa, $cuenta->id);
     }
 }

@@ -18,7 +18,7 @@ La investigación encontró nueve puntos donde el diseño no cumplía a las tien
 6. **Dominio y HTTPS** son trabajo de infraestructura del dueño y condición para publicar: lista de verificación en la sección 6.
 7. **El mapa** usa el SDK de Google Maps en las dos apps (1.12).
 8. **Sign in with Apple no aplica** (1.11), la edad mínima es de **18 años** y las declaraciones de Data safety y App Privacy están alineadas con lo anterior (1.4 y 1.8).
-9. **Quién ofrece en una empresa** quedó resuelto (el encargado, con delegación opcional) y no es un tema de las tiendas.
+9. **Clientes y operadores son personas** (ADR 0115): no se recogen empresa, razón social ni documento fiscal de los usuarios.
 10. **Textos legales** (términos y privacidad), edad mínima, responsable, terceros, plazos, derechos y responsabilidades: publicados sin aviso de borrador en la versión 2026-2 (T3). Los datos de contacto y de la empresa que faltan son configuración (`config/legal.php`). Los ajustes de código que esos textos suponen están en la sección 7.
 
 ## 1. Lo que cada tienda exige y cómo se aplica a Agrocom
@@ -58,7 +58,6 @@ Es la base de la política, de Data safety y de App Privacy. «Comparte» incluy
 | Imagen de la cédula de identidad, anverso y reverso (cliente y proveedor, ADR 0098; el cliente aprobado antes conserva su documento anterior) | Que quien revisa compruebe que la persona existe | No. Solo quien tiene `seguridad.verificacion.ver` | Sí, para operar (no para entrar y mirar) | Mientras exista la cuenta; se borra al ejecutar la eliminación |
 | Selfie (cámara, en el momento) | Comparar con el documento | No. Igual | Sí, para operar | Igual |
 | Foto de perfil, logo | Reconocer al proveedor en la oferta | Sí, a la otra parte | No | Con la cuenta; se borra al eliminarla |
-| Nombre comercial, razón social, NIT, dirección | Datos de empresa | Logo y nombre del proveedor, al cliente en las ofertas; los del cliente, al proveedor tras adjudicar | No | Con la cuenta; se borran al eliminarla |
 | Documentos del proveedor (cédula de identidad por los dos lados, como fotos) y fotos del dron | Aprobar al proveedor | No. Solo quien revisa | Sí, para ofertar | Con la cuenta; se borran al eliminarla |
 | Terreno y lotes (ubicación de la propiedad como un punto, hectáreas, accesos), fotos del terreno y, en la solicitud, cultivo, obstáculos y observaciones (con los colindantes sensibles). Fotos del terreno | Que el proveedor decida su precio | Proveedores con la solicitud visible, antes de adjudicar y **sin la identidad del cliente** | Sí, para publicar | Con la cuenta. Al eliminarla, se borran el contorno, las fotos, los accesos y las observaciones; la contraparte conserva hectáreas, cultivo, departamento, provincia, fechas y precio |
 | Ubicación del operador durante el servicio | — (ya no se recoge) | Nadie: el servidor no la recibe ni la guarda desde el retiro de la ejecución (ADR 0052) | — | Las últimas posiciones guardadas se eliminaron con su tabla |

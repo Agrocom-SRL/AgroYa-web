@@ -137,7 +137,7 @@ function negMundo(): void
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     foreach ([1 => [NEG_CLIENTE, 'Cliente Ana', '70011122'], 2 => [NEG_OTRO_CLIENTE, 'Cliente Beto', '70033344']] as $id => [$usuario, $nombre, $telefono]) {
-        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     }
 
     DB::table('sol_terrenos')->insert([
@@ -1392,7 +1392,7 @@ test('el mapa trae solo la primera foto del terreno como portada, sin datos del 
 
     foreach ($lista['items'] as $item) {
         expect($item['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo")->toContain('signature=')
-            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'razon_social']);
+            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'nombre']);
     }
 
     // Una sola ronda de consultas para cualquier cantidad de solicitudes: no crece con ellas.
@@ -1844,4 +1844,39 @@ test('saber qué trabajos vencieron no hace una consulta por trabajo', function 
     DB::disableQueryLog();
 
     expect($consultas)->toBe(3);
+});
+
+// ADR 0115: en un `tercero` el cliente ve a quien opera, nunca el teléfono, los contactos ni la foto del titular.
+test('en un tercero el cliente recibe los datos del operador y ninguno de la persona titular', function () {
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table']);
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [7 => new DatosProveedor(7, NEG_TITULAR_7, 'tercero', 'Persona Titular', 'aprobado', telefono: '+59176000777')],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Persona Operadora', 'aprobado', telefono: '+59176000888')],
+    ));
+    app()->instance(FotosDePerfil::class, new class implements FotosDePerfil
+    {
+        public function urlDe(int $usuarioId): ?string
+        {
+            return "/foto/{$usuarioId}";
+        }
+    });
+    foreach ([NEG_TITULAR_7 => '+59176000701', NEG_OPERADOR_7 => '+59176000711'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => "Referencia {$telefono}", 'telefono' => $telefono]);
+    }
+
+    $solicitud = negAbierta();
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    $ofertas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
+
+    $fila = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->ejecutar([$fila]);
+    $listado = $fila->getAttributes();
+
+    expect($listado['oferta_adjudicada']['proveedor_nombre'])->toBe('Persona Operadora')
+        ->and($listado['oferta_adjudicada']['proveedor_telefono'])->toBe('+59176000888')
+        ->and(array_column($listado['contactos_del_operador'], 'telefono'))->toBe(['+59176000711'])
+        ->and(json_encode([$ofertas, $listado]))->not->toContain('Persona Titular')->not->toContain('76000777')
+        ->not->toContain('76000701')->not->toContain('/foto/'.NEG_TITULAR_7);
 });

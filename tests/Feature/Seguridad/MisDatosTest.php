@@ -67,8 +67,8 @@ beforeEach(function () {
 function registrarParaMisDatos(string $ruta, string $usuario, string $telefono, string $documento, array $extra = []): void
 {
     $propios = $ruta === '/api/clientes/registro'
-        ? ['tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento]
-        : ['tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
+        ? ['documento_tipo' => 'ci', 'documento_numero' => $documento]
+        : ['tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_identidad' => $documento];
 
     $datos = [
         'email' => "{$usuario}@correo.test",
@@ -110,7 +110,7 @@ it('el cliente ve sus propios datos aunque su cuenta no esté aprobada', functio
         ->and($datos['registrado_en'])->not->toBeNull()
         ->and($datos['aprobacion'])->toBe(['estado' => 'pendiente', 'motivo' => null, 'aprobado_en' => null])
         ->and($datos['verificacion']['documentos_faltantes'])->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
-        ->and($datos['cliente']['tipo'])->toBe('persona')
+        ->and($datos['cliente'])->not->toHaveKeys(['tipo', 'empresa', 'documento_fiscal'])
         ->and($datos['proveedor'])->toBeNull();
 });
 
@@ -127,8 +127,8 @@ it('el proveedor ve sus propios datos y no los de otra cuenta', function () {
         ->and($datos['telefono'])->toBe('+59170000002')
         ->and($datos['aprobacion']['estado'])->toBe('pendiente')
         ->and($datos['proveedor']['rol'])->toBe('titular')
-        ->and($datos['proveedor']['razon_social'])->toBe('Drones rosa.pro')
-        ->and($datos['proveedor']['documento_fiscal'])->not->toBeNull()
+        ->and($datos['proveedor']['nombre'])->toBe('Rosa Condori Vargas')
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['cliente'])->toBeNull()
         ->and(json_encode($datos))->not->toContain('Distinto')->not->toContain('1234567');
 });
@@ -145,11 +145,11 @@ it('no entrega selfie, imágenes de documentos ni token', function () {
 });
 
 it('un operador de empresa ve sus datos personales y su empresa, no los de otros operadores ni su documento fiscal', function () {
-    registrarParaMisDatos('/api/proveedores/registro', 'empresa.titular', '+59170000010', '1111111', ['tipo' => 'tercero', 'razon_social' => 'Fumigaciones SRL', 'nombres' => 'Titular', 'apellidos' => 'Empresa', 'nombre' => 'Titular Empresa']);
+    registrarParaMisDatos('/api/proveedores/registro', 'empresa.titular', '+59170000010', '1111111', ['tipo' => 'tercero', 'nombres' => 'Titular', 'apellidos' => 'Empresa', 'nombre' => 'Titular Empresa']);
     registrarParaMisDatos('/api/proveedores/registro', 'operador.uno', '+59170000011', '2222222', ['nombres' => 'Uno', 'apellidos' => 'Piloto', 'nombre' => 'Uno Piloto']);
     registrarParaMisDatos('/api/proveedores/registro', 'operador.dos', '+59170000012', '3333333', ['nombres' => 'Dos', 'apellidos' => 'Ayudante', 'nombre' => 'Dos Ayudante']);
 
-    $empresa = (int) DB::table('prv_proveedores')->where('razon_social', 'Fumigaciones SRL')->value('id');
+    $empresa = (int) DB::table('prv_proveedores')->where('nombre', 'Titular Empresa')->value('id');
     foreach (['operador.uno', 'operador.dos'] as $usuario) {
         $id = (int) DB::table('sec_usuarios')->where('username', $usuario)->value('id');
         DB::table('prv_operadores')->where('usuario_id', $id)->delete();
@@ -164,8 +164,8 @@ it('un operador de empresa ve sus datos personales y su empresa, no los de otros
         ->and($datos['apellidos'])->toBe('Piloto')
         ->and($datos['documento_identidad']['numero'])->toBe('2222222')
         ->and($datos['proveedor']['rol'])->toBe('operador')
-        ->and($datos['proveedor']['razon_social'])->toBe('Fumigaciones SRL')
-        ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
+        ->and($datos['proveedor']['nombre'])->toBe('Uno Piloto')
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['aprobacion']['estado'])->toBe('pendiente')
         ->and(json_encode($datos))->not->toContain('Ayudante')->not->toContain('3333333')->not->toContain('Titular')->not->toContain('1111111');
 });

@@ -70,7 +70,7 @@ function cuentaParaAcciones(int $diasSinActividad = 1): Cliente
     $cuenta = SecUser::factory()->porCelular(TipoCuenta::Cliente)->create();
     DB::table('sec_usuarios')->where('id', $cuenta->id)->update(['created_at' => now()->subDays(400), 'ultima_actividad_en' => now()->subDays($diasSinActividad)]);
     $id = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $cuenta->id, 'tipo' => 'persona', 'razon_social' => "Cliente {$cuenta->id}", 'estado' => 'aprobado',
+        'usuario_id' => $cuenta->id, 'nombre' => "Cliente {$cuenta->id}", 'estado' => 'aprobado',
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -151,9 +151,9 @@ test('solo se elimina una cuenta inactiva, escribiendo su nombre, y no queda vet
     administradorActuando($this, ['seguridad.cuenta.eliminar']);
     $eliminar = fn (Cliente $c, string $nombre) => $this->post(route('panel.calificaciones.usuarios.eliminar', $c->usuario_id), ['motivo' => 'Sin uso', 'nombre' => $nombre]);
 
-    $eliminar($activa, $activa->razon_social)->assertSessionHasErrors('estado');
+    $eliminar($activa, $activa->nombre)->assertSessionHasErrors('estado');
     $eliminar($inactiva, 'Otro nombre')->assertSessionHasErrors('nombre');
-    $eliminar($inactiva, $inactiva->razon_social)->assertRedirect(route('panel.calificaciones.usuarios'))->assertSessionHasNoErrors();
+    $eliminar($inactiva, $inactiva->nombre)->assertRedirect(route('panel.calificaciones.usuarios'))->assertSessionHasNoErrors();
 
     expect(DB::table('sec_usuarios')->where('id', $inactiva->usuario_id)->value('telefono'))->toBeNull()
         ->and(DB::table('sec_eliminaciones')->where('usuario_id', $inactiva->usuario_id)->value('estado'))->toBe('ejecutada')
@@ -198,7 +198,7 @@ test('quitar el veto a una cuenta que estaba aprobada la devuelve aprobada', fun
 
 test('el veto de una cuenta eliminada se ve sin datos personales y se puede quitar', function () {
     $cliente = cuentaParaAcciones();
-    $nombre = $cliente->razon_social;
+    $nombre = $cliente->nombre;
     administradorActuando($this, ['seguridad.cuenta.vetar']);
     $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
     app(EliminacionPorAdministrador::class)->eliminar($cliente->usuario_id);
@@ -368,7 +368,7 @@ test('no se elimina desde el panel con un ticket de soporte abierto, pero la pro
     administradorActuando($this, ['seguridad.cuenta.eliminar']);
     DB::table((new Ticket)->getTable())->insert(['usuario_id' => $cliente->usuario_id, 'app' => 'cliente', 'categoria' => 'otro', 'asunto' => 'Ayuda', 'detalle' => 'Detalle', 'estado' => 'abierto', 'ultima_actividad_en' => now(), 'created_at' => now(), 'updated_at' => now()]);
 
-    $this->post(route('panel.calificaciones.usuarios.eliminar', $cliente->usuario_id), ['motivo' => 'Sin uso', 'nombre' => $cliente->razon_social])->assertSessionHasErrors('estado');
+    $this->post(route('panel.calificaciones.usuarios.eliminar', $cliente->usuario_id), ['motivo' => 'Sin uso', 'nombre' => $cliente->nombre])->assertSessionHasErrors('estado');
     expect(fn () => app(EliminacionPorAdministrador::class)->eliminar($cliente->usuario_id))->toThrow(EliminacionRechazada::class)
         ->and(app(EliminacionDeSoporte::class)->impedimentos($cliente->usuario_id))->toBe([])
         ->and(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('telefono'))->not->toBeNull();

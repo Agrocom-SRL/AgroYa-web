@@ -53,9 +53,9 @@ function metricasEsquema(): void
         1 => new DatosProveedor(1, 100, 'propio', 'Agrocom', 'aprobado'),
     ]));
 
-    DB::table('prv_proveedores')->insert(['id' => 7, 'tipo' => 'tercero', 'razon_social' => 'Proveedor Siete', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
-    DB::table('prv_proveedores')->insert(['id' => 1, 'tipo' => 'propio', 'razon_social' => 'Agrocom', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
-    DB::table('prv_proveedores')->insert(['id' => 8, 'tipo' => 'tercero', 'razon_social' => 'Proveedor Ocho', 'estado' => 'pendiente', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 7, 'tipo' => 'tercero', 'nombre' => 'Proveedor Siete', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'tipo' => 'propio', 'nombre' => 'Agrocom', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 8, 'tipo' => 'tercero', 'nombre' => 'Proveedor Ocho', 'estado' => 'pendiente', 'created_at' => now(), 'updated_at' => now()]);
 }
 
 /** @param  array<string, mixed>  $atributos */

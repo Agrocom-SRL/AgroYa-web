@@ -49,8 +49,8 @@ function etoIndependiente(): void
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => ETO_PROVEEDOR_ID, 'usuario_titular_id' => ETO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => ETO_PROVEEDOR_ID, 'usuario_titular_id' => ETO_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Juana Mamani',
+        'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => ETO_OPERADOR_ID, 'proveedor_id' => ETO_PROVEEDOR_ID, 'usuario_id' => ETO_TITULAR, 'estado' => 'pendiente',
@@ -63,8 +63,8 @@ function etoTerceroConTitularOperador(string $tipo = 'tercero'): void
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => ETO_PROVEEDOR_ID, 'usuario_titular_id' => ETO_TITULAR, 'tipo' => $tipo, 'razon_social' => 'Fumigaciones Oriente SRL',
-        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => ETO_PROVEEDOR_ID, 'usuario_titular_id' => ETO_TITULAR, 'tipo' => $tipo, 'nombre' => 'Fumigaciones Oriente SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => ETO_OPERADOR_ID, 'proveedor_id' => ETO_PROVEEDOR_ID, 'usuario_id' => ETO_TITULAR, 'estado' => 'pendiente',
@@ -77,8 +77,8 @@ function etoTerceroConTitularNoOperador(): void
 {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => ETO_PROVEEDOR_TERCERO_SIN_EQUIV_ID, 'usuario_titular_id' => ETO_TITULAR_NO_OPERADOR, 'tipo' => 'tercero', 'razon_social' => 'Riegos del Sur SRL',
-        'documento_fiscal' => '7654322', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => ETO_PROVEEDOR_TERCERO_SIN_EQUIV_ID, 'usuario_titular_id' => ETO_TITULAR_NO_OPERADOR, 'tipo' => 'tercero', 'nombre' => 'Riegos del Sur SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => ETO_OPERADOR_TERCERO_SIN_EQUIV_ID, 'proveedor_id' => ETO_PROVEEDOR_TERCERO_SIN_EQUIV_ID, 'usuario_id' => ETO_OPERADOR_OTRO, 'estado' => 'pendiente',

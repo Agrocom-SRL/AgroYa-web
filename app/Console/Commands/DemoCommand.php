@@ -204,14 +204,11 @@ final class DemoCommand extends Command
         }
 
         $datos = [
-            'tipo' => 'persona',
             'nombre' => $nombre,
             'username' => $username,
             'email' => $correo,
             'password' => $clave,
             'telefono' => $telefono,
-            'razon_social' => null,
-            'documento_fiscal' => null,
             'documento_tipo' => 'ci',
             'documento_numero' => $documento,
             'nombres' => $nombres,
@@ -233,7 +230,7 @@ final class DemoCommand extends Command
      *
      * @return array{0: int, 1: string}
      */
-    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento): array
+    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $nombre, string $nombres, string $apellidos, string $documento): array
     {
         $existente = SecUser::query()->where('username', $username)->first();
 
@@ -243,18 +240,16 @@ final class DemoCommand extends Command
 
         $datos = [
             'tipo' => 'independiente',
-            'nombre' => $razonSocial,
+            'nombre' => $nombre,
             'username' => $username,
             'email' => $correo,
             'password' => $clave,
             'telefono' => $telefono,
-            'razon_social' => $razonSocial,
             'nombres' => $nombres,
             'apellidos' => $apellidos,
             'documento_tipo' => 'ci',
             'documento_numero' => $documento,
             'documento_identidad' => $documento,
-            'documento_fiscal' => $documento,
             'registrado_por' => $admin->id,
         ];
 
