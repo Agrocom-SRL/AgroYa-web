@@ -15,7 +15,7 @@ final class CuentasVigentesEloquent implements CuentasVigentes
 
         $estados = DB::table('sec_usuarios')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('state');
 
-        if ($estados->contains(fn (mixed $estado): bool => ! (bool) $estado)) {
+        if ($estados->count() !== count($ids) || $estados->contains(fn (mixed $estado): bool => ! (bool) $estado)) {
             throw new CuentaNoVigente;
         }
     }

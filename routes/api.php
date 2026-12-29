@@ -421,7 +421,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
         ->name('api.terrenos.update');
 
     Route::get('/solicitudes', [SolicitudesController::class, 'index'])->name('api.solicitudes.index');
-    Route::post('/solicitudes', [SolicitudesController::class, 'store'])->middleware('cuenta.vigente')->name('api.solicitudes.store');
+    Route::post('/solicitudes', [SolicitudesController::class, 'store'])->name('api.solicitudes.store');
     Route::get('/solicitudes/{id}', [SolicitudesController::class, 'show'])
         ->whereNumber('id')
         ->name('api.solicitudes.show');
@@ -433,10 +433,10 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
         ->name('api.solicitudes.estimacion');
     Route::post('/solicitudes/{id}/publicar', [SolicitudesController::class, 'publicar'])
         ->whereNumber('id')
-        ->middleware('cuenta.vigente')->name('api.solicitudes.publicar');
+        ->name('api.solicitudes.publicar');
     Route::post('/solicitudes/{id}/republicar', [SolicitudesController::class, 'republicar'])
         ->whereNumber('id')
-        ->middleware('cuenta.vigente')->name('api.solicitudes.republicar');
+        ->name('api.solicitudes.republicar');
     Route::post('/solicitudes/{id}/cancelar', [SolicitudesController::class, 'cancelar'])
         ->whereNumber('id')
         ->name('api.solicitudes.cancelar');
@@ -542,14 +542,14 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     // Soporte (ADR 0057): el cliente o el proveedor le escriben a soporte desde su app, siguen el hilo y responden.
     // Ambas apps comparten la superficie; el alcance (solo lo suyo, un ticket ajeno es 404) lo hacen los casos de uso.
     Route::post('/soporte/tickets', [TicketsDeSoporteController::class, 'store'])
-        ->middleware(['throttle:soporte-tickets', 'cuenta.vigente'])
+        ->middleware('throttle:soporte-tickets')
         ->name('api.soporte.tickets.store');
     Route::get('/soporte/tickets', [TicketsDeSoporteController::class, 'index'])->name('api.soporte.tickets.index');
     Route::get('/soporte/tickets/{id}', [TicketsDeSoporteController::class, 'show'])
         ->whereNumber('id')
         ->name('api.soporte.tickets.show');
     Route::post('/soporte/tickets/{id}/mensajes', [TicketsDeSoporteController::class, 'mensaje'])
-        ->middleware(['throttle:30,1', 'cuenta.vigente'])
+        ->middleware('throttle:30,1')
         ->whereNumber('id')
         ->name('api.soporte.tickets.mensajes');
     Route::post('/soporte/tickets/{id}/cerrar', [TicketsDeSoporteController::class, 'cerrar'])
@@ -557,7 +557,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
         ->name('api.soporte.tickets.cerrar');
     Route::post('/soporte/tickets/{id}/reabrir', [TicketsDeSoporteController::class, 'reabrir'])
         ->whereNumber('id')
-        ->middleware('cuenta.vigente')->name('api.soporte.tickets.reabrir');
+        ->name('api.soporte.tickets.reabrir');
     Route::get('/soporte/adjuntos/{id}/archivo', [TicketsDeSoporteController::class, 'archivo'])
         ->whereNumber('id')
         ->name('api.soporte.adjuntos.archivo');

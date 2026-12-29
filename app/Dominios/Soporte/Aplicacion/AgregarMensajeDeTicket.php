@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Soporte\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Soporte\Aplicacion\MaquinaEstados\MaquinaEstadosTicket;
 use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
 use App\Dominios\Soporte\Contratos\Eventos\TicketRespondido;
@@ -28,6 +29,7 @@ final class AgregarMensajeDeTicket
         private readonly ParticipanteDeTicket $participantes,
         private readonly AdjuntosDeTicket $adjuntos,
         private readonly ParametrosDeSoporte $parametros,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final class AgregarMensajeDeTicket
         $ticket = $this->participantes->ticket($usuarioId, $ticketId);
 
         return DB::transaction(function () use ($ticket, $usuarioId, $parte, $texto, $capturas): MensajeDeTicket {
+            $this->cuentas->bloquear([$usuarioId]);
             $mensaje = $this->insertar($ticket, $usuarioId, $parte->value, $texto, $capturas);
 
             if ($ticket->estado === EstadoTicket::Respondido) {

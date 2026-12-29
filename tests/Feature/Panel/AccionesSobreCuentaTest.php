@@ -2,6 +2,10 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
+use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
+use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
@@ -23,6 +27,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Soporte\Aplicacion\AbrirTicket;
 use App\Dominios\Soporte\Aplicacion\EliminacionDeSoporte;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -32,7 +37,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -443,18 +447,17 @@ test('el aviso de que no se puede eliminar solo aparece en una cuenta inactiva c
         ->assertSee('Todavía no se puede eliminar')->assertSee('ticket de soporte abierto')->assertDontSee('cuenta-eliminar-modal');
 });
 
-test('un pedido que ya estaba autenticado no publica ni escribe a soporte si la cuenta se vetó mientras tanto', function () {
+test('publicar y escribir a soporte no se cuelan si la cuenta se vetó después de autenticarse', function () {
     $cliente = cuentaParaAcciones();
-    Route::post('/api/prueba-cuenta-vigente', fn () => response()->json([]))->middleware('cuenta.vigente');
-    $cuenta = SecUser::query()->findOrFail($cliente->usuario_id);
-
-    $this->actingAs($cuenta)->postJson('/api/prueba-cuenta-vigente')->assertOk();
     app(VetosDeCuentas::class)->vetar($cliente->usuario_id, 'Fraude', SecUser::factory()->create()->id);
-    $this->actingAs($cuenta)->postJson('/api/prueba-cuenta-vigente')->assertForbidden();
 
-    $sinControl = collect(['api.solicitudes.store', 'api.solicitudes.publicar', 'api.solicitudes.republicar', 'api.soporte.tickets.store', 'api.soporte.tickets.mensajes', 'api.soporte.tickets.reabrir'])
-        ->reject(fn (string $ruta): bool => in_array('cuenta.vigente', Route::getRoutes()->getByName($ruta)->gatherMiddleware(), true));
-    expect($sinControl->all())->toBe([]);
+    expect(fn () => app(AbrirTicket::class)->ejecutar($cliente->usuario_id, 'consulta', 'Ayuda', 'No puedo entrar desde ayer por la tarde'))
+        ->toThrow(CuentaNoVigente::class)
+        ->and(DB::table('sop_tickets')->count())->toBe(0);
+
+    foreach (['Solicitudes/Aplicacion/CrearSolicitud', 'Solicitudes/Aplicacion/PublicarSolicitud', 'Solicitudes/Aplicacion/RepublicarSolicitud', 'Soporte/Aplicacion/AbrirTicket', 'Soporte/Aplicacion/AgregarMensajeDeTicket', 'Soporte/Aplicacion/ReabrirTicket'] as $caso) {
+        expect(File::get(app_path("Dominios/{$caso}.php")))->toContain('$this->cuentas->bloquear([$usuarioId]);');
+    }
 });
 
 test('ofertar, contraofertar y aceptar bloquean las cuentas antes que la solicitud y exigen que sigan habilitadas', function () {
@@ -481,10 +484,10 @@ test('no se elimina desde el panel con una solicitud abierta, y dice cuál', fun
         ->and(app(EliminacionDeCliente::class)->impedimentos($cliente->usuario_id))->toBe([]);
 })->with(['abierta', 'con_ofertas']);
 
-function solicitudMinima(int $cliente, string $estado): int
+function filaMinima(string $tabla): array
 {
     $datos = [];
-    foreach (Schema::getColumns('sol_solicitudes_servicio') as $columna) {
+    foreach (Schema::getColumns($tabla) as $columna) {
         if ($columna['nullable'] || $columna['default'] !== null || $columna['auto_increment'] || ! empty($columna['generation'])) {
             continue;
         }
@@ -496,5 +499,23 @@ function solicitudMinima(int $cliente, string $estado): int
         };
     }
 
-    return DB::table('sol_solicitudes_servicio')->insertGetId([...$datos, 'cliente_id' => $cliente, 'estado' => $estado]);
+    return $datos;
 }
+
+function solicitudMinima(int $cliente, string $estado): int
+{
+    return DB::table('sol_solicitudes_servicio')->insertGetId([...filaMinima('sol_solicitudes_servicio'), 'cliente_id' => $cliente, 'estado' => $estado]);
+}
+
+test('no se elimina desde el panel con una oferta vigente, y dice en cuál solicitud', function () {
+    $usuario = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create();
+    $this->mock(LecturaProveedores::class)->shouldReceive('proveedorDeLaCuenta')->with($usuario->id)
+        ->andReturn(new DatosProveedor(77, $usuario->id, 'independiente', 'Fumi', 'aprobado'));
+    DB::statement('PRAGMA defer_foreign_keys = ON');
+    $tabla = (new Oferta)->getTable();
+    DB::table($tabla)->insert([...filaMinima($tabla), 'solicitud_id' => 4321, 'proveedor_id' => 77, 'estado' => 'vigente']);
+
+    expect(app(EliminacionDeNegociaciones::class)->impedimentosDeOficina($usuario->id))->toBe(['oferta_vigente:#4321'])
+        ->and(AccionesSobreCuenta::explicar('oferta_vigente:#4321'))->toContain('#4321')
+        ->and(app(EliminacionDeNegociaciones::class)->impedimentos($usuario->id))->toBe([]);
+});

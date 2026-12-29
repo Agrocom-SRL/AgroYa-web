@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
@@ -15,6 +16,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Crea una solicitud de servicio en `borrador` (especificación §10.1,
@@ -33,6 +35,7 @@ final class CrearSolicitud
     public function __construct(
         private readonly ClienteDeLaCuenta $clientes,
         private readonly MaquinaEstadosSolicitud $estados,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -42,6 +45,16 @@ final class CrearSolicitud
      * @throws SolicitudInvalida
      */
     public function ejecutar(int $usuarioId, array $datos): array
+    {
+        // La fila de la cuenta, antes que nada: un veto o una eliminación a la vez esperan o la encuentran rechazada (ADR 0116).
+        return DB::transaction(function () use ($usuarioId, $datos): array {
+            $this->cuentas->bloquear([$usuarioId]);
+
+            return $this->crear($usuarioId, $datos);
+        });
+    }
+
+    private function crear(int $usuarioId, array $datos): array
     {
         $cliente = $this->clientes->activo($usuarioId);
 

@@ -12,7 +12,6 @@ use App\Dominios\Compartido\Infraestructura\Http\Middleware\SesionDeSoloLectura;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirAceptacionLegal;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
-use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaVigente;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\LimitarSondeoDeCuentas;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use Illuminate\Foundation\Application;
@@ -48,7 +47,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'origen.navegacion' => RecordarOrigenNavegacion::class,
             'sesion.solo-lectura' => SesionDeSoloLectura::class,
             'sondeo.cuentas' => LimitarSondeoDeCuentas::class,
-            'cuenta.vigente' => ExigirCuentaVigente::class,
             'cuenta.sin-eliminacion' => ExigirCuentaSinEliminacion::class,
             'legal.aceptado' => ExigirAceptacionLegal::class,
             'contrasena.cambiada' => ExigirCambioDeContrasena::class,

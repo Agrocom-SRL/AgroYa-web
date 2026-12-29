@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
@@ -17,6 +18,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Abre una solicitud al mercado (`POST /solicitudes/{id}/publicar`,
@@ -35,6 +37,7 @@ final class PublicarSolicitud
         private readonly ObtenerSolicitudDelCliente $solicitudes,
         private readonly MaquinaEstadosSolicitud $estados,
         private readonly LecturaUbicaciones $ubicaciones,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -47,6 +50,16 @@ final class PublicarSolicitud
      * @throws TransicionSolicitudNoPermitida
      */
     public function ejecutar(int $usuarioId, int $solicitudId, ?int $proveedorExcluidoId = null): SolicitudServicio
+    {
+        // La fila de la cuenta, antes que nada: un veto o una eliminación a la vez esperan o la encuentran rechazada (ADR 0116).
+        return DB::transaction(function () use ($usuarioId, $solicitudId, $proveedorExcluidoId): SolicitudServicio {
+            $this->cuentas->bloquear([$usuarioId]);
+
+            return $this->publicar($usuarioId, $solicitudId, $proveedorExcluidoId);
+        });
+    }
+
+    private function publicar(int $usuarioId, int $solicitudId, ?int $proveedorExcluidoId = null): SolicitudServicio
     {
         // Solo un cliente aprobado publica (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
         $cliente = $this->clientes->aprobado($usuarioId);
