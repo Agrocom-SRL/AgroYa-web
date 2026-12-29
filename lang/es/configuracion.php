@@ -56,6 +56,7 @@ return [
     'correo' => [
         'ayuda_password' => 'No es la contraseña de tu correo. Déjala vacía para conservar la guardada; para cambiarla, escribe la nueva completa.',
         'ayuda_avisos' => 'Uno o varios, separados por comas. Si lo dejas vacío, llegan a los administradores activos.',
+        'sin_destinatarios' => 'Nadie está recibiendo los avisos: agrega un correo.',
         'avisos_si' => 'Activados',
         'avisos_no' => 'Desactivados',
         'destinatarios_invalidos' => 'Escribe correos válidos separados por comas.',

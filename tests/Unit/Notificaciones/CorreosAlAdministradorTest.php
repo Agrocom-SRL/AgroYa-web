@@ -4,6 +4,7 @@ use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
 use App\Dominios\Flota\Contratos\Eventos\DronEnviadoARevision;
 use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatAbierto;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
+use App\Dominios\Notificaciones\Contratos\LecturaDestinatariosDeAvisosPorCorreo;
 use App\Dominios\Notificaciones\Infraestructura\Correo\AvisoAlAdministrador;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\CorreoPendiente;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
@@ -101,7 +102,7 @@ test('cada disparador manda un correo a los administradores activos con un botó
     'cliente' => [fn (int $u) => new ClienteRegistrado(1, $u), 'Nuevo cliente registrado'],
     'operador' => [fn (int $u) => new ProveedorRegistrado(1, 'Ana Prueba', 'independiente', $u), 'Nuevo operador registrado'],
     'documento' => [fn (int $u) => new DocumentosDeSujetoActualizados('cliente', 1, $u), 'Documentos por revisar'],
-    'dron' => [fn (int $u) => new DronEnviadoARevision(3, $u), 'Documentos por revisar'],
+    'dron' => [fn (int $u) => new DronEnviadoARevision(3, $u), 'Dron por revisar'],
     'cambio de datos' => [fn (int $u) => new CambioDeDatosSolicitado(2, $u), 'Cambio de datos'],
     'ticket' => [fn (int $u) => new TicketCreado(7, 'otro', 'cliente'), 'Ticket nuevo #7'],
     'respuesta de ticket' => [fn (int $u) => new TicketConRespuesta(7, 2), 'Respuesta en el ticket #7'],
@@ -201,6 +202,74 @@ test('un fallo del correo no rompe el registro y el reintento envía uno solo', 
 
     Notification::fake();
     app()->call([new EnviarCorreoAlAdministrador(CorreoPendiente::query()->value('grupo')), 'handle']);
+
+    expect(correosEnviados())->toHaveCount(1);
+});
+
+test('un envío de documentos y de un dron sale en un correo que separa cada cosa y lleva a la ficha de la cuenta', function () {
+    Queue::fake();
+
+    foreach ([1, 2, 3] as $envio) {
+        correoEntregar(new DocumentosDeSujetoActualizados('cliente', 1, $this->persona->id));
+    }
+    correoEntregar(new DronEnviadoARevision(3, $this->persona->id));
+    correoEntregar(new DronEnviadoARevision(3, $this->persona->id));
+
+    app()->call([new EnviarCorreoAlAdministrador("revision:{$this->persona->id}"), 'handle']);
+
+    $aviso = correosEnviados()[0]['aviso'];
+
+    expect($aviso->asunto)->toBe('Por revisar: Ana Prueba')
+        ->and($aviso->quien)->toBe('Ana Prueba envió 3 documentos y un dron a revisión.')
+        ->and($aviso->enlace)->toBe(route('panel.cuentas.clientes.show', 1));
+});
+
+test('con un solo tipo de envío el botón va directo a su pantalla', function () {
+    correoEntregar(new DronEnviadoARevision(3, $this->persona->id));
+
+    expect(correosEnviados()[0]['aviso']->enlace)->toBe(route('panel.cuentas.drones.show', 3));
+});
+
+test('ningún correo de la plantilla lleva texto en inglés', function () {
+    app()->setLocale('es');
+    correoEntregar(new ClienteRegistrado(1, $this->persona->id));
+
+    $html = (string) correosEnviados()[0]['aviso']->toMail(new stdClass)->render();
+
+    expect($html)->toContain('Todos los derechos reservados.')->toContain('copia y pega este enlace')
+        ->not->toContain('All rights reserved')->not->toContain('trouble clicking')->not->toContain('Regards');
+});
+
+test('sin nadie a quien escribir queda pendiente y al configurar un correo sale solo lo de las últimas 24 horas', function () {
+    DB::table('sec_usuarios')->where('id', $this->admin->id)->update(['email' => null]);
+    correoEntregar(new ClienteRegistrado(1, $this->persona->id));
+    correoEntregar(new ClienteRegistrado(2, $this->persona->id));
+
+    Notification::assertNothingSent();
+    expect(CorreoPendiente::query()->whereNull('enviado_en')->count())->toBe(2)
+        ->and(app(LecturaDestinatariosDeAvisosPorCorreo::class)->alguienLosRecibe())->toBeFalse();
+
+    DB::table('ntf_correos_administrador')->where('recurso_id', 1)->update(['created_at' => now()->subHours(25)]);
+    app(GuardarConfiguracion::class)->ejecutar('correo', ['correo.avisos_destinatarios' => 'uno@ejemplo.test']);
+    $this->travel(11)->minutes();
+
+    $this->artisan('notificaciones:reintentar-correos-administrador')->assertSuccessful();
+    $this->artisan('notificaciones:reintentar-correos-administrador')->assertSuccessful();
+
+    expect(correosEnviados())->toHaveCount(1)
+        ->and(app(LecturaDestinatariosDeAvisosPorCorreo::class)->alguienLosRecibe())->toBeTrue();
+});
+
+test('la tarea programada retoma lo que el correo caído no envió, sin duplicar', function () {
+    Queue::fake();
+    correoEntregar(new ClienteRegistrado(1, $this->persona->id));
+
+    $this->artisan('notificaciones:reintentar-correos-administrador')->assertSuccessful();
+    Queue::assertPushed(EnviarCorreoAlAdministrador::class, 1);
+
+    $grupo = (string) CorreoPendiente::query()->value('grupo');
+    app()->call([new EnviarCorreoAlAdministrador($grupo), 'handle']);
+    app()->call([new EnviarCorreoAlAdministrador($grupo), 'handle']);
 
     expect(correosEnviados())->toHaveCount(1);
 });

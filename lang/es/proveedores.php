@@ -333,7 +333,7 @@ return [
         'col_operador' => 'Operador',
         'col_proveedor' => 'Proveedor',
         'col_estado' => 'Estado',
-        'col_alta' => 'Registro',
+        'col_alta' => 'Fecha de registro',
         'paginacion_aria' => 'Paginación de operadores',
         'detalle_subtitulo' => 'Operador de :proveedor',
         'detalle_subtitulo_empresa' => 'Trabaja con :empresa',

@@ -4,6 +4,7 @@ namespace App\Dominios\Notificaciones\Infraestructura;
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
+use App\Dominios\Notificaciones\Aplicacion\DestinatariosDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
 use App\Dominios\Notificaciones\Aplicacion\ObtenerPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
@@ -37,10 +38,12 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
+use App\Dominios\Notificaciones\Contratos\LecturaDestinatariosDeAvisosPorCorreo;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
+use App\Dominios\Notificaciones\Infraestructura\Console\ReintentarCorreosAlAdministradorCommand;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
 use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
@@ -99,6 +102,8 @@ final class NotificacionesServiceProvider extends ServiceProvider
         // Eliminación de cuenta (ADR 0047): se borran los avisos y los tokens de push; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeNotificaciones::class, 'eliminacion.participantes');
 
+        $this->app->bind(LecturaDestinatariosDeAvisosPorCorreo::class, DestinatariosDeAvisos::class);
+
         $this->app->tag(self::REGLAS, 'notificaciones.reglas');
 
         $this->app->singleton(
@@ -125,6 +130,10 @@ final class NotificacionesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([ReintentarCorreosAlAdministradorCommand::class]);
+        }
+
         View::addNamespace('notificaciones', app_path('Dominios/Notificaciones/Infraestructura/Http/Views'));
 
         // Un aparato = una sesión: al revocarse la sesión se borra su token de push.

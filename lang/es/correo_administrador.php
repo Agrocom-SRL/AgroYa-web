@@ -10,17 +10,25 @@ return [
     'cliente_registrado' => [
         'asunto' => 'Nuevo cliente registrado: :nombre',
         'que' => ':nombre se registró como cliente.',
-        'accion' => 'Revisa su cuenta y sus documentos para aprobarla.',
+        'accion' => 'Revisa la cuenta y los documentos para aprobarla.',
     ],
     'proveedor_registrado' => [
         'asunto' => 'Nuevo operador registrado: :nombre',
         'que' => ':nombre se registró como operador.',
-        'accion' => 'Revisa su cuenta, sus documentos y su dron para aprobarla.',
+        'accion' => 'Revisa la cuenta, los documentos y el dron para aprobarla.',
     ],
     'revision' => [
-        'asunto' => 'Documentos por revisar: :nombre',
-        'que' => ':nombre envió un documento a revisión.|:nombre envió :count documentos a revisión.',
         'accion' => 'Revisa lo enviado y apruébalo o recházalo.',
+        'asunto' => [
+            'documentos' => 'Documentos por revisar: :nombre',
+            'dron' => 'Dron por revisar: :nombre',
+            'varios' => 'Por revisar: :nombre',
+        ],
+        'envio' => ':nombre envió :lista a revisión.',
+        'reenvio' => ':nombre reenvió la cuenta a revisión.',
+        'documentos' => 'un documento|:count documentos',
+        'drones' => 'un dron|:count drones',
+        'y' => ' y ',
     ],
     'cambio_de_datos_solicitado' => [
         'asunto' => 'Cambio de datos por revisar: :nombre',

@@ -14,6 +14,8 @@ El correo es un canal más del motor de avisos (ADR 0025), no un sistema paralel
 
 - **Destino.** Configuración › Correo: interruptor y lista de correos. Sin lista, van a los administradores activos con correo.
 - **Agrupación.** Lo que una cuenta manda a revisión se junta durante 5 minutos en un solo correo (`ntf_correos_administrador`, con `clave` única; job único por grupo). El resto sale de inmediato.
+- **Sin destinatario.** Las filas quedan pendientes y Configuración › Correo lo avisa.
+- **Reintento.** `notificaciones:reintentar-correos-administrador`, cada quince minutos, retoma lo no enviado de las últimas 24 horas; lo más viejo ya no se envía.
 - **Robustez.** Va por la cola. Un fallo al anotar, encolar o enviar no afecta al registro, la subida ni el ticket; el reintento no duplica.
 - **Privacidad.** El correo lleva nombre, app, hora de Bolivia, qué hacer y un botón al panel. Sin adjuntos, enlaces a archivos, documentos, teléfonos ni el texto que escribió la persona. La tabla solo guarda identificadores.
 - **Excepciones.** No generan correo las cuentas de revisión de las tiendas (ADR 0097) ni lo que el personal carga desde el panel en nombre de una cuenta.

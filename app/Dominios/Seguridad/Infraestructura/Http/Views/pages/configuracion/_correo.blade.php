@@ -82,32 +82,20 @@
             :disabled="! $puedeEditar"
         />
 
-        <x-atoms.input
-            name="valores[correo.avisos_destinatarios]"
-            id="ag-cfg-avisos-destinatarios"
-            :label="__('configuracion.claves')['correo.avisos_destinatarios']"
-            :value="$valor('correo.avisos_destinatarios')"
-            :error="$errors->first('valores.correo.avisos_destinatarios')"
-            :help="__('configuracion.correo.ayuda_avisos')"
-            :disabled="! $puedeEditar"
-            autocomplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-        />
-
-        @if (($porClave['correo.avisos_destinatarios']['origen'] ?? null) === 'panel' && $puedeEditar)
-            <x-molecules.confirm-button
-                :form-id="'ag-cfg-quitar-'.substr(md5('correo.avisos_destinatarios'), 0, 10)"
-                :title="__('configuracion.quitar_titulo')"
-                :message="__('configuracion.quitar_mensaje', ['campo' => __('configuracion.claves')['correo.avisos_destinatarios']])"
-                :confirm-label="__('configuracion.quitar_confirmar')"
-                variant="outline"
-                icon="delete"
-                class="ag-configuracion__quitar"
-            >
-                {{ __('configuracion.accion_quitar') }}
-            </x-molecules.confirm-button>
+        {{-- El estado va como etiqueta, igual que el de la contraseña (ADR 0110). --}}
+        @if ($avisosSinDestinatario ?? false)
+            <div class="ag-form-section__field--full">
+                <x-atoms.badge variant="warning" icon="warning">{{ __('configuracion.correo.sin_destinatarios') }}</x-atoms.badge>
+            </div>
         @endif
+
+        @include('seguridad::pages.configuracion._campo', [
+            'fila' => $porClave['correo.avisos_destinatarios'],
+            'grupo' => 'correo',
+            'antiguos' => $antiguos,
+            'etiqueta' => __('configuracion.claves')['correo.avisos_destinatarios'],
+            'ayuda' => __('configuracion.correo.ayuda_avisos'),
+        ])
 
         @include('seguridad::pages.configuracion._campo', [
             'fila' => $password,
