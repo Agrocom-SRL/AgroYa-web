@@ -19,6 +19,7 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\CancelarComoProveedor;
 use App\Dominios\Negociacion\Aplicacion\ConsultarOfertas;
+use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\MercadoDeSolicitudes;
@@ -27,6 +28,7 @@ use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\CompararOfertasRequest;
@@ -1280,8 +1282,13 @@ test('una cuenta con suspensión confirmada no ofrece ni publica: 403 cuenta_res
     expect($rechazo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('cuenta_restringida')
         ->and($rechazo(fn () => negAbierta(usuario: NEG_CLIENTE)))->toBe('cuenta_restringida')
         ->and(Oferta::query()->count())->toBe(0)
-        // La otra cuenta del mismo proveedor y la del otro cliente no se ven afectadas: la suspensión es de la cuenta que rescindió.
-        ->and($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
+        // Mientras el cliente está sancionado su solicitud está oculta para los demás.
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404');
+
+    // La suspensión es de la cuenta que rescindió: levantada la del cliente, el otro proveedor oferta sin problema.
+    DB::table('cal_restriccion_resoluciones')->whereIn('restriccion_id', DB::table('cal_restricciones')->where('cuenta_usuario_id', NEG_CLIENTE)->pluck('id'))->delete();
+
+    expect($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
 });
 
 test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el del cliente', function () {
@@ -1458,3 +1465,76 @@ test('un operador en espera conserva su negociación en curso: el cliente le adj
 
     expect(negEstado($solicitud))->toBe('adjudicada');
 });
+
+// Cuentas sancionadas (ADR 0058): suspendidas, dadas de baja o con restricción vigente.
+
+dataset('sanciones del proveedor', [
+    'restricción del titular' => [fn () => negSuspender(NEG_TITULAR_7)],
+    'restricción del operador del equipo' => [fn () => negSuspender(NEG_OPERADOR_7)],
+    'proveedor suspendido' => [fn () => negProveedorEn('suspendido')],
+    'proveedor de baja' => [fn () => negProveedorEn('baja')],
+]);
+
+dataset('sanciones del cliente', [
+    'restricción' => [fn () => negSuspender(NEG_CLIENTE)],
+    'cliente suspendido' => [fn () => negClienteEn('suspendido')],
+    'cliente de baja' => [fn () => negClienteEn('baja')],
+]);
+
+test('el cliente no acepta ni contraoferta a un operador sancionado, pero sí puede rechazar', function (Closure $sancionar) {
+    negMundo();
+    $oferta = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    $sancionar();
+
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id, '120', null, null)))->toBe('otra_parte_no_disponible:409')
+        ->and(app(Negociar::class)->rechazar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)->estado)->toBe(EstadoOferta::Rechazada);
+})->with('sanciones del proveedor');
+
+test('el operador no acepta ni contraoferta la contraoferta de un cliente sancionado, pero sí puede rechazar', function (Closure $sancionar) {
+    negMundo();
+    $primera = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    [$contra] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $primera->id, '110', null, null);
+    $sancionar();
+
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id, '115', null, null)))->toBe('otra_parte_no_disponible:409')
+        ->and(app(Negociar::class)->rechazar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id)->estado)->toBe(EstadoOferta::Rechazada);
+})->with('sanciones del cliente');
+
+test('las solicitudes de un cliente sancionado salen del mercado y de los avisos, sin cancelarse', function (Closure $sancionar) {
+    negMundo();
+    $solicitud = negAbierta();
+    $negociada = negAbierta('130');
+    negOfertar(NEG_TITULAR_7, $negociada);
+    $para = new SolicitudParaAviso('80', Ubicaciones::DEPARTAMENTO, 'herbicida', false);
+    expect(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->not->toBe([]);
+
+    $sancionar();
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toBe([])
+        ->and(negCodigo(fn () => $mercado->detalle(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
+        ->and($mercado->detalle(NEG_TITULAR_7, $negociada)['id'])->toBe($negociada)
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
+        ->and(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->toBe([])
+        ->and(negEstado($solicitud))->toBe('abierta');
+
+    DB::table('cal_restriccion_resoluciones')->delete();
+    negClienteEn('aprobado');
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(2)
+        ->and(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->not->toBe([]);
+})->with('sanciones del cliente');
+
+test('un cliente sancionado no cambia el precio propuesto', function (Closure $sancionar, string $excepcion) {
+    negMundo();
+    $solicitud = negAbierta();
+    $sancionar();
+
+    expect(fn () => app(CambiarPrecioPropuesto::class)->ejecutar(NEG_CLIENTE, $solicitud, '140'))->toThrow($excepcion);
+})->with([
+    'restricción' => [fn () => negSuspender(NEG_CLIENTE), CuentaRestringida::class],
+    'suspendido' => [fn () => negClienteEn('suspendido'), CuentaNoAprobada::class],
+    'de baja' => [fn () => negClienteEn('baja'), CuentaNoAprobada::class],
+]);

@@ -454,7 +454,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud con el precio nuevo.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente sancionado: `cuenta_no_aprobada` (suspendida o de baja) o `cuenta_restringida`.'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Precio inválido o la solicitud ya no admite el cambio.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],

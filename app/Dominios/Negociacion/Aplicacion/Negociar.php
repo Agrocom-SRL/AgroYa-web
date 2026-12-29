@@ -69,6 +69,7 @@ final class Negociar
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly Bloqueos $bloqueos,
         private readonly RegistroDeAvisos $registroDeAvisos,
+        private readonly PartesSancionadas $sancionadas,
     ) {}
 
     /**
@@ -105,6 +106,13 @@ final class Negociar
                 // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
                 if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
                     throw NegociacionInvalida::ajeno('solicitud_ajena');
+                }
+
+                // Lo de un cliente sancionado está oculto; quien ya había negociado recibe la respuesta neutra.
+                if ($this->sancionadas->cliente($solicitud->clienteUsuarioId)) {
+                    throw Oferta::query()->where('solicitud_id', $solicitudId)->where('proveedor_id', $proveedor->id)->exists()
+                        ? NegociacionInvalida::conflicto('otra_parte_no_disponible')
+                        : NegociacionInvalida::ajeno('solicitud_ajena');
                 }
 
                 // Ni sobre lo publicado por su propia cuenta de cliente ni por otra cuenta de la misma persona (ADR 0046, punto 10).
@@ -179,6 +187,7 @@ final class Negociar
             $this->exigirAprobada($lado, $usuarioId);
 
             $this->exigirRespondible($lado, $solicitud, $actual);
+            $this->exigirContraparteDisponible($lado, $solicitud, $actual);
 
             if ($actual->es_definitiva) {
                 throw NegociacionInvalida::conflicto('oferta_definitiva');
@@ -247,6 +256,7 @@ final class Negociar
             }
 
             $this->exigirRespondible($lado, $solicitud, $actual);
+            $this->exigirContraparteDisponible($lado, $solicitud, $actual);
 
             $proveedor = $this->proveedores->proveedor($actual->proveedor_id);
             $equipo = $proveedor === null || ! $proveedor->estaAprobado() || $actual->equipo_id === null
@@ -480,6 +490,22 @@ final class Negociar
         $solicitud = $this->solicitudes->datos($oferta->solicitud_id);
         if ($solicitud === null || $solicitud->clienteUsuarioId !== $usuarioId) {
             throw NegociacionInvalida::ajeno('oferta_ajena');
+        }
+    }
+
+    /**
+     * Aceptar y contraofertar exigen que la otra parte no esté sancionada (ADR 0058). Rechazar y retirar no pasan por acá.
+     *
+     * @throws NegociacionInvalida `otra_parte_no_disponible` (409), sin decir por qué.
+     */
+    private function exigirContraparteDisponible(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): void
+    {
+        $sancionada = $lado === self::LADO_CLIENTE
+            ? $this->sancionadas->proveedor($oferta->proveedor_id, $oferta->equipo_id)
+            : $this->sancionadas->cliente($solicitud->clienteUsuarioId);
+
+        if ($sancionada) {
+            throw NegociacionInvalida::conflicto('otra_parte_no_disponible');
         }
     }
 

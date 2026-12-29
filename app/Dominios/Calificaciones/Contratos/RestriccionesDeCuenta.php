@@ -16,6 +16,9 @@ interface RestriccionesDeCuenta
     /** @return array{restriccion_id: int, nivel: string, desde: ?string, hasta: ?string, motivo: string}|null */
     public function restriccionVigente(int $usuarioId): ?array;
 
+    /** @return list<int> todas las cuentas con restricción vigente, para filtrar una consulta sin preguntar una por una. */
+    public function cuentasRestringidas(): array;
+
     /** 3 o más puntos firmes en 90 días: va fuera de la primera oleada y al final de su grupo en el comparador. */
     public function tienePrioridadBaja(int $usuarioId): bool;
 

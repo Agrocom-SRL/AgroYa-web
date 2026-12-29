@@ -2399,7 +2399,7 @@ paths:
         '404':
           description: 'La solicitud no existe o la cuenta no es de un proveedor.'
         '409':
-          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor.'
+          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible.'
           content:
             application/json:
               schema:
@@ -2716,7 +2716,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: 'La oferta ya no está vigente, no es su turno o es definitiva.'
+          description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte.'
           content:
             application/json:
               schema:
@@ -2767,7 +2767,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno` o `solicitud_no_abierta`.'
+          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta` u `otra_parte_no_disponible`.'
           content:
             application/json:
               schema:
@@ -7116,7 +7116,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente sancionado: `cuenta_no_aprobada` (suspendida o de baja) o `cuenta_restringida`.'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':

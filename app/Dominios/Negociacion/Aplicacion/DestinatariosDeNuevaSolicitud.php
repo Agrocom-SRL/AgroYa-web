@@ -18,6 +18,7 @@ final class DestinatariosDeNuevaSolicitud
         private readonly PreferenciasDeAviso $preferencias,
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly Bloqueos $bloqueos,
+        private readonly PartesSancionadas $sancionadas,
     ) {}
 
     /** @return list<int> los que reciben el aviso de entrada: sin los de prioridad baja, en el orden de los anillos */
@@ -40,6 +41,11 @@ final class DestinatariosDeNuevaSolicitud
     {
         $minimas = max(0, (int) config('negociacion.oleadas.calificaciones_minimas_para_contar', 3));
         $candidatos = [];
+
+        // Lo de un cliente sancionado no está en el mercado: no se avisa a nadie (ADR 0058).
+        if ($this->sancionadas->cliente($clienteUsuarioId)) {
+            return [];
+        }
 
         foreach (['propio', 'tercero'] as $grupo) {
             foreach ($this->proveedores->aprobadosDelGrupo($grupo) as $proveedor) {

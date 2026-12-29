@@ -2,7 +2,9 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\CentroideDeGeometria;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class LecturaMercadoEloquent implements LecturaMercado
 {
+    public function __construct(private readonly RestriccionesDeCuenta $restricciones) {}
+
     public function abiertas(array $filtros): array
     {
         // La categoría del catálogo de cada nombre, para los filtros rápidos de cultivo de la app.
@@ -29,7 +33,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->mapWithKeys(fn (Cultivo $cultivo): array => [mb_strtolower($cultivo->nombre) => $cultivo->categoria->value])
             ->all();
 
-        return $this->consulta()
+        return $this->sinSancionados($this->consulta())
             ->when(isset($filtros['hectareas_min']), fn (Builder $q) => $q->where('hectareas_solicitadas', '>=', $filtros['hectareas_min']))
             ->when(isset($filtros['hectareas_max']), fn (Builder $q) => $q->where('hectareas_solicitadas', '<=', $filtros['hectareas_max']))
             ->when(isset($filtros['precio_ha_min']), fn (Builder $q) => $q->where('precio_ha_propuesto', '>=', $filtros['precio_ha_min']))
@@ -48,9 +52,10 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->all();
     }
 
-    public function abierta(int $solicitudId): ?DatosSolicitudAbierta
+    public function abierta(int $solicitudId, bool $deSancionado = false): ?DatosSolicitudAbierta
     {
-        $solicitud = $this->consulta()->find($solicitudId);
+        $consulta = $this->consulta();
+        $solicitud = ($deSancionado ? $consulta : $this->sinSancionados($consulta))->find($solicitudId);
 
         return $solicitud === null ? null : $this->datos($solicitud, true);
     }
@@ -70,6 +75,21 @@ final class LecturaMercadoEloquent implements LecturaMercado
             DB::raw('LOWER(cultivo)'),
             Cultivo::query()->where('categoria', $caso->value)->selectRaw('LOWER(nombre)'),
         );
+    }
+
+    /**
+     * Fuera lo de clientes suspendidos, dados de baja o con restricción vigente (ADR 0058). No se cancela nada: reaparece solo.
+     *
+     * @param  Builder<SolicitudServicio>  $consulta
+     * @return Builder<SolicitudServicio>
+     */
+    private function sinSancionados(Builder $consulta): Builder
+    {
+        $restringidas = $this->restricciones->cuentasRestringidas();
+
+        return $consulta->whereHas('cliente', fn (Builder $q) => $q
+            ->whereNotIn('estado', [EstadoAprobacion::Suspendido->value, EstadoAprobacion::Baja->value])
+            ->whereNotIn('usuario_id', $restringidas));
     }
 
     /** @return Builder<SolicitudServicio> */

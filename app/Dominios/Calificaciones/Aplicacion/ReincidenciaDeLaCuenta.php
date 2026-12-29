@@ -68,6 +68,18 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
         return null;
     }
 
+    public function cuentasRestringidas(): array
+    {
+        $candidatas = Restriccion::query()
+            ->whereHas('resoluciones', fn ($q) => $q->where('decision', 'confirmada'))
+            ->distinct()->pluck('cuenta_usuario_id');
+
+        return array_values($candidatas
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $this->restriccionVigente($id) !== null)
+            ->all());
+    }
+
     public function resumenDeLaCuenta(int $usuarioId): array
     {
         $puntos = $this->puntosFirmes($usuarioId);
