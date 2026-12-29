@@ -62,12 +62,12 @@ final class OperadoresController
     public function index(Request $request, LecturaCuentas $cuentas, IndicadoresDeCuentas $semaforo): View
     {
         $nivel = in_array($request->query('nivel'), $semaforo->niveles(), true) ? (string) $request->query('nivel') : null;
-        $orden = in_array($request->query('orden'), ['riesgo', 'inactividad'], true) ? (string) $request->query('orden') : null;
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
+        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos', 'riesgo', 'inactividad'], true) ? TextoDeFiltro::de($request, 'orden') : null;
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;
@@ -85,8 +85,10 @@ final class OperadoresController
                 $interna->orWhereIn('proveedor_id', $this->idsDeProveedorPorEmpresa($busqueda));
             }))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
-            ->orderBy('created_at')
+            ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")->orderBy('created_at'))
+            ->when($orden === 'recientes' || $orden === 'antiguos', fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc'))
+            // Por indicador: a igual posición, lo más nuevo primero.
+            ->when($orden === 'riesgo' || $orden === 'inactividad', fn ($consulta) => $consulta->orderByDesc('id'))
             ->paginate(15)
             ->withQueryString();
         $indicadores = $semaforo->deListado($operadores->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());

@@ -4,6 +4,7 @@ namespace App\Dominios\Flota\Infraestructura;
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Flota\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Flota\Aplicacion\AprobarDronesPendientesDeProveedor;
 use App\Dominios\Flota\Aplicacion\AprobarTodaLaFlotaDelOperador;
 use App\Dominios\Flota\Aplicacion\EliminacionDeFlota;
@@ -39,6 +40,7 @@ final class FlotaServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->bind(BandejaDeFotosDeDron::class, BandejaDeFotosDeDronEloquent::class);
         $this->app->bind(LecturaDrones::class, LecturaDronesEloquent::class);
         $this->app->bind(LecturaEquipos::class, LecturaEquiposEloquent::class);

@@ -10,14 +10,14 @@
 :root {
     /* Escala neutra — texto, superficies, bordes */
     /* Indicador de cuenta (ADR 0111): iguales en los dos temas, para que el color diga lo mismo. */
-    --ag-color-semaforo-negro: #000000;
+    --ag-color-semaforo-negro: #111111;
     --ag-color-semaforo-rojo: #c92a2a;
     --ag-color-semaforo-naranja: #f76707;
     --ag-color-semaforo-amarillo: #fcc419;
     --ag-color-semaforo-oliva: #a9c23f;
-    --ag-color-semaforo-verde: #2b8a3e;
-    --ag-color-semaforo-lechuga: #82c91e;
-    --ag-color-semaforo-pistacho: #c0e08a;
+    --ag-color-semaforo-verde: #4c9a2a;
+    --ag-color-semaforo-lechuga: #9ccc3c;
+    --ag-color-semaforo-pistacho: #c9dfa0;
     --ag-color-semaforo-blanco: #ffffff;
 
     --ag-color-gray-0: #ffffff;

@@ -4,6 +4,7 @@ namespace App\Dominios\Negociacion\Infraestructura;
 
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
+use App\Dominios\Negociacion\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Negociacion\Aplicacion\AnunciadorDeCambios;
 use App\Dominios\Negociacion\Aplicacion\CerrarOfertasVigentes;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
@@ -52,6 +53,7 @@ final class NegociacionServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->tag(HechosParaElIndicador::class, 'indicadores.hechos');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeNegociaciones::class, 'eliminacion.participantes');

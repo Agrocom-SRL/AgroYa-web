@@ -80,12 +80,12 @@ final class ClientesController
     public function index(Request $request, IndicadoresDeCuentas $semaforo): View
     {
         $nivel = in_array($request->query('nivel'), $semaforo->niveles(), true) ? (string) $request->query('nivel') : null;
-        $orden = in_array($request->query('orden'), ['riesgo', 'inactividad'], true) ? (string) $request->query('orden') : null;
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
+        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos', 'riesgo', 'inactividad'], true) ? TextoDeFiltro::de($request, 'orden') : null;
 
         $clientes = Cliente::query()
             ->tap(fn ($consulta) => $semaforo->aplicar($consulta, 'cliente', 'usuario_id', $nivel, $orden))
@@ -93,9 +93,11 @@ final class ClientesController
             // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            // La cola primero: lo que espera una decisión, luego lo suspendido.
-            ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")
-            ->orderByDesc('id')
+            // La cola primero: lo que espera una decisión, luego lo suspendido. Al pedir un orden por registro, manda la fecha.
+            ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")->orderByDesc('id'))
+            ->when($orden === 'recientes' || $orden === 'antiguos', fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc')->orderBy('id', $orden === 'recientes' ? 'desc' : 'asc'))
+            // Por indicador: a igual posición, lo más nuevo primero.
+            ->when($orden === 'riesgo' || $orden === 'inactividad', fn ($consulta) => $consulta->orderByDesc('id'))
             ->paginate(15)
             ->withQueryString();
         $indicadores = $semaforo->deListado($clientes->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());

@@ -4,6 +4,10 @@
 --}}
 @props(['indicador' => null])
 @if ($indicador !== null)
+    @php
+        // El extremo negro es solo del vetado: sin veto, el marcador se queda como mucho en el rojo.
+        $marcador = $indicador['nivel'] === 'vetado' ? 0 : max(9, ($indicador['posicion'] + 100) / 2);
+    @endphp
     <section {{ $attributes->class(['ag-card', 'ag-card--padded', 'ag-semaforo']) }}>
         <header class="ag-card__head">
             <h2 class="ag-card__title">{{ __('indicadores.titulo') }}</h2>
@@ -14,7 +18,7 @@
             role="img"
             aria-label="{{ __('indicadores.nivel.'.$indicador['nivel']) }}. {{ __('indicadores.posicion', ['posicion' => $indicador['posicion']]) }}"
         >
-            <span class="ag-semaforo__marcador ag-semaforo--{{ $indicador['nivel'] }}" style="--ag-semaforo-posicion: {{ ($indicador['posicion'] + 100) / 2 }}%"></span>
+            <span class="ag-semaforo__marcador ag-semaforo--{{ $indicador['nivel'] }}" style="--ag-semaforo-posicion: {{ $marcador }}%"></span>
         </div>
         <div class="ag-semaforo__extremos" aria-hidden="true">
             <span>{{ __('indicadores.extremo_riesgo') }}</span>
@@ -29,7 +33,11 @@
             @endif
         </p>
         <h3 class="ag-semaforo__subtitulo">{{ __('indicadores.motivos') }}</h3>
-        @if ($indicador['hechos'] === [] && ($indicador['promedio']['puntos'] ?? 0) === 0)
+        @if ($indicador['nivel'] === 'vetado')
+            <p>{{ __('indicadores.vetado') }}</p>
+        @endif
+        @if ($indicador['nivel'] === 'vetado' && $indicador['hechos'] === [])
+        @elseif ($indicador['hechos'] === [] && ($indicador['promedio']['puntos'] ?? 0) === 0)
             <p>{{ __('indicadores.sin_hechos', ['dias' => config('indicadores.ventana_dias')]) }}</p>
         @else
             <ul>

@@ -126,3 +126,12 @@ Schedule::command('indicadores:recalcular')
     ->dailyAt('03:30')
     ->withoutOverlapping()
     ->onOneServer();
+
+/*
+ * Correos de avisos al administrador (ADR 0110): cada quince minutos vuelve a encolar lo no enviado de las últimas 24 horas
+ * (correo caído o sin destinatarios). No duplica.
+ */
+Schedule::command('notificaciones:reintentar-correos-administrador')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();

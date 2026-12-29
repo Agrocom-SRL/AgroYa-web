@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Solicitudes\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Solicitudes\Aplicacion\DirectorioDeClientes;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
@@ -46,6 +47,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->tag(DirectorioDeClientes::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeCliente::class, 'eliminacion.participantes');

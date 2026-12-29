@@ -87,6 +87,13 @@ enum TipoNotificacion: string
     case DronPrincipalCambiado = 'dron_principal_cambiado';
     case CambioDeDatosAprobado = 'cambio_de_datos_aprobado';
     case CambioDeDatosRechazado = 'cambio_de_datos_rechazado';
+    /** Avisos al administrador de lo que entra a revisión (ADR 0110). */
+    case ClienteRegistrado = 'cliente_registrado';
+    case DocumentosPorRevisar = 'documentos_por_revisar';
+    case DronPorRevisar = 'dron_por_revisar';
+    case CambioDeDatosSolicitado = 'cambio_de_datos_solicitado';
+    case ReclamoConRespuesta = 'reclamo_con_respuesta';
+    case ReporteDelChatAbierto = 'reporte_del_chat_abierto';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -150,6 +157,12 @@ enum TipoNotificacion: string
             self::DronPrincipalCambiado => 'flight',
             self::CambioDeDatosAprobado => 'how_to_reg',
             self::CambioDeDatosRechazado => 'person_cancel',
+            self::ClienteRegistrado => 'pending_actions',
+            self::DocumentosPorRevisar => 'upload_file',
+            self::DronPorRevisar => 'flight',
+            self::CambioDeDatosSolicitado => 'pending_actions',
+            self::ReclamoConRespuesta => 'report',
+            self::ReporteDelChatAbierto => 'flag',
         };
     }
 

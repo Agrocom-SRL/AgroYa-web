@@ -33,6 +33,7 @@ final class EntregarNotificacion
         private readonly DispositivosPush $push,
         private readonly ArmarPush $armarPush,
         private readonly PreferenciasDeAvisos $preferencias,
+        private readonly CorreoAlAdministrador $correo,
     ) {}
 
     /**
@@ -49,6 +50,9 @@ final class EntregarNotificacion
 
         $armada = $regla->armar($evento);
         $creadas = 0;
+
+        // El correo es un canal más del mismo hecho (ADR 0110); nunca lanza.
+        $this->correo->anotar($armada, $excluirUsuarioId);
 
         foreach ($this->destinatarios->ejecutar($armada->destinatarios) as $usuarioId) {
             if ($usuarioId === $excluirUsuarioId) {

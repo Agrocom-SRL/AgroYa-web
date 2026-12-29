@@ -109,7 +109,7 @@ final class Calculo
      *
      * @return array{posicion: int, nivel: string}
      */
-    public function resultado(int $puntos, ?DateTimeInterface $ultima, DateTimeInterface $creada, DateTimeInterface $ahora, bool $vetado = false): array
+    public function resultado(int $puntos, ?DateTimeInterface $ultima, DateTimeInterface $creada, DateTimeInterface $ahora, bool $vetado = false, bool $hizoAlgo = false): array
     {
         if ($vetado) {
             return ['posicion' => -100, 'nivel' => 'vetado'];
@@ -124,8 +124,8 @@ final class Calculo
             }
         }
 
-        // Solo se registró: nada, o nada después del día del registro.
-        if ($ultima === null || $ultima->format('Y-m-d') <= $creada->format('Y-m-d')) {
+        // Solo se registró: no hizo nada y tampoco volvió a abrir la app después de ese día.
+        if ($ultima === null || (! $hizoAlgo && $ultima->format('Y-m-d') <= $creada->format('Y-m-d'))) {
             return $this->dias($creada, $ahora) <= $this->p['dias_de_gracia_al_registrarse']
                 ? ['posicion' => $this->p['posicion_recien_registrado'], 'nivel' => 'nuevo']
                 : ['posicion' => 100, 'nivel' => 'sin_actividad'];

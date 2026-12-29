@@ -69,7 +69,15 @@
                             :value="$filtros['estado']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
                         />
-                        <x-organisms.semaforo-filtros :niveles="$nivelesIndicador" :nivel="$filtros['nivel']" :orden="$filtros['orden']" />
+                        <x-organisms.semaforo-filtros :niveles="$nivelesIndicador" :nivel="$filtros['nivel']" />
+                        <x-atoms.select
+                            name="orden"
+                            id="filtro-orden"
+                            :label="__('ui.tabla.orden_registro')"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos'), 'riesgo' => __('indicadores.orden_riesgo'), 'inactividad' => __('indicadores.orden_inactividad')]"
+                            :value="$filtros['orden']"
+                            :placeholder="__('ui.tabla.orden_por_estado')"
+                        />
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
@@ -96,7 +104,7 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_cliente') }}</span>
@@ -126,7 +134,7 @@
                                     {{ __('solicitudes.clientes.sin_calificaciones') }}
                                 @endif
                             </span>
-                            <span role="cell">{{ $cliente->created_at->format('d/m/Y') }}</span>
+                            <span role="cell">{{ $cliente->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                             <span role="cell"><x-atoms.semaforo-punto :nivel="$indicadores[$cliente->usuario_id]['nivel'] ?? null" /></span>
                             <span role="cell" class="ag-index-table__acciones">
                                 @php

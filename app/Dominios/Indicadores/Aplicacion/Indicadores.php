@@ -3,6 +3,7 @@
 namespace App\Dominios\Indicadores\Aplicacion;
 
 use App\Dominios\Indicadores\Contratos\DirectorioDeSujetos;
+use App\Dominios\Indicadores\Contratos\FuenteDeAcciones;
 use App\Dominios\Indicadores\Contratos\FuenteDeCalificaciones;
 use App\Dominios\Indicadores\Contratos\FuenteDeHechos;
 use App\Dominios\Indicadores\Contratos\HechoDeRiesgo;
@@ -21,12 +22,14 @@ final class Indicadores implements IndicadoresDeCuentas
     /**
      * @param  iterable<DirectorioDeSujetos>  $directorios
      * @param  iterable<FuenteDeHechos>  $fuentes
+     * @param  iterable<FuenteDeAcciones>  $acciones
      */
     public function __construct(
         private readonly iterable $directorios,
         private readonly iterable $fuentes,
         private readonly FuenteDeCalificaciones $calificaciones,
         private readonly ActividadDeCuentas $actividad,
+        private readonly iterable $acciones,
     ) {}
 
     public function refrescar(int $usuarioId): void
@@ -167,7 +170,12 @@ final class Indicadores implements IndicadoresDeCuentas
 
         // Punto de entrada del veto: la columna la marcará un administrador (todavía no hay pantalla).
         $vetado = DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->whereNotNull('vetado_en')->exists();
-        $resultado = $calculo->resultado($puntos, $actividad['ultima'], $actividad['creada'], $ahora, $vetado);
+        $ultimaAccion = null;
+        foreach ($this->acciones as $fuente) {
+            $ultimaAccion = max($ultimaAccion, $fuente->ultimaAccion($sujeto));
+        }
+        $ultima = $ultimaAccion !== null && $ultimaAccion > $actividad['ultima'] ? Carbon::instance($ultimaAccion) : $actividad['ultima'];
+        $resultado = $calculo->resultado($puntos, $ultima, $actividad['creada'], $ahora, $vetado, $ultimaAccion !== null);
 
         DB::table('ind_posiciones')->upsert(
             [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
@@ -179,7 +187,7 @@ final class Indicadores implements IndicadoresDeCuentas
 
         return [
             ...$resultado,
-            'ultima_actividad' => $actividad['ultima'],
+            'ultima_actividad' => $ultima,
             'hechos' => array_map(fn (array $c): array => [
                 'tipo' => $c['hecho']->tipo,
                 'fecha' => $c['hecho']->fecha,

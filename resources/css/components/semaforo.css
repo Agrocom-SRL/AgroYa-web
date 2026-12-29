@@ -33,18 +33,19 @@
 .ag-semaforo__barra {
     position: relative;
     height: 0.75rem;
-    margin: 0.75rem 0.5rem 0.25rem;
+    margin: 0.75rem 0.75rem 0.25rem;
     border: 1px solid var(--ag-color-text);
     border-radius: 0.375rem;
+    /* Cada color cae donde cae su posición: el verde pasto en el centro y el degradado suave hacia los dos extremos. */
     background: linear-gradient(
         to right,
         var(--ag-color-semaforo-negro) 0%,
-        var(--ag-color-semaforo-rojo) 8%,
-        var(--ag-color-semaforo-naranja) 22%,
-        var(--ag-color-semaforo-amarillo) 35%,
+        var(--ag-color-semaforo-rojo) 10%,
+        var(--ag-color-semaforo-naranja) 20%,
+        var(--ag-color-semaforo-amarillo) 32%,
         var(--ag-color-semaforo-verde) 50%,
         var(--ag-color-semaforo-lechuga) 62%,
-        var(--ag-color-semaforo-pistacho) 78%,
+        var(--ag-color-semaforo-pistacho) 80%,
         var(--ag-color-semaforo-blanco) 100%
     );
 }

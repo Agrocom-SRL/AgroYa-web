@@ -75,7 +75,7 @@ test('la tarjeta pinta el nivel en palabras y la barra', function () {
 
     $html = (string) $this->blade('<x-organisms.semaforo-tarjeta :indicador="$indicador" />', ['indicador' => $indicador]);
 
-    expect($html)->toContain('Poco uso')->toContain('ag-semaforo__marcador')->toContain('Solo informa');
+    expect($html)->toContain('Poco uso')->toContain('ag-semaforo__marcador')->toContain('No cambia nada en la cuenta');
 });
 
 test('el indicador no aparece en la API de las apps', function () {
@@ -117,4 +117,17 @@ test('el operador titular tiene indicador y la tarea diaria lo guarda', function
 
     expect(app(IndicadoresDeCuentas::class)->deListado([$cuenta->id]))->toBe([$cuenta->id => ['posicion' => 0, 'nivel' => 'activo']])
         ->and(app(IndicadoresDeCuentas::class)->deFicha($cuenta->id))->not->toBeNull();
+});
+
+test('una propiedad cargada el día del registro ya es haber hecho algo', function () {
+    $cliente = clienteConActividad(60, 60);
+    $indicadores = app(IndicadoresDeCuentas::class);
+
+    expect($indicadores->deFicha($cliente->usuario_id)['nivel'])->toBe('sin_actividad');
+
+    DB::table('sol_terrenos')->insert([
+        'cliente_id' => $cliente->id, 'nombre' => 'La Esperanza', 'hectareas' => '10', 'created_at' => now()->subDays(60), 'updated_at' => now(),
+    ]);
+
+    expect($indicadores->deFicha($cliente->usuario_id)['nivel'])->toBe('poco_uso');
 });

@@ -90,3 +90,11 @@ test('con 5 calificaciones de 3 personas el promedio bajo pesa, y cada persona u
         ->and(calculoDeIndicador()->promedio($venganza)['puntos'])->toBe(0)
         ->and(calculoDeIndicador()->promedio($malas, [1]))->toBeNull();
 });
+
+test('quien hizo algo el día de su registro sigue los tramos desde su última actividad', function () {
+    $hoy = new DateTimeImmutable('2027-04-01');
+    $alta = $hoy->modify('-60 days');
+
+    expect(calculoDeIndicador()->resultado(0, $alta, $alta, $hoy, hizoAlgo: true))->toBe(['posicion' => 25, 'nivel' => 'poco_uso'])
+        ->and(calculoDeIndicador()->resultado(0, $alta, $alta, $hoy))->toBe(['posicion' => 100, 'nivel' => 'sin_actividad']);
+});

@@ -19,6 +19,7 @@ final class IndicadoresServiceProvider extends ServiceProvider
             $app->tagged('indicadores.hechos'),
             $app->make(FuenteDeCalificaciones::class),
             $app->make(ActividadDeCuentas::class),
+            $app->tagged('indicadores.acciones'),
         ));
         $this->app->bind(IndicadoresDeCuentas::class, Indicadores::class);
     }
