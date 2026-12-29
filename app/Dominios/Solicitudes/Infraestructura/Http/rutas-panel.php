@@ -38,6 +38,7 @@ Route::post('/panel/solicitudes/{solicitud}/finalizar', [SolicitudesPanelControl
     ->name('panel.solicitudes.finalizar');
 Route::get('/panel/solicitudes/avances/{avance}/archivo', [SolicitudesPanelController::class, 'avance'])
     ->whereNumber('avance')
+    ->middleware('sesion.solo-lectura')
     ->name('panel.solicitudes.avance');
 
 // Inicio › Mapas (ADR 0080, reemplaza el mapa de la 0069): solicitudes y propiedades de todos los clientes.
@@ -117,6 +118,7 @@ Route::post('/panel/cuentas/propiedades', [PropiedadesController::class, 'store'
 
 Route::get('/panel/cuentas/propiedades/fotos/{foto}/archivo', [PropiedadesController::class, 'foto'])
     ->whereNumber('foto')
+    ->middleware('sesion.solo-lectura')
     ->name('panel.cuentas.propiedades.foto');
 
 Route::get('/panel/cuentas/propiedades/{terreno}', [PropiedadesController::class, 'show'])

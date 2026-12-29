@@ -36,6 +36,8 @@
         :vista-actual="$titulo"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="$titulo"
                 :subtitle="$cliente->empresa ? __('solicitudes.clientes.detalle_subtitulo', ['empresa' => $cliente->empresa]) : null"
@@ -153,12 +155,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($cliente->publicacion_limitada_en)
-                <x-molecules.alert-strip variant="warning" icon="person_alert">
-                    {{ __('solicitudes.clientes.publicacion_limitada', ['fecha' => $cliente->publicacion_limitada_en->format('d/m/Y')]) }}
-                </x-molecules.alert-strip>
-            @endif
-
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('solicitudes.clientes.kpi_calificacion')"
@@ -239,37 +235,35 @@
                     </div>
                 </x-molecules.form-section>
 
+                @include('solicitudes::pages.clientes._propiedades')
+
                 <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_solicitudes')" :count="(string) $totalSolicitudes">
                     <div class="ag-form-section__field--full">
                         @if ($solicitudes->isEmpty())
                             <x-molecules.empty-state icon="request_quote" :title="__('solicitudes.clientes.solicitudes_vacio_titulo')" :detail="__('solicitudes.clientes.solicitudes_vacio_detalle')" />
                         @else
-                            <div class="ag-tablero__scroll">
-                                <table class="ag-tablero__tabla">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{{ __('solicitudes.panel.col_solicitud') }}</th>
-                                            <th scope="col">{{ __('solicitudes.panel.col_estado') }}</th>
-                                            <th scope="col" class="ag-tablero__num">{{ __('solicitudes.panel.col_hectareas') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($solicitudes as $solicitud)
-                                            <tr>
-                                                <th scope="row">
-                                                    @if ($puedeVerSolicitudes)
-                                                        <a class="ag-dash__link" href="{{ route('panel.solicitudes.show', $solicitud) }}">#{{ $solicitud->id }}</a>
-                                                    @else
-                                                        #{{ $solicitud->id }}
-                                                    @endif
-                                                    <span class="ag-solicitudes__sub">{{ $solicitud->terreno->nombre ?? '' }}</span>
-                                                </th>
-                                                <td><x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge></td>
-                                                <td class="ag-tablero__num">{{ number_format((float) $solicitud->hectareas_solicitadas, 2, ',', '.') }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                            <div class="ag-relaciones">
+                                @foreach ($solicitudes as $solicitud)
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.solicitud')"
+                                        :nombre="'#'.$solicitud->id.' · '.($solicitud->terreno->nombre ?? '')"
+                                        :detalle="number_format((float) $solicitud->hectareas_solicitadas, 2, ',', '.').' ha'"
+                                        icono="request_quote"
+                                        :estado="__('solicitudes.estado.'.$solicitud->estado->value)"
+                                        :tono="$solicitud->estado->tono()"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.show', $solicitud) : null"
+                                        :origen="$titulo"
+                                    />
+                                @endforeach
+                                @if ($totalSolicitudes > $solicitudes->count())
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.listado')"
+                                        :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $totalSolicitudes])"
+                                        icono="list"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.index', ['cliente' => $cliente->id]) : null"
+                                        :origen="$titulo"
+                                    />
+                                @endif
                             </div>
                         @endif
                     </div>

@@ -15,6 +15,7 @@ Route::get('/panel/soporte', [TicketsDeSoporteController::class, 'index'])
 
 Route::get('/panel/soporte/adjuntos/{adjunto}/archivo', [TicketsDeSoporteController::class, 'archivo'])
     ->whereNumber('adjunto')
+    ->middleware('sesion.solo-lectura')
     ->name('panel.soporte.archivo');
 
 Route::get('/panel/soporte/{ticket}', [TicketsDeSoporteController::class, 'show'])

@@ -122,18 +122,16 @@ final class ConsultarOfertas
         $cuenta = fn (array $f): bool => (int) ($f['proveedor']['calificaciones_conteo'] ?? 0) >= $minimas;
         $precio = fn (array $f): BigDecimal => BigDecimal::of((string) $f['precio_ha']);
         $vigente = fn (array $f): int => $f['estado'] === 'vigente' ? 0 : 1;
-        $bajo = fn (array $f): int => ($f['proveedor']['cumplimiento']['nivel'] ?? 'normal') === 'bajo' ? 1 : 0;
 
-        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente, $bajo): int {
+        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente): int {
             $porCalificacion = fn (): int => ($cuenta($b) <=> $cuenta($a)) ?: $calificacion($b)->compareTo($calificacion($a));
 
             $clave = match ($orden) {
                 'precio' => $precio($a)->compareTo($precio($b)),
                 'calificacion' => $porCalificacion() ?: $precio($a)->compareTo($precio($b)),
                 'reciente' => $b['id'] <=> $a['id'],
-                // Los propios primero y, dentro de cada grupo, quien tiene el cumplimiento bajo (3 o más puntos en 90 días) al final (ADR 0058).
+                // Los propios primero; el cumplimiento bajo no cambia el orden (ADR 0113).
                 default => ((($b['proveedor']['tipo'] ?? null) === 'propio') <=> (($a['proveedor']['tipo'] ?? null) === 'propio'))
-                    ?: ($bajo($a) <=> $bajo($b))
                     ?: $porCalificacion()
                     ?: $precio($a)->compareTo($precio($b)),
             };

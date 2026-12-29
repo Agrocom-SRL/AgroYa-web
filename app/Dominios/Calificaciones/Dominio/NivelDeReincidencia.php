@@ -7,6 +7,7 @@ enum NivelDeReincidencia: string
 {
     case Ninguno = 'ninguno';
     case Aviso = 'aviso';
+    /** Ya no se emite (ADR 0113); sigue en el contrato porque las apps lo leen. */
     case PrioridadBaja = 'prioridad_baja';
     /** El sistema propone suspender 14 días; la confirma un administrador. */
     case SuspensionPropuesta = 'suspension_propuesta';
@@ -19,7 +20,6 @@ enum NivelDeReincidencia: string
         return match (true) {
             $puntos >= $cortes['revision'] => self::Revision,
             $puntos >= $cortes['suspension'] => self::SuspensionPropuesta,
-            $puntos >= $cortes['prioridad_baja'] => self::PrioridadBaja,
             $puntos >= $cortes['aviso'] => self::Aviso,
             default => self::Ninguno,
         };

@@ -27,8 +27,8 @@ use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
+use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
-use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
@@ -50,6 +50,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeAvances::class, 'eliminacion.participantes');
         $this->app->tag(EliminacionDeMotivosDeRescision::class, 'eliminacion.participantes');
 
+        $this->app->bind(TrabajosParaPanel::class, TrabajosParaPanelEloquent::class);
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
         $this->app->bind(LecturaCultivos::class, LecturaCultivosEloquent::class);
         $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);
@@ -91,7 +92,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EvaluarClientesCommand::class, RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
+            $this->commands([RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
         }
     }
 }
