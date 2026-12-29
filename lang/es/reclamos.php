@@ -109,7 +109,6 @@ return [
         'abierta_por_proveedor' => 'Lo abrió el operador',
         'apelada' => 'Apelado',
         'ver' => 'Ver',
-        'volver' => 'Volver a reclamos',
         'ver_solicitud' => 'Ver la solicitud',
         'detalle_titulo' => 'Reclamo #:id',
         'detalle_subtitulo' => ':cliente · servicio #:solicitud',

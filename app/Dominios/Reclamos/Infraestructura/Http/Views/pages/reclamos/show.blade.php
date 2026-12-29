@@ -41,14 +41,14 @@
                     <x-atoms.badge :variant="$reclamo->estado->tono()">{{ __('reclamos.estado.'.$reclamo->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.reclamos.index')" :label="__('reclamos.panel.volver')" />
-                    <x-atoms.button :href="route('panel.solicitudes.show', $reclamo->solicitud_id)" variant="info-outline" icon="request_quote">
+                    <x-molecules.boton-volver :href="route('panel.reclamos.index')" />
+                    <x-atoms.button :href="route('panel.solicitudes.show', $reclamo->solicitud_id)" variant="info" icon="request_quote">
                         {{ __('reclamos.panel.ver_solicitud') }}
                     </x-atoms.button>
                     @if ($puedeTomar)
                         <form method="POST" action="{{ route('panel.reclamos.tomar', $reclamo->id) }}">
                             @csrf
-                            <x-atoms.button type="submit" variant="info-outline" icon="assignment_ind">
+                            <x-atoms.button type="submit" variant="info" icon="assignment_ind">
                                 {{ __('reclamos.panel.tomar') }}
                             </x-atoms.button>
                         </form>
@@ -58,7 +58,7 @@
                             type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#reclamo-resolver-modal"
-                            variant="success-outline"
+                            variant="success"
                             icon="gavel"
                         >
                             {{ __('reclamos.panel.resolver') }}

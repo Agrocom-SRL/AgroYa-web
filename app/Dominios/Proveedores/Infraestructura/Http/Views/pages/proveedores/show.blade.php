@@ -37,9 +37,9 @@
                     <x-atoms.badge :variant="$proveedor->estado->tono()">{{ __('aprobacion.estado.'.$proveedor->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" />
                     @if ($puedeRegistrarDron)
-                        <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="primary" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     @endif
                 <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="proveedor" />
                 </x-slot:actions>

@@ -19,7 +19,7 @@
     >
         <x-slot:actions>
             {{-- F5 (ADR 0096): "Proveedores" ya no tiene listado propio (redirige a Operadores); el volver va directo ahí. --}}
-            <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
