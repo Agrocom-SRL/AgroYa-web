@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * calificaciones la referencian: la otra parte ve «Cuenta eliminada». Va por consulta directa, no por el modelo, para que la
  * bitácora no registre valores personales nuevos. Es idempotente.
  *
- * La persona (`sec_personas`: documento, nombres, apellidos y fecha de nacimiento) se anonimiza en el mismo momento si no
+ * La persona (`sec_personas`: documento, nombres y apellidos) se anonimiza en el mismo momento si no
  * le queda otra cuenta viva (la persona puede tener una de cliente y una de proveedor, ADR 0046): no hay registro antifraude
  * ni imágenes que la necesiten, porque la selfie y el documento se borran con la cuenta (enmienda del 2026-12-09 al ADR 0047).
  * Al final se redactan los valores personales que la bitácora copió de la cuenta, de su persona, de sus constancias y de
@@ -72,7 +72,6 @@ final class AnonimizarCuentaDeSeguridad
                 'documento_numero' => 'eliminada-'.$personaId,
                 'nombres' => __('seguridad.eliminacion.nombre_anonimo'),
                 'apellidos' => '',
-                'fecha_nacimiento' => null,
                 'updated_at' => now(),
             ]);
             $this->bitacora->registros('sec_personas', [$personaId]);
