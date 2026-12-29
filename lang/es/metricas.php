@@ -107,6 +107,6 @@ return [
     'tipo' => [
         'propio' => 'Propio',
         'independiente' => 'Independiente',
-        'tercero' => 'Tercero',
+        'tercero' => 'Registro anterior',
     ],
 ];

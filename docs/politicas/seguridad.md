@@ -15,12 +15,12 @@
 
 ## Incidencias
 
-Tipos: deriva de producto, dron caído, lesión, fuga o derrame, intrusión de personas o animales, conflicto con cliente, conflicto con proveedor, falla de equipo, otro. Cualquier participante puede reportarlas con fotos y, si quiere, su ubicación; la incidencia se envía en línea desde la app.
+Tipos: deriva de producto, dron caído, lesión, fuga o derrame, intrusión de personas o animales, conflicto con cliente, conflicto con operador, falla de equipo, otro. Cualquier participante puede reportarlas con fotos y, si quiere, su ubicación; la incidencia se envía en línea desde la app.
 
 | Severidad | Atención |
 |---|---|
 | Informativa | Revisión en el día hábil siguiente |
-| Grave | Contacto de soporte en 2 horas; un administrador decide si el proveedor puede seguir ofertando |
+| Grave | Contacto de soporte en 2 horas; un administrador decide si el operador puede seguir ofertando |
 | Emergencia | Atención inmediata |
 
 ## Emergencias y SOS
@@ -41,7 +41,7 @@ Reportar un mensaje, una conversación o una foto del chat, y bloquear a la otra
 
 ## Consecuencias
 
-Una incidencia grave probada con responsabilidad del proveedor suspende al proveedor y puede dar lugar a un reclamo o a una baja. El soporte guarda el expediente de cada incidencia.
+Una incidencia grave probada con responsabilidad del operador suspende al operador y puede dar lugar a un reclamo o a una baja. El soporte guarda el expediente de cada incidencia.
 
 ## Soporte
 

@@ -41,7 +41,7 @@ Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por
 - `email`: el correo de respaldo, adonde llega el código para recuperar el acceso o cambiar el teléfono.
 - `mayor_de_edad`, `acepta_terminos_version` y `acepta_privacidad_version`: la casilla del registro es la aceptación única (ADR 0108). El servidor guarda la versión que la app mostró (o la vigente si no la envía) y no rechaza el registro por eso. `mayor_de_edad` se recibe y no se guarda.
 
-Quedan dos filas en `sec_aceptaciones` (documento, versión, fecha y app), sin el identificador del dispositivo. Una cuenta que creó la oficina o el encargado de una empresa las guarda en su primer ingreso con `POST /api/cuenta/aceptaciones`: hasta entonces la sesión trae `legal_pendiente` y el servidor responde `403 aceptacion_pendiente` al publicar, negociar, escribir o subir fotos y documentos. Al eliminar la cuenta las filas se borran.
+Quedan dos filas en `sec_aceptaciones` (documento, versión, fecha y app), sin el identificador del dispositivo. Una cuenta que creó la oficina las guarda en su primer ingreso con `POST /api/cuenta/aceptaciones`: hasta entonces la sesión trae `legal_pendiente` y el servidor responde `403 aceptacion_pendiente` al publicar, negociar, escribir o subir fotos y documentos. Al eliminar la cuenta las filas se borran.
 
 ## Cómo se actualiza un documento
 
