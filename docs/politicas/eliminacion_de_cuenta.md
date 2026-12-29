@@ -2,7 +2,7 @@
 
 **Agrocom SRL · Vigente, pendiente de revisión legal** · Decisión: ADR 0047 (con su enmienda del 2026-12-09), ADR 0046 · Especificación: `docs/especificacion/marketplace.md` §4.10 y §10 · Requisitos de las tiendas: `tiendas-y-privacidad.md` §1.5 y §1.6
 
-Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios y para defenderse en un reclamo, cada cosa con su plazo, y esa lista está aquí y en la política de privacidad.
+Cualquier persona puede eliminar su cuenta de cliente o de operador, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios y para defenderse en un reclamo, cada cosa con su plazo, y esa lista está aquí y en la política de privacidad.
 
 ## Cómo se pide
 
@@ -12,7 +12,7 @@ Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la a
 | Web `/eliminar-cuenta` | Quien no puede entrar a la app | Teléfono, usuario o correo y la app (cliente o operador), más el código por el canal que elija; la respuesta es siempre la misma exista o no la cuenta |
 | Oficina | Quien perdió el acceso a su correo | Un administrador compara la selfie y el documento y registra la solicitud con su nombre y motivo |
 
-Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor de la misma persona.
+Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de operador de la misma persona.
 
 ## Cuándo no se puede
 
@@ -20,7 +20,7 @@ La app y la web explican el motivo y la salida:
 
 - Tienes un trabajo en marcha: el cliente espera a que el operador lo marque como terminado o lo rescinde (ADR 0102); el operador lo marca como terminado cuando acaba, o los rescinde todos de una sola vez con «Dar de baja todos mis trabajos» (ADR 0099 §D).
 - Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la contraparte, espera a que se resuelva.
-- Tu cuenta todavía tiene operadores vinculados de un registro anterior: pide a un administrador que lo resuelva.
+- Tu cuenta todavía tiene otras cuentas asociadas de un registro anterior: pide a un administrador que lo resuelva.
 - **Pendiente de decisión, no implementado en el código (anotado el 2026-12-21):** «Tienes una incidencia grave o de emergencia abierta» y «Tu app tiene registros del lote sin sincronizar». Se mantienen en esta política como lo que el dueño decidió en algún momento, pero hoy no bloquean la eliminación: ningún `ParticipanteDeEliminacion` los comprueba.
 
 Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la eliminación espera a que se resuelva. Las cuentas que aún no fueron aprobadas se eliminan sin condiciones.
@@ -45,7 +45,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran la ubicación de la propiedad, las fotos del terreno, los accesos, las observaciones y el municipio |
 | Tickets de soporte (ADR 0057) | Se borran las capturas y tu texto (asunto, detalle y mensajes) se reemplaza por el aviso de borrado; se conservan la categoría, los estados, las fechas y las respuestas de soporte |
 | Selfie y documento de identidad | Se borran, con sus archivos, al ejecutar la eliminación |
-| Tu persona: documento, nombres y apellidos | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa; la cuenta eliminada se desliga de ella y puedes volver a registrarte en esa app |
+| Tu persona: documento, nombres y apellidos | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de operador son de la misma persona), se conservan hasta que eliminas también esa; la cuenta eliminada se desliga de ella y puedes volver a registrarte en esa app |
 | Nota libre de una oferta | No se borra: queda en el historial de la negociación, que forma parte del registro del resultado. No escribas ahí datos personales |
 | Ticket enviado desde la página web (sin sesión), aunque use el mismo correo | No pertenece a la cuenta y no se borra con ella: su nombre, correo y celular se borran a los 12 meses de cerrado |
 | Avisos que ya recibieron otras personas o los administradores | Tu nombre se reemplaza por «Cuenta eliminada», también en su copia de la bitácora |

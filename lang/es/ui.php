@@ -332,7 +332,7 @@ return [
             'estado_abierta_sin_ofertas' => 'abierta, sin ofertas',
             'estado_con_ofertas' => 'abierta, con ofertas de los dos operadores',
             'estado_adjudicada' => 'adjudicada al operador 1',
-            'chat_creado' => 'Chat de la solicitud #:id con mensajes de prueba entre el cliente y el proveedor.',
+            'chat_creado' => 'Chat de la solicitud #:id con mensajes de prueba entre el cliente y el operador.',
             'mensajes' => [
                 1 => 'Hola, ¿a qué hora llegarías al lote?',
                 2 => 'Buen día. Estaré llegando a las siete de la mañana con el equipo.',
@@ -345,7 +345,7 @@ return [
         'limpiar_base' => [
             'base_no_configurada' => 'No se pudo determinar el nombre de la base de datos de la conexión «:conexion». Revisa la configuración antes de continuar.',
             'tabla_base' => 'Base de datos: :base',
-            'fila_usuarios_app' => 'Cuentas de app (cliente y proveedor)',
+            'fila_usuarios_app' => 'Cuentas de app (cliente y operador)',
             'fila_roles_app' => 'Roles transitorios de cuentas de app',
             'columnas_plan' => ['Tabla', 'Filas'],
             'resumen_plan' => 'Se conservan :panel cuenta(s) de panel, los roles, los catálogos, la configuración y los datos de empresa y del sitio público. Se borrarían :filas fila(s) en :tablas tabla(s).',
@@ -355,7 +355,7 @@ return [
             'cancelado' => 'No escribiste el nombre de la base de datos: no se borró nada.',
             'resultado' => 'Se borraron :filas fila(s) en :tablas tabla(s), incluidas :usuarios cuenta(s) de app. Se conservan :panel cuenta(s) de panel, los catálogos y la configuración.',
             'archivos_borrados' => 'Se borraron :cantidad archivo(s) del disco.',
-            'resembrar' => 'Si el proveedor propio de Agrocom se borró con los demás, vuelve a sembrar los catálogos con «php artisan db:seed --class=Database\Seeders\Catalogo\CatalogoSeeder» (es seguro repetirlo).',
+            'resembrar' => 'Si el operador propio de Agrocom se borró con los demás, vuelve a sembrar los catálogos con «php artisan db:seed --class=Database\Seeders\Catalogo\CatalogoSeeder» (es seguro repetirlo).',
         ],
     ],
 

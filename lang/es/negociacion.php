@@ -17,7 +17,7 @@ return [
         'precio_ha_max' => 'precio máximo por hectárea',
         'monto_max' => 'total máximo',
         'calificacion_min' => 'calificación mínima',
-        'tipo_proveedor' => 'tipo de proveedor',
+        'tipo_proveedor' => 'tipo de operador',
         'capacidad_tanque_min' => 'capacidad mínima del tanque',
         'hectareas_ejecutadas' => 'hectáreas ejecutadas',
         'porcentaje' => 'porcentaje',
