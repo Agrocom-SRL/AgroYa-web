@@ -190,7 +190,8 @@ test('un celular que ya tiene cuenta de cliente no abre otra desde el panel', fu
     $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra', 'apellido' => 'Persona', 'telefono' => '+591 72288410']))
         ->assertRedirect('/panel/cuentas/clientes/crear');
 
-    expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'));
+    expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'))
+        ->and(session('errors')->first('telefono'))->toBe(__('solicitudes.clientes.ya_registrado'));
 
     expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('sol_clientes')->count())->toBe(1);
 });
@@ -221,7 +222,8 @@ test('un celular que ya tiene cuenta de proveedor no abre otra desde el panel', 
     $this->from('/panel/cuentas/proveedores/crear')->post('/panel/cuentas/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_fiscal' => '9900', 'documento_identidad' => '654321']))
         ->assertRedirect('/panel/cuentas/proveedores/crear');
 
-    expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'));
+    expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'))
+        ->and(session('errors')->first('telefono'))->toBe(__('proveedores.alta_manual.ya_registrado'));
 
     expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('prv_proveedores')->count())->toBe(1);
 });

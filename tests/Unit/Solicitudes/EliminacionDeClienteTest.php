@@ -114,3 +114,20 @@ it('anonimizar dos veces deja lo mismo', function () {
 
     expect([DB::table('sol_clientes')->get()->all(), DB::table('sol_terrenos')->get()->all()])->toEqual($primera);
 });
+
+it('redacta en la bitácora el detalle de las hectáreas aunque lo haya escrito otra persona', function () {
+    ecMundo();
+    ecSolicitud(1, 1, 'finalizada');
+    DB::table('plt_bitacoras')->delete();
+    DB::table('plt_bitacoras')->insert([
+        'usuario_id' => EC_USUARIO + 1, 'tabla' => 'sol_solicitudes_servicio', 'registro_id' => 1, 'accion' => 'actualizado',
+        'antes' => json_encode(['detalle_hectareas' => 'Entrada por lo de Rosa']), 'despues' => json_encode(['detalle_hectareas' => 'Preguntar por Beto', 'estado' => 'finalizada']),
+    ]);
+
+    app(EliminacionDeCliente::class)->anonimizar(EC_USUARIO);
+
+    $fila = DB::table('plt_bitacoras')->first();
+
+    expect(json_decode($fila->antes, true))->toBe(['detalle_hectareas' => '[eliminado]'])
+        ->and(json_decode($fila->despues, true))->toBe(['detalle_hectareas' => '[eliminado]', 'estado' => 'finalizada']);
+});

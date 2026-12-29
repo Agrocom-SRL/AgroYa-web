@@ -9,13 +9,8 @@
     repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
     entra a su app con el celular y el código de un solo uso (ADR 0086).
 
-    Las filas de contacto son fijas (sin JS): las vacías se descartan al guardar.
-    Una empresa necesita al menos una; cuál es la principal se elige con un
-    único grupo de opciones.
+    Las filas de contacto son fijas (sin JS) y opcionales: las vacías se descartan al guardar.
 --}}
-@php
-@endphp
-
 <form method="POST" action="{{ route('panel.cuentas.clientes.store') }}" class="ag-solicitudes" novalidate>
     @csrf
 

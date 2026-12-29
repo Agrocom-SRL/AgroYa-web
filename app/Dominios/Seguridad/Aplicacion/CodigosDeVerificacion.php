@@ -20,7 +20,7 @@ use Throwable;
  * los confirma. Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de la cuenta (la recuperación
  * del acceso y el cambio de contraseña se retiraron con la etapa 3 del ADR 0082).
  *
- * El código tiene 6 dígitos, se guarda con HMAC (nunca en claro), vence a los 10 minutos, se usa una vez y admite 5
+ * El código tiene 6 dígitos, se guarda con HMAC (nunca en claro), vence a los 20 minutos, se usa una vez y admite 5
  * intentos. Hay un solo código vigente por cuenta y propósito: pedir otro anula el anterior. Cada cuenta puede pedir 3 por
  * hora y 10 por día, y entre dos por el mismo canal pasan al menos 30 segundos (429 con `Retry-After` en ambos casos). El código no se escribe en logs ni en respuestas.
  */
@@ -112,7 +112,7 @@ final class CodigosDeVerificacion
                 'destino_enmascarado' => $this->enmascarar($canal, $valor),
                 'codigo_hash' => $this->hash($usuario->id, $proposito, $codigo, $destinoAlterno),
                 'intentos' => 0,
-                'vence_en' => now()->addMinutes((int) config('verificacion.codigo.vigencia_minutos', 10)),
+                'vence_en' => now()->addMinutes((int) config('verificacion.codigo.vigencia_minutos', 20)),
             ]);
         });
 

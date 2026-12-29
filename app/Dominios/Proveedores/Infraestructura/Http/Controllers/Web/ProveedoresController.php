@@ -100,10 +100,18 @@ final class ProveedoresController
 
         try {
             $proveedor = $registrar->ejecutar($datos);
-        } catch (CuentaYaRegistrada) {
+        } catch (CuentaYaRegistrada $excepcion) {
             // El mensaje de la excepción le habla a quien se registra en la app; la oficina lee el suyo.
-            return redirect()->back()->withInput()->withErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
-        } catch (CuentaDuplicada|RegistroDuplicado $excepcion) {
+            $errores = ['estado' => __('proveedores.alta_manual.ya_registrado')];
+
+            if ($excepcion->campo !== null) {
+                $errores[$excepcion->campo] = $errores['estado'];
+            }
+
+            return redirect()->back()->withInput()->withErrors($errores);
+        } catch (CuentaDuplicada $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
+        } catch (RegistroDuplicado $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 

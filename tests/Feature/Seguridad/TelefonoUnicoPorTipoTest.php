@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -140,4 +141,14 @@ it('el índice único de la base frena el mismo teléfono en dos cuentas del mis
     DB::table('sec_usuarios')->insert($fila('dos', 'proveedor'));
 
     expect(fn () => DB::table('sec_usuarios')->insert($fila('tres', 'cliente')))->toThrow(QueryException::class);
+});
+
+it('el mismo correo con otras mayúsculas no abre otra cuenta del mismo tipo y sí una del otro', function () {
+    Autorregistro::cliente(clienteSimple('luis.uno', '+59170012345', ['email' => 'luis@correo.test']));
+
+    expect(fn () => Autorregistro::cliente(clienteSimple('luis.dos', '+59170054321', ['email' => ' Luis@Correo.TEST '])))->toThrow(CuentaDuplicada::class);
+
+    Autorregistro::proveedor(proveedorSimple('luis.operador', '+59170054321', ['email' => 'LUIS@correo.test']));
+
+    expect(DB::table('sec_usuarios')->orderBy('id')->pluck('email')->all())->toBe(['luis@correo.test', 'luis@correo.test']);
 });

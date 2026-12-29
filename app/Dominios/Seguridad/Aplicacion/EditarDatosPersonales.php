@@ -2,11 +2,13 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -126,6 +128,16 @@ final class EditarDatosPersonales
         $cuenta->telefono = $telefono;
         $cuenta->telefono_verificado_en = null;
         $cuenta->updated_by = $autorId;
-        $cuenta->save();
+
+        try {
+            $cuenta->save();
+        } catch (QueryException $excepcion) {
+            // Carrera con otra cuenta que tomó el mismo celular: el índice único es la última defensa.
+            if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)) {
+                throw CambioDeDatosRechazado::de('telefono_en_uso', 422, 'telefono');
+            }
+
+            throw $excepcion;
+        }
     }
 }

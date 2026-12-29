@@ -55,6 +55,10 @@ final class CompletarListadoDeSolicitudes
             }
         }
 
+        // Los contactos de todos los titulares, en una sola consulta para toda la página.
+        $titulares = array_values(array_unique(array_filter(array_map(fn ($proveedor): ?int => $proveedor?->usuarioTitularId, $proveedores))));
+        $contactos = $titulares === [] ? [] : $this->contactos->deCuentas($titulares);
+
         foreach ($lista as $solicitud) {
             $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : ($proveedores[$solicitud->proveedor_id] ?? null);
 
@@ -64,7 +68,7 @@ final class CompletarListadoDeSolicitudes
                 'proveedor_nombre' => $proveedor->razonSocial,
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
-            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId);
+            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, $contactos);
             $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
             $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
@@ -90,13 +94,16 @@ final class CompletarListadoDeSolicitudes
     {
         $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : $this->proveedores->proveedor($solicitud->proveedor_id);
 
-        $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId);
+        $usuarioId = $proveedor?->usuarioTitularId;
+
+        $this->adjuntarContactos($solicitud, $usuarioId, $usuarioId === null ? [] : $this->contactos->deCuentas([$usuarioId]));
     }
 
-    private function adjuntarContactos(SolicitudServicio $solicitud, ?int $usuarioId): void
+    /** @param  array<int, list<array{nombre: string, telefono: string}>>  $contactos  por cuenta. */
+    private function adjuntarContactos(SolicitudServicio $solicitud, ?int $usuarioId, array $contactos): void
     {
         if ($solicitud->oferta_adjudicada_id !== null && $usuarioId !== null) {
-            $solicitud->setAttribute('contactos_del_operador', $this->contactos->deCuentas([$usuarioId])[$usuarioId] ?? []);
+            $solicitud->setAttribute('contactos_del_operador', $contactos[$usuarioId] ?? []);
         }
     }
 

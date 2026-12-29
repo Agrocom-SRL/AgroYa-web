@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -16,6 +17,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Reentrante: mientras exista la tabla vieja, la nueva de un intento cortado se rehace sin perder nada.
+        $hayVieja = Schema::hasTable('sol_cliente_contactos');
+
+        if ($hayVieja) {
+            Schema::dropIfExists('sec_contactos_referencia');
+        }
+
         Schema::create('sec_contactos_referencia', function (Blueprint $table) {
             $table->id();
             $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
@@ -32,9 +40,26 @@ return new class extends Migration
             $table->unique(['usuario_id', 'telefono_vigente'], 'sec_contactos_referencia_usuario_telefono_unique');
         });
 
+        // Las filas viejas de la bitácora guardan nombres y números de terceros y ya ninguna eliminación las alcanzaría.
+        $this->redactarBitacoraVieja();
+
         // Las pruebas levantan la tabla nueva sin la vieja: ahí no hay nada que trasladar.
-        if (Schema::hasTable('sol_cliente_contactos')) {
+        if ($hayVieja) {
             $this->trasladar();
+        }
+    }
+
+    private function redactarBitacoraVieja(): void
+    {
+        if (! Schema::hasTable('plt_bitacoras')) {
+            return;
+        }
+
+        $ids = DB::table('plt_bitacoras')->where('tabla', 'sol_cliente_contactos')->distinct()->pluck('registro_id')
+            ->map(static fn ($id): int => (int) $id)->all();
+
+        foreach (array_chunk($ids, 500) as $lote) {
+            (new RedactarBitacora)->registros('sol_cliente_contactos', $lote, [...RedactarBitacora::CLAVES_PERSONALES, 'cargo']);
         }
     }
 
@@ -49,13 +74,15 @@ return new class extends Migration
         foreach ($filas as $fila) {
             $datos = (array) $fila;
             $datos['telefono'] = $this->aE164($fila->telefono);
-            $clave = $fila->usuario_id.'|'.$datos['telefono'];
+            $clave = $fila->usuario_id.'|'.mb_strtolower($datos['telefono']);
 
             if ($fila->deleted_at === null) {
-                if (isset($vigentes[$clave])) {
-                    $datos['deleted_at'] = $fila->updated_at ?? $fila->created_at;
+                // Sin número o repetido no puede quedar vigente: se conserva como baja lógica.
+                if ($datos['telefono'] === '' || isset($vigentes[$clave])) {
+                    $datos['deleted_at'] = $fila->updated_at ?? $fila->created_at ?? now();
+                } else {
+                    $vigentes[$clave] = true;
                 }
-                $vigentes[$clave] = true;
             }
 
             DB::table('sec_contactos_referencia')->insert($datos);
@@ -75,9 +102,17 @@ return new class extends Migration
             DB::statement('DROP VIEW "'.$vista->name.'"');
         }
 
-        Schema::table('sol_solicitudes_servicio', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('contacto_id');
-        });
+        // Un intento anterior pudo cortarse entre quitar la clave foránea y la columna.
+        if (Schema::hasColumn('sol_solicitudes_servicio', 'contacto_id')) {
+            $tieneForanea = collect(Schema::getForeignKeys('sol_solicitudes_servicio'))->contains(fn (array $clave): bool => $clave['columns'] === ['contacto_id']);
+
+            Schema::table('sol_solicitudes_servicio', function (Blueprint $table) use ($tieneForanea) {
+                if ($tieneForanea) {
+                    $table->dropForeign(['contacto_id']);
+                }
+                $table->dropColumn('contacto_id');
+            });
+        }
 
         foreach ($vistas as $vista) {
             DB::statement($vista->sql);

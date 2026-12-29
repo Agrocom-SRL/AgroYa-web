@@ -72,3 +72,20 @@ test('al anonimizar la cuenta se borran físicamente solo los suyos', function (
     expect(DB::table('sec_contactos_referencia')->pluck('usuario_id')->all())->toBe([2])
         ->and(app(LecturaContactosDeReferencia::class)->deCuentas([1, 2]))->toHaveKeys([2])->not->toHaveKey(1);
 });
+
+test('la bitácora de un contacto creado, editado y borrado queda sin nombre ni número al eliminar la cuenta', function () {
+    DB::table('plt_bitacoras')->delete();
+    $gestion = app(GestionarContactosDeReferencia::class);
+
+    $contacto = $gestion->agregar(1, ['nombre' => 'Rosa Condori', 'telefono' => '70000001']);
+    $gestion->actualizar(1, $contacto->id, ['nombre' => 'Rosa Vargas', 'telefono' => '70000002']);
+    $gestion->eliminar(1, $contacto->id);
+
+    app(EliminacionDeContactosDeReferencia::class)->anonimizar(1);
+
+    $filas = DB::table('plt_bitacoras')->where('tabla', 'sec_contactos_referencia')->get();
+    $valores = $filas->map(fn ($fila): string => $fila->antes.$fila->despues)->implode('');
+
+    expect($filas->pluck('accion')->all())->toContain('creado', 'actualizado', 'eliminado')
+        ->and($valores)->not->toContain('Rosa')->not->toContain('7000000');
+});

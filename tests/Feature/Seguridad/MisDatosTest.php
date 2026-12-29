@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -363,4 +364,35 @@ it('la cuenta de proveedor en revisión ve las solicitudes pero no oferta (ADR 0
 
     DB::table('prv_proveedores')->update(['estado' => 'suspendido']);
     expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.permisos.ve_solicitudes'))->toBeFalse();
+});
+
+it('compara el correo de respaldo sin distinguir mayúsculas y permite el de una cuenta de la otra app', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.uno', '+59170000025', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.dos', '+59170000026', '1234567', ['nombres' => 'Dos', 'apellidos' => 'Otra', 'nombre' => 'Dos Otra']);
+    registrarParaMisDatos('/api/proveedores/registro', 'luis.op', '+59170000027', '2222333', ['nombres' => 'Luis', 'apellidos' => 'Rojas', 'nombre' => 'Luis Rojas']);
+    $sesion = entrarParaMisDatos('rosa.uno', 'cliente');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => ' Rosa.Dos@Correo.TEST '])
+        ->assertStatus(422)->assertJsonValidationErrors('correo_respaldo');
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'Luis.Op@correo.test'])->assertOk();
+
+    expect(DB::table('sec_usuarios')->where('username', 'rosa.uno')->value('email'))->toBe('luis.op@correo.test');
+});
+
+it('si otra cuenta toma el correo justo antes de guardar, responde 422 correo_en_uso y no 500', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.uno', '+59170000025', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.dos', '+59170000026', '1234567', ['nombres' => 'Dos', 'apellidos' => 'Otra', 'nombre' => 'Dos Otra']);
+    $sesion = entrarParaMisDatos('rosa.uno', 'cliente');
+
+    // La cuenta de la sesión puede ser una subclase de `SecUser`: se escucha a cualquier modelo.
+    Event::listen('eloquent.updating: *', function (string $evento, array $modelos): void {
+        $cuenta = $modelos[0];
+
+        if ($cuenta instanceof SecUser && $cuenta->username === 'rosa.uno' && $cuenta->isDirty('email')) {
+            DB::table('sec_usuarios')->where('username', 'rosa.dos')->update(['email' => $cuenta->email]);
+        }
+    });
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test'])
+        ->assertStatus(422)->assertJsonPath('codigo', 'correo_en_uso')->assertJsonValidationErrors('correo_respaldo');
 });

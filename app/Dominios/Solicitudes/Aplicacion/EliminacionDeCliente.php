@@ -106,6 +106,8 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('sol_clientes', $clientes);
+        // Las observaciones y el detalle de las hectáreas pudo escribirlos o corregirlos la oficina: no bastan las filas del actor.
+        $this->bitacora->registros('sol_solicitudes_servicio', DB::table('sol_solicitudes_servicio')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all());
         $this->bitacora->registros('sol_terrenos', $terrenos);
     }
 
