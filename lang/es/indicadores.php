@@ -56,6 +56,7 @@ return [
     'col_nivel' => 'Nivel',
     'col_tipo' => 'Tipo',
     'col_que_paso' => 'Qué pasó',
+    'col_hechos' => 'Hechos que cuentan',
     'col_actividad' => 'Última actividad',
     'tipo' => ['cliente' => 'Cliente', 'operador' => 'Operador'],
     'cuenta_hecho' => [
@@ -89,4 +90,8 @@ return [
     'estado_calificacion' => ['visible' => 'Visible', 'en_moderacion' => 'En moderación', 'oculta' => 'Oculta'],
     'estado_penalizacion' => ['provisional' => 'Provisional', 'firme' => 'Firme', 'exonerada' => 'Exonerada', 'trasladada' => 'Trasladada'],
     'servicio' => 'Servicio #:id',
+    'conteo' => [
+        'clientes' => '{1} :count cliente|[*] :count clientes',
+        'operadores' => '{1} :count operador|[*] :count operadores',
+    ],
 ];

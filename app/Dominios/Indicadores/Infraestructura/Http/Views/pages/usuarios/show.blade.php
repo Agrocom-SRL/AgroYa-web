@@ -44,8 +44,9 @@
             @endif
 
             <div class="ag-detalle__kpis">
-                <x-molecules.stat-card class="ag-conducta__nivel" :label="__('indicadores.col_nivel')" icon="traffic" :value="__('indicadores.nivel.'.$indicador['nivel'])" />
-                <x-molecules.stat-card :label="__('indicadores.col_actividad')" icon="schedule" :value="$indicador['ultima_actividad']?->format('d/m/Y') ?? __('indicadores.sin_ultima_actividad_corto')" />
+                <x-molecules.tarjeta-estado :nivel="$indicador['nivel']" icon="traffic" :label="__('indicadores.col_nivel')" :value="__('indicadores.nivel.'.$indicador['nivel'])" />
+                <x-molecules.tarjeta-estado :nivel="$nivelDeUso" icon="schedule" :label="__('indicadores.col_actividad')" :value="$indicador['ultima_actividad']?->format('d/m/Y') ?? __('indicadores.sin_ultima_actividad_corto')" />
+                <x-molecules.stat-card :label="__('indicadores.col_hechos')" icon="flag" :value="count($indicador['hechos']) + ($indicador['ocultos'] ?? 0)" />
             </div>
 
             <x-molecules.form-layout>

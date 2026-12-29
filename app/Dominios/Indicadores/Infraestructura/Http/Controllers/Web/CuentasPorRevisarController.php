@@ -93,6 +93,7 @@ final class CuentasPorRevisarController
             'sujeto' => $sujeto,
             'ficha' => $ficha,
             'indicador' => $indicador,
+            'nivelDeUso' => $this->indicadores->nivelDeUso($indicador['ultima_actividad']),
             'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
