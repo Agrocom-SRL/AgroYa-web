@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
+use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -51,10 +52,10 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
             'nombres' => null,
             'apellidos' => null,
             'telefono' => null,
-            'motivo_estado' => null,
             'en_espera_motivo' => null,
         ]);
-        DB::table('prv_operadores')->whereIn('id', $operadores)->update(['motivo_estado' => null, 'en_espera_motivo' => null, 'verificada_por_oficina_motivo' => null]);
+        DB::table('prv_operadores')->whereIn('id', $operadores)->update(['en_espera_motivo' => null, 'verificada_por_oficina_motivo' => null]);
+        app(MaquinaEstadosAprobacion::class)->borrarMotivos($proveedores, $operadores);
 
         // Los motivos de suspender, rechazar o poner en espera los escribe la oficina y pueden nombrar a la persona.
         $historial = [];

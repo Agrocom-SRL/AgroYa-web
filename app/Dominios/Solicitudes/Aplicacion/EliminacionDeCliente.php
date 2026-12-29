@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
@@ -117,9 +118,9 @@ final class EliminacionDeCliente implements ImpideEliminacionPorOficina, Partici
             'nombre' => __('seguridad.eliminacion.nombre_anonimo'),
             'telefono' => null,
             'verificada_por_oficina_motivo' => null,
-            'motivo_estado' => null,
             'en_espera_motivo' => null,
         ]);
+        app(MaquinaEstadosCliente::class)->borrarMotivo($clientes);
 
         // Los motivos de suspender, rechazar o poner en espera los escribe la oficina y pueden nombrar a la persona.
         $historial = DB::table('sol_cliente_cambios_estado')->whereIn('cliente_id', $clientes)->whereNotNull('motivo')->pluck('id')->map(static fn ($id): int => (int) $id)->all();

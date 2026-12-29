@@ -11,6 +11,7 @@ use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Única clase que crea y cambia el `estado` de aprobación de un proveedor
@@ -61,5 +62,17 @@ final class MaquinaEstadosAprobacion
         }
 
         $sujeto->save();
+    }
+
+    /**
+     * Al eliminar la cuenta: quita el motivo del estado vigente sin cambiar el estado.
+     *
+     * @param  list<int>  $proveedorIds
+     * @param  list<int>  $operadorIds
+     */
+    public function borrarMotivos(array $proveedorIds, array $operadorIds): void
+    {
+        DB::table('prv_proveedores')->whereIn('id', $proveedorIds)->update(['motivo_estado' => null]);
+        DB::table('prv_operadores')->whereIn('id', $operadorIds)->update(['motivo_estado' => null]);
     }
 }
