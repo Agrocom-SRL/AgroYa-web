@@ -1,6 +1,6 @@
 {{--
     Formulario público de soporte (ADR 0112), en `GET /soporte`. Envía a `POST /soporte`. Tras enviar muestra la
-    confirmación con el número de ticket (`session('ticket_web')`: numero, via, destino).
+    confirmación con el número de ticket (`session('ticket_web')`: numero, via).
 --}}
 @php
     $enviado = session('ticket_web');
@@ -12,7 +12,7 @@
     @if ($enviado)
         <div class="s-formulario__confirmacion" role="status">
             <p><strong>{{ __('soporte.web.confirmacion.titulo', ['numero' => $enviado['numero']]) }}</strong></p>
-            <p>{{ __('soporte.web.confirmacion.'.$enviado['via'], ['destino' => $enviado['destino']]) }}</p>
+            <p>{{ __('soporte.web.confirmacion.'.$enviado['via']) }}</p>
         </div>
     @else
         <p>{{ __('soporte.web.intro') }}</p>
@@ -24,6 +24,9 @@
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
+                @if (session('ver_contacto'))
+                    <p><a href="#soporte-contacto">{{ __('soporte.web.ver_contacto') }} ↓</a></p>
+                @endif
             </div>
         @endif
 

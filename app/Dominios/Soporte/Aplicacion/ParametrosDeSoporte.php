@@ -47,7 +47,7 @@ final class ParametrosDeSoporte
 
     public function webPorDia(): int
     {
-        return max(1, (int) config('soporte.web_por_dia', 150));
+        return max(1, (int) config('soporte.web_por_dia', 300));
     }
 
     public function webBorrarDatosMeses(): int

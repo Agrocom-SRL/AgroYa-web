@@ -55,6 +55,18 @@ final class EnviarCorreosPendientesAlAdministrador
     }
 
     /**
+     * El nombre de un ticket web lo escribe cualquiera y va al principio de una línea que se lee como Markdown: solo letras,
+     * números y puntuación simple; sin marcas de lista al inicio y sin nada que el lector de correo convierta en enlace.
+     */
+    private static function nombreInofensivo(string $nombre): string
+    {
+        $limpio = preg_replace('/[^\p{L}\p{M}\p{N}\s\'’.,-]+/u', ' ', $nombre) ?? '';
+        $limpio = preg_replace(['/\.(?=\S)/u', '/\s+/u', '/^[^\p{L}]+/u'], ['. ', ' ', ''], $limpio) ?? '';
+
+        return trim($limpio);
+    }
+
+    /**
      * Grupos con algo sin enviar de las últimas 24 horas anotado hace al menos `$minutos` (lo que un envío no logró o no tuvo
      * a quién mandar).
      *
@@ -95,8 +107,7 @@ final class EnviarCorreosPendientesAlAdministrador
 
             // Un ticket del formulario público no tiene cuenta detrás, aunque quien lo envió tuviera una sesión abierta.
             if ($tipo === TipoNotificacion::TicketCreado && ($web = $this->ticketsWeb->nombre($ultima->recurso_id)) !== null) {
-                // El nombre lo escribió cualquiera y la línea se lee como Markdown: sin enlaces ni HTML.
-                $web = trim(str_replace(['[', ']', '(', ')', '<', '>', '`', '*', '_', '#', '|'], '', $web));
+                $web = self::nombreInofensivo($web);
                 $quien = $web === ''
                     ? __('correo_administrador.ticket_creado.que_web_sin_nombre')
                     : __('correo_administrador.ticket_creado.que_web', ['nombre' => $web]);

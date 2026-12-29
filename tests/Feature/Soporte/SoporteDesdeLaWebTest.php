@@ -20,6 +20,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -302,7 +303,7 @@ it('el correo al administrador dice que escribieron desde la web, sin contacto n
     $grupo = DB::table('ntf_correos_administrador')->value('grupo');
     app(EnviarCorreosPendientesAlAdministrador::class)->ejecutar($grupo);
 
-    Notification::assertSentOnDemand(AvisoAlAdministrador::class, fn (AvisoAlAdministrador $n) => $n->quien === 'Juan aquíhttp://x.test escribió desde la página web.' && $n->app === null);
+    Notification::assertSentOnDemand(AvisoAlAdministrador::class, fn (AvisoAlAdministrador $n) => $n->quien === 'Juan aquí http x. test escribió desde la página web.' && $n->app === null);
 });
 
 it('borra los datos justo a los 12 meses de cerrado, no antes, y es idempotente', function () {
@@ -348,4 +349,60 @@ it('al revertir la migración no quedan tickets web', function () {
     expect(DB::table('sop_tickets')->count())->toBe(0)
         ->and(DB::table('sop_ticket_cambios_estado')->count())->toBe(0);
     $migracion->up();
+});
+
+it('neutraliza listas y enlaces en el nombre del correo al administrador', function (string $nombre, string $esperado) {
+    DB::table('sec_usuarios')->where('id', $this->admin->id)->update(['email' => 'oficina@example.com']);
+    webEnviar(['nombre' => $nombre]);
+    app(EnviarCorreosPendientesAlAdministrador::class)->ejecutar(DB::table('ntf_correos_administrador')->value('grupo'));
+
+    Notification::assertSentOnDemand(AvisoAlAdministrador::class, fn (AvisoAlAdministrador $n) => $n->quien === $esperado.' escribió desde la página web.');
+})->with([
+    ['- lista', 'lista'],
+    ['1. primero', 'primero'],
+    ['www.ejemplo.test', 'www. ejemplo. test'],
+    ['Ana P. Roca-Sol', 'Ana P. Roca-Sol'],
+]);
+
+it('un fallo del servidor de correo no deja la dirección en la excepción', function () {
+    webEnviar(['correo' => 'juan@example.com']);
+    $ticket = Ticket::query()->sole();
+    webPanel($this, $this->admin);
+    $this->post("/panel/soporte/{$ticket->id}/mensajes", ['texto' => 'Respuesta.']);
+    Notification::shouldReceive('sendNow')->andThrow(new RuntimeException('550 rechazado <juan@example.com>', 550));
+
+    try {
+        Queue::pushed(EnviarRespuestaDeTicketWeb::class)->sole()->handle();
+        $this->fail('Debía fallar.');
+    } catch (RuntimeException $e) {
+        expect($e->getCode())->toBe(550)
+            ->and($e->getPrevious())->toBeNull()
+            ->and((string) $e)->not->toContain('juan@example.com');
+    }
+});
+
+it('no guarda el contacto en la confirmación ni en la caché', function () {
+    $sello = webSello();
+    webEnviar(['inicio' => $sello]);
+
+    expect(json_encode(session('ticket_web')))->not->toContain('juan@example.com')
+        ->and(json_encode(Cache::get('soporte-web|sello|'.sha1(Crypt::decryptString($sello)))))->toContain('numero')->not->toContain('juan@example.com');
+});
+
+it('el mismo sello escrito de otra forma no crea otro ticket', function () {
+    $sello = webSello();
+    $reescrito = base64_encode(json_encode(json_decode(base64_decode($sello), true), JSON_PRETTY_PRINT));
+    webEnviar(['inicio' => $sello]);
+    webEnviar(['inicio' => $reescrito])->assertSessionHasNoErrors();
+
+    expect($reescrito)->not->toBe($sello)->and(Ticket::query()->count())->toBe(1);
+});
+
+it('al llegar al tope global enlaza los datos de contacto de la misma página', function () {
+    config()->set('soporte.web_por_hora', 1);
+    webEnviar();
+    test()->withServerVariables(['REMOTE_ADDR' => '10.2.0.1']);
+    webEnviar(['correo' => 'b@example.com'])->assertRedirect();
+
+    test()->get('/soporte')->assertSee('href="#soporte-contacto"', false)->assertSee('id="soporte-contacto"', false);
 });

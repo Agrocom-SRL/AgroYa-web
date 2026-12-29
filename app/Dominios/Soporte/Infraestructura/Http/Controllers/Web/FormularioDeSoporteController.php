@@ -37,13 +37,15 @@ final class FormularioDeSoporteController
     public function store(CrearTicketWebRequest $request, AbrirTicketDesdeLaWeb $abrir): RedirectResponse
     {
         $sello = (string) $request->input('inicio');
-        $segundos = $this->segundosDeLlenado($sello);
+        // La clave sale del valor descifrado: el mismo sello cifrado de otra forma sigue siendo el mismo.
+        $valor = $this->abrirSello($sello);
+        $segundos = $valor === null ? 0 : now()->getTimestamp() - (int) Str::before($valor, '|');
 
         if ($segundos > self::VIGENCIA_DEL_SELLO) {
             return $this->rechazar('sello_vencido');
         }
 
-        $clave = 'soporte-web|sello|'.sha1($sello);
+        $clave = 'soporte-web|sello|'.sha1($valor ?? $sello);
 
         // Con candado: dos envíos a la vez del mismo formulario (doble clic) no crean dos tickets.
         return Cache::lock($clave.'|candado', 30)->block(10, function () use ($request, $abrir, $segundos, $clave): RedirectResponse {
@@ -89,7 +91,7 @@ final class FormularioDeSoporteController
             if (! $trampa && RateLimiter::tooManyAttempts($clave, $maximo)) {
                 Log::warning('Soporte web: se alcanzó el tope global de tickets.', ['ventana' => $ventana, 'maximo' => $maximo]);
 
-                return $this->rechazar('tope_global');
+                return $this->rechazar('tope_global')->with('ver_contacto', true);
             }
         }
 
@@ -116,8 +118,8 @@ final class FormularioDeSoporteController
 
         $confirmacion = [
             'numero' => $numero,
+            // Sin el correo ni el celular: esto queda un día en la caché.
             'via' => $correo !== null ? 'correo' : 'celular',
-            'destino' => $correo ?? $celular,
         ];
 
         Cache::put($claveDelSello, ['huella' => $huella, 'confirmacion' => $confirmacion], self::VIGENCIA_DEL_SELLO);
@@ -137,12 +139,12 @@ final class FormularioDeSoporteController
         return redirect(route('sitio.soporte').'#escribir')->withInput()->withErrors(['envio' => __('soporte.web.errores.'.$motivo)]);
     }
 
-    private function segundosDeLlenado(string $sello): int
+    private function abrirSello(string $sello): ?string
     {
         try {
-            return now()->getTimestamp() - (int) Str::before(Crypt::decryptString($sello), '|');
+            return Crypt::decryptString($sello);
         } catch (DecryptException) {
-            return 0;
+            return null;
         }
     }
 }

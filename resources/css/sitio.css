@@ -1281,6 +1281,10 @@ p {
     margin-bottom: 0.6rem;
 }
 
+.s-soporte__contacto h2 {
+    scroll-margin-top: calc(var(--s-header) + 1rem);
+}
+
 .s-soporte__contacto .s-datos {
     margin-top: 1.25rem;
 }
