@@ -8,7 +8,8 @@
 @endphp
 
 <x-molecules.form-section id="relaciones" accent="primary-2" :title="__('solicitudes.relaciones.titulo')">
-    <div class="ag-form-section__field--full ag-relaciones">
+    <div class="ag-form-section__field--full ag-relaciones-marco">
+        <div class="ag-relaciones">
         <x-molecules.tarjeta-relacion
             :tipo="__('solicitudes.relaciones.cliente')"
             :nombre="$solicitud->cliente->razon_social"
@@ -68,6 +69,7 @@
         @else
             <x-molecules.tarjeta-relacion :tipo="__('solicitudes.relaciones.dron')" :nombre="__('solicitudes.relaciones.sin_dron')" icono="flight" :origen="$origen" />
         @endif
+        </div>
     </div>
 
     @if ($relaciones['verPropiedad'] && $terreno->fotos->isNotEmpty())

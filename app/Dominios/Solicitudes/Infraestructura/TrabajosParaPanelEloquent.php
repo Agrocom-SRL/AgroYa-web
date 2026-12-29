@@ -7,6 +7,11 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
 final class TrabajosParaPanelEloquent implements TrabajosParaPanel
 {
+    public function totalDeEquipos(array $equipoIds): int
+    {
+        return $equipoIds === [] ? 0 : SolicitudServicio::query()->whereIn('equipo_id', $equipoIds)->count();
+    }
+
     public function deEquipos(array $equipoIds): array
     {
         if ($equipoIds === []) {

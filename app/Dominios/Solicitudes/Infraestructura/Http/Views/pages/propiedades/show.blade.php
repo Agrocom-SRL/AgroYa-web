@@ -108,11 +108,13 @@
                         @if ($terreno->fotos->isEmpty())
                             <p class="ag-detalle__campo-valor">{{ __('solicitudes.propiedades.fotos_vacio') }}</p>
                         @else
+                            <div class="ag-galeria">
                             @foreach ($terreno->fotos as $foto)
                                 <a href="{{ route('panel.cuentas.propiedades.foto', $foto) }}" target="_blank" rel="noopener">
                                     <img src="{{ route('panel.cuentas.propiedades.foto', ['foto' => $foto->id, 'variante' => 'miniatura']) }}" width="96" height="96" loading="lazy" decoding="async" alt="{{ $foto->descripcion ?? __('solicitudes.propiedades.seccion_fotos') }}">
                                 </a>
                             @endforeach
+                            </div>
                         @endif
                     </div>
                 </x-molecules.form-section>
@@ -135,6 +137,15 @@
                                         :origen="$terreno->nombre"
                                     />
                                 @endforeach
+                                @if ($totalSolicitudes > $solicitudes->count())
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.listado')"
+                                        :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $totalSolicitudes])"
+                                        icono="list"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.index', ['propiedad' => $terreno->id]) : null"
+                                        :origen="$terreno->nombre"
+                                    />
+                                @endif
                             </div>
                         @endif
                     </div>

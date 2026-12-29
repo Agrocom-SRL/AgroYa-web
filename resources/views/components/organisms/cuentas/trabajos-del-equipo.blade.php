@@ -1,7 +1,7 @@
 {{-- Organism: los trabajos en que participó un operador o un dron, con el equipo de cada uno. --}}
-@props(['trabajos', 'equipos', 'origen', 'mostrar' => 'dron', 'verSolicitud' => false, 'verPropiedad' => false])
+@props(['trabajos', 'total', 'filtro', 'equipos', 'origen', 'mostrar' => 'dron', 'verSolicitud' => false, 'verPropiedad' => false])
 
-<x-molecules.form-section accent="info" :title="__('solicitudes.relaciones.trabajos')" :count="(string) count($trabajos)">
+<x-molecules.form-section accent="info" :title="__('solicitudes.relaciones.trabajos')" :count="(string) $total">
     <div class="ag-form-section__field--full ag-relaciones">
         @forelse ($trabajos as $trabajo)
             <x-molecules.tarjeta-relacion
@@ -18,5 +18,14 @@
         @empty
             <p class="ag-detalle__campo-valor">{{ __('solicitudes.relaciones.trabajos_vacio') }}</p>
         @endforelse
+        @if ($total > count($trabajos))
+            <x-molecules.tarjeta-relacion
+                :tipo="__('solicitudes.relaciones.listado')"
+                :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $total])"
+                icono="list"
+                :href="$verSolicitud ? route('panel.solicitudes.index', $filtro) : null"
+                :origen="$origen"
+            />
+        @endif
     </div>
 </x-molecules.form-section>

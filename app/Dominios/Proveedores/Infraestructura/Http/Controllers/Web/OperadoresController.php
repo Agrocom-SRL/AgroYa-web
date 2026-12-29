@@ -219,6 +219,7 @@ final class OperadoresController
             'miniaturasDrones' => $relaciones->miniaturas(array_map(static fn ($dron): int => $dron->id, $drones ?? [])),
             'equipos' => $equipos,
             'trabajos' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver') ? $trabajosParaPanel->deEquipos(array_keys($equipos)) : null,
+            'totalTrabajos' => $trabajosParaPanel->totalDeEquipos(array_keys($equipos)),
             'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
             'aprobarTodo' => $resumenTotal?->disponible ? $resumenTotal : null,
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),

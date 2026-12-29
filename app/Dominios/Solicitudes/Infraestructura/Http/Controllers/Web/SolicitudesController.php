@@ -21,8 +21,10 @@ use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\AvanceDelTrabajo;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Departamento;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\FinalizarTrabajoDesdePanelRequest;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +59,7 @@ final class SolicitudesController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, LecturaProveedores $proveedores, RelacionesDeFlota $flota): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -66,7 +68,10 @@ final class SolicitudesController
         $departamentos = Departamento::query()->orderBy('nombre')->pluck('nombre', 'codigo')->all();
         $departamento = array_key_exists(TextoDeFiltro::de($request, 'departamento'), $departamentos) ? TextoDeFiltro::de($request, 'departamento') : null;
 
+        $relacion = $this->filtroDeRelacion($request, $proveedores, $flota);
+
         $solicitudes = SolicitudServicio::query()
+            ->when($relacion !== null, fn ($consulta) => $consulta->whereIn($relacion['columna'], $relacion['ids']))
             ->with(['terreno:id,nombre', 'cliente:id,razon_social'])
             ->when($departamento !== null, fn ($consulta) => $consulta->where('departamento_codigo', $departamento))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
@@ -92,7 +97,49 @@ final class SolicitudesController
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'departamento' => $departamento],
             'estadosFiltro' => EstadoSolicitud::cases(),
             'departamentosFiltro' => $departamentos,
+            'relacion' => $relacion,
         ]);
+    }
+
+    /**
+     * El filtro con el que llegan los «Ver todas» de las fichas: `cliente`, `propiedad`, `operador` o `dron`. Un id que no es un
+     * número, o sin permiso sobre esa ficha, se ignora.
+     *
+     * @return ?array{clave: string, id: int, columna: string, ids: list<int>, titulo: string}
+     */
+    private function filtroDeRelacion(Request $request, LecturaProveedores $proveedores, RelacionesDeFlota $flota): ?array
+    {
+        $permisos = ['cliente' => 'solicitudes.cliente.ver', 'propiedad' => 'solicitudes.propiedad.ver', 'operador' => 'proveedores.operador.ver', 'dron' => 'flota.dron.ver'];
+
+        foreach ($permisos as $clave => $permiso) {
+            $id = $request->integer($clave);
+
+            if ($id <= 0 || ! $this->autorizacion->tienePermiso($request, $permiso)) {
+                continue;
+            }
+
+            $equipos = match ($clave) {
+                'operador' => $flota->delOperador($id),
+                'dron' => $flota->delDron($id),
+                default => [],
+            };
+            $nombre = match ($clave) {
+                'cliente' => Cliente::query()->find($id)?->razon_social,
+                'propiedad' => Terreno::query()->find($id)?->nombre,
+                'operador' => $proveedores->operador($id)?->nombre,
+                'dron' => $equipos === [] ? null : $equipos[array_key_first($equipos)]->dron,
+            };
+
+            return [
+                'clave' => $clave,
+                'id' => $id,
+                'columna' => ['cliente' => 'cliente_id', 'propiedad' => 'terreno_id', 'operador' => 'equipo_id', 'dron' => 'equipo_id'][$clave],
+                'ids' => in_array($clave, ['operador', 'dron'], true) ? array_keys($equipos) : [$id],
+                'titulo' => __('solicitudes.relaciones.filtro_'.$clave, ['nombre' => $nombre ?? "#{$id}"]),
+            ];
+        }
+
+        return null;
     }
 
     public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View

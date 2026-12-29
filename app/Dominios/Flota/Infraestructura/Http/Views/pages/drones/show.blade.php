@@ -100,7 +100,7 @@
                 </x-molecules.form-section>
 
                 @if ($trabajos !== null)
-                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :equipos="$equipos" :origen="$nombreDron" mostrar="nada" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
+                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :total="$totalTrabajos" :filtro="['dron' => $dron->id]" :equipos="$equipos" :origen="$nombreDron" mostrar="nada" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
                 @endif
 
                 <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="trans_choice('proveedores.campos_contador', 3, ['cantidad' => 3])">

@@ -187,6 +187,7 @@ final class DronesController
             'puedeVerOperador' => $puedeVerOperador,
             'equipos' => $equipos,
             'trabajos' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver') ? $trabajosParaPanel->deEquipos(array_keys($equipos)) : null,
+            'totalTrabajos' => $trabajosParaPanel->totalDeEquipos(array_keys($equipos)),
             'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
                 DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'estado', 'motivo', 'archivo', 'created_at'])->all(),

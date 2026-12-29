@@ -90,6 +90,31 @@
     object-fit: cover;
 }
 
+.ag-tarjeta-relacion__estado {
+    flex-shrink: 0;
+}
+
+/* Cuatro relaciones: 1, 2x2 o 4 en línea según el ancho del bloque; nunca una suelta. */
+.ag-relaciones-marco {
+    container-type: inline-size;
+}
+
+.ag-relaciones-marco .ag-relaciones {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 34rem) {
+    .ag-relaciones-marco .ag-relaciones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 68rem) {
+    .ag-relaciones-marco .ag-relaciones {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 .ag-rastro__lista {
     display: flex;
     flex-wrap: wrap;
@@ -108,4 +133,46 @@
 
 .ag-rastro__paso {
     color: var(--ag-color-text-muted);
+}
+
+/* Pantalla angosta: la insignia baja del nombre y los pasos del rastro tienen área de toque. */
+@media (max-width: 40rem) {
+    .ag-tarjeta-relacion {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'miniatura texto flecha'
+            'miniatura estado flecha';
+        row-gap: var(--ag-space-1);
+    }
+
+    .ag-tarjeta-relacion__miniatura {
+        grid-area: miniatura;
+    }
+
+    .ag-tarjeta-relacion__texto {
+        grid-area: texto;
+    }
+
+    .ag-tarjeta-relacion__estado {
+        grid-area: estado;
+        justify-self: start;
+    }
+
+    .ag-tarjeta-relacion__flecha {
+        grid-area: flecha;
+    }
+
+    .ag-rastro__lista li {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
+
+    .ag-rastro__paso {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
 }

@@ -261,6 +261,15 @@
                                         :origen="$titulo"
                                     />
                                 @endforeach
+                                @if ($totalSolicitudes > $solicitudes->count())
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.listado')"
+                                        :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $totalSolicitudes])"
+                                        icono="list"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.index', ['cliente' => $cliente->id]) : null"
+                                        :origen="$titulo"
+                                    />
+                                @endif
                             </div>
                         @endif
                     </div>

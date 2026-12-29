@@ -18,8 +18,9 @@
 
 @php
     $destino = $href === null ? null : \Illuminate\Support\Uri::of($href)->withQuery([
-        'volver_a' => request()->fullUrlWithQuery(['volver_a' => null, 'volver_texto' => null]),
+        'volver_a' => request()->fullUrlWithQuery(['volver_a' => null, 'volver_texto' => null, 'volver_p' => null]),
         'volver_texto' => $origen,
+        'volver_p' => \App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion::profundidad(),
     ])->value();
     $etiqueta = $destino === null ? 'div' : 'a';
 @endphp
@@ -39,7 +40,7 @@
         @endif
     </span>
     @if ($estado !== null)
-        <x-atoms.badge :variant="$tono">{{ $estado }}</x-atoms.badge>
+        <span class="ag-tarjeta-relacion__estado"><x-atoms.badge :variant="$tono">{{ $estado }}</x-atoms.badge></span>
     @endif
     @if ($destino !== null)
         <x-atoms.icon name="chevron_right" size="sm" class="ag-tarjeta-relacion__flecha" />

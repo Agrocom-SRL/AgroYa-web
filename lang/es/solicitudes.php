@@ -663,5 +663,12 @@ return [
         'propiedades_vacio' => 'Todavía no registró propiedades.',
         'trabajos' => 'Trabajos',
         'trabajos_vacio' => 'Todavía no hay trabajos.',
+        'listado' => 'Listado',
+        'ver_todas' => 'Ver todas (:total)',
+        'filtro_cliente' => 'Solicitudes del cliente :nombre',
+        'filtro_propiedad' => 'Solicitudes de la propiedad :nombre',
+        'filtro_operador' => 'Trabajos del operador :nombre',
+        'filtro_dron' => 'Trabajos del dron :nombre',
+        'filtro_quitar' => 'Quitar filtro',
     ],
 ];

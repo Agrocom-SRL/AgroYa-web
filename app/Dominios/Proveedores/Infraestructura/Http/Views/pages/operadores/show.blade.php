@@ -201,7 +201,7 @@
                 @endif
 
                 @if ($trabajos !== null)
-                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :equipos="$equipos" :origen="$nombreOperador" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
+                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :total="$totalTrabajos" :filtro="['operador' => $operador->id]" :equipos="$equipos" :origen="$nombreOperador" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
                 @endif
 
                 {{--

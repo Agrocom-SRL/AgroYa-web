@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -44,36 +45,62 @@ function saltoPila(): array
     return array_column(session('navegacion_pila', []), 'etiqueta');
 }
 
-function saltoHacia(int|string $destino, int|string $origen): string
+/** Como una tarjeta dibujada a la profundidad actual (o a la que se indique). */
+function saltoHacia(string $destino, string $origen, int|string|null $profundidad = null): string
 {
-    return "/panel/_salto/{$destino}?".http_build_query(['volver_a' => url("/panel/_salto/{$origen}"), 'volver_texto' => "P{$origen}"]);
+    $profundidad ??= RecordarOrigenNavegacion::profundidad();
+
+    return "/panel/_salto/{$destino}?".http_build_query(['volver_a' => url("/panel/_salto/{$origen}"), 'volver_texto' => $origen, 'volver_p' => $profundidad]);
 }
 
-test('tres saltos y tres vueltas desandan el camino paso a paso', function () {
-    $this->get(saltoHacia(2, 1));
-    $this->get(saltoHacia(3, 2));
-    $this->get(saltoHacia(4, 3));
-    expect(saltoPila())->toBe(['P1', 'P2', 'P3']);
+function saltoRecorrido(): void
+{
+    foreach ([['cli', 'sol2'], ['pro', 'cli'], ['sol2', 'pro'], ['ope', 'sol2'], ['dro', 'ope']] as [$destino, $origen]) {
+        test()->get(saltoHacia($destino, $origen));
+    }
+}
 
-    foreach ([[3, ['P1', 'P2']], [2, ['P1']], [1, []]] as [$paso, $queda]) {
-        $this->get("/panel/_salto/{$paso}?_volver=1")->assertRedirect(url("/panel/_salto/{$paso}"));
-        expect(saltoPila())->toBe($queda);
+test('un recorrido que repite fichas se desanda exactamente, paso a paso', function () {
+    saltoRecorrido();
+    expect(saltoPila())->toBe(['sol2', 'cli', 'pro', 'sol2', 'ope']);
+
+    foreach (['ope', 'sol2', 'pro', 'cli', 'sol2'] as $indice => $paso) {
+        $quedan = 4 - $indice;
+        $this->get("/panel/_salto/{$paso}?_volver=".($quedan + 1))->assertRedirect(url("/panel/_salto/{$paso}?volver_p={$quedan}"));
+        expect(saltoPila())->toBe(array_slice(['sol2', 'cli', 'pro', 'sol2', 'ope'], 0, $quedan));
+        // F5 sobre la pantalla a la que se volvió, aunque sea una ficha repetida.
+        $this->get("/panel/_salto/{$paso}?volver_p={$quedan}");
+        expect(saltoPila())->toHaveCount($quedan);
     }
 });
 
-test('saltar a una pantalla ya apilada, el Atrás del navegador y F5 no crean bucles ni duplican', function () {
-    $this->get(saltoHacia(2, 1));
-    $this->get(saltoHacia(3, 2));
-    $this->get(saltoHacia(1, 3));
-    expect(saltoPila())->toBe(['P3']);
+test('el Atrás del navegador y otra tarjeta, o un salto del rastro, devuelven la pila a su punto', function () {
+    saltoRecorrido();
+    // Atrás hasta la propiedad (dibujada con dos pasos detrás) y otra tarjeta.
+    $this->get(saltoHacia('dro', 'pro', 2));
+    expect(saltoPila())->toBe(['sol2', 'cli', 'pro']);
 
-    $this->get(saltoHacia(2, 1));
-    $this->get(saltoHacia(3, 2));
-    // Atrás del navegador a la pantalla 2 y F5 sobre ella.
-    $this->get(saltoHacia(2, 1));
-    $this->get(saltoHacia(2, 1));
-    expect(saltoPila())->toBe(['P1']);
+    $this->get('/panel/_salto/cli?_volver=2');
+    expect(saltoPila())->toBe(['sol2']);
 });
+
+test('F5 sobre la pantalla aterrizada no duplica, y el Atrás hasta la primera pantalla vacía la pila', function () {
+    $url = saltoHacia('cli', 'sol2');
+    $this->get($url);
+    $this->get($url);
+    expect(saltoPila())->toBe(['sol2']);
+
+    $this->get('/panel/_salto/sol2');
+    expect(saltoPila())->toBe([]);
+});
+
+test('sin una profundidad válida el acceso se apila arriba, sin repetir el tope', function (string $profundidad) {
+    $this->get(saltoHacia('cli', 'sol2'));
+    $this->get(saltoHacia('pro', 'cli', $profundidad));
+    $this->get(saltoHacia('pro', 'cli', $profundidad));
+
+    expect(saltoPila())->toBe(['sol2', 'cli']);
+})->with(['', 'abc', '-1', '99']);
 
 test('volver_a solo acepta pantallas del propio panel', function (string $url) {
     $this->get('/panel/_salto/2?'.http_build_query(['volver_a' => $url, 'volver_texto' => 'Fuera']))->assertOk();
@@ -83,12 +110,15 @@ test('volver_a solo acepta pantallas del propio panel', function (string $url) {
     'https://evil.example/panel/x', '//evil.example/panel', 'javascript:alert(1)', '/otra', '/panel/../otra', '/\\evil.example', 'http://localhost@evil.example/panel',
 ]);
 
-test('la pila guarda como mucho 20 escalones', function () {
+test('la pila guarda como mucho 20 escalones, también con revisitas, y las profundidades no se desfasan', function () {
     foreach (range(1, 25) as $paso) {
-        $this->get(saltoHacia($paso + 1, $paso));
+        $this->get(saltoHacia($paso % 2 === 0 ? 'a' : 'b', $paso % 2 === 0 ? 'b' : 'a'));
     }
 
-    expect(saltoPila())->toHaveCount(20)->and(saltoPila()[0])->toBe('P6');
+    expect(saltoPila())->toHaveCount(20)->and(RecordarOrigenNavegacion::profundidad())->toBe(25);
+
+    $this->get(saltoHacia('c', 'viejo', 22));
+    expect(saltoPila())->toHaveCount(18)->and(RecordarOrigenNavegacion::profundidad())->toBe(23);
 });
 
 function saltoEsquema(): int
@@ -195,4 +225,33 @@ test('la ficha del dron salta a su operador y a los trabajos en que se usó', fu
     expect($html)->toContain("panel/cuentas/operadores/{$operador}?volver_a=")
         ->toContain("panel/solicitudes/{$id}?volver_a=")
         ->toContain('La Esperanza');
+});
+
+test('los trabajos cortados en 15 dicen el total real y llevan al listado filtrado', function () {
+    $id = saltoEsquema();
+    Esquema::migrar(['create_flo_dron_cambios_estado_table']);
+    saltoPermisos(['flota.dron.ver', 'proveedores.operador.ver', 'solicitudes.solicitud.ver', 'solicitudes.cliente.ver', 'solicitudes.propiedad.ver']);
+    test()->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno');
+    $fila = (array) DB::table('sol_solicitudes_servicio')->find($id);
+    unset($fila['id'], $fila['uuid_cliente_activo']);
+
+    foreach (range(1, 40) as $n) {
+        DB::table('sol_solicitudes_servicio')->insert([...$fila, 'uuid_cliente' => (string) Str::uuid()]);
+    }
+
+    $html = app()->call([app(DronesController::class), 'show'], [
+        'request' => Request::create('/panel/cuentas/drones/1'),
+        'dron' => Dron::query()->firstOrFail(),
+    ])->render();
+
+    expect($html)->toContain('Ver todas (41)')->toMatch('#panel/solicitudes\?dron=1&amp;volver_a=#');
+
+    foreach (['dron' => 1, 'operador' => 1, 'cliente' => 1, 'propiedad' => 1] as $clave => $valor) {
+        $listado = app()->call([app(SolicitudesController::class), 'index'], ['request' => Request::create('/panel/solicitudes', 'GET', [$clave => $valor])])->getData();
+
+        expect($listado['solicitudes']->total())->toBe(41)->and($listado['relacion']['clave'])->toBe($clave);
+    }
+
+    $ajeno = app()->call([app(SolicitudesController::class), 'index'], ['request' => Request::create('/panel/solicitudes', 'GET', ['dron' => 999])])->getData();
+    expect($ajeno['solicitudes']->total())->toBe(0);
 });

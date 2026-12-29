@@ -7,7 +7,7 @@
     <nav class="ag-rastro" aria-label="{{ __('ui.navegacion.rastro') }}">
         <ol class="ag-rastro__lista">
             @foreach ($pasos as $paso)
-                <li><a class="ag-rastro__paso" href="{{ \Illuminate\Support\Uri::of($paso['url'])->withQuery(['_volver' => 1])->value() }}">{{ $paso['etiqueta'] }}</a></li>
+                <li><a class="ag-rastro__paso" href="{{ \Illuminate\Support\Uri::of($paso['url'])->withQuery(['_volver' => $paso['p'] ?? $loop->iteration])->value() }}">{{ $paso['etiqueta'] }}</a></li>
             @endforeach
             <li aria-current="page">{{ __('ui.navegacion.aqui') }}</li>
         </ol>

@@ -15,5 +15,14 @@
         @empty
             <p class="ag-detalle__campo-valor">{{ __('solicitudes.relaciones.propiedades_vacio') }}</p>
         @endforelse
+        @if ($totalTerrenos > $terrenos->count())
+            <x-molecules.tarjeta-relacion
+                :tipo="__('solicitudes.relaciones.listado')"
+                :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $totalTerrenos])"
+                icono="list"
+                :href="$puedeVerPropiedades ? route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) : null"
+                :origen="$titulo"
+            />
+        @endif
     </div>
 </x-molecules.form-section>
