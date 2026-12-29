@@ -69,11 +69,11 @@ it('guarda solo el hash del código y lo envía por correo', function () {
     expect($volcado)->not->toContain('"'.$enviado['codigo'].'"');
 });
 
-it('vence a los 10 minutos y permite reenviar a los 30 segundos', function () {
+it('vence a los 20 minutos y permite reenviar a los 30 segundos', function () {
     $this->travelTo(now()->startOfSecond());
     $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
 
-    expect(now()->diffInSeconds($r->expiraEn))->toEqualWithDelta(600, 1)
+    expect(now()->diffInSeconds($r->expiraEn))->toEqualWithDelta(1200, 1)
         ->and(now()->diffInSeconds($r->reenviarEn))->toEqualWithDelta(30, 1);
 });
 

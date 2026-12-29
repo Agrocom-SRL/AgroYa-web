@@ -32,7 +32,7 @@ final class VerificacionDeCelularController
     #[OA\Post(
         path: '/api/verificacion-celular/iniciar',
         operationId: 'iniciarVerificacionDeCelular',
-        description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. '
+        description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 20 minutos y hay un solo código vigente por correo y app. '
             .'Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. '
             .'Responde igual para cualquier correo, tenga o no cuenta. '
             .'Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. '

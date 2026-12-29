@@ -464,7 +464,7 @@ return [
                 ],
                 'items' => [
                     'Las apps se comunican con el servidor solo por conexiones cifradas: HTTPS para la API y WebSocket seguro (wss) para los avisos en tiempo real.',
-                    'Las apps no usan contraseña. Los códigos que te enviamos por correo no se guardan en claro (solo un hash con una clave del servidor), vencen en 10 minutos, se usan una sola vez y admiten 5 intentos.',
+                    'Las apps no usan contraseña. Los códigos que te enviamos por correo no se guardan en claro (solo un hash con una clave del servidor), vencen en 20 minutos, se usan una sola vez y admiten 5 intentos.',
                     'La sesión de cada dispositivo usa un token propio que queda abierto hasta que cierras sesión o eliminas tu cuenta; cualquiera de las dos cosas lo invalida. En tu teléfono el token se guarda en el almacenamiento seguro del sistema (Keychain o Keystore) y se borra al cerrar sesión.',
                     'El registro, el ingreso y los códigos tienen límites de intentos y bloqueos temporales para frenar los intentos abusivos.',
                     'Los documentos del operador y la verificación se guardan en almacenamiento privado, se sirven con enlaces temporales solo a quien tiene permiso, y su contenido no entra a los registros técnicos ni a la bitácora.',

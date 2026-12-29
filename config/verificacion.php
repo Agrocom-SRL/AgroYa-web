@@ -7,7 +7,7 @@
 return [
     'codigo' => [
         'longitud' => 6,
-        'vigencia_minutos' => (int) env('VERIFICACION_VIGENCIA_MINUTOS', 10),
+        'vigencia_minutos' => (int) env('VERIFICACION_VIGENCIA_MINUTOS', 20),
         'intentos' => 5,
         'envios_por_hora' => 3,
         'envios_por_dia' => 10,
@@ -50,7 +50,7 @@ return [
      */
     'celular' => [
         'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
-        'vigencia_minutos' => (int) env('VERIFICACION_CELULAR_VIGENCIA_MINUTOS', 10),
+        'vigencia_minutos' => (int) env('VERIFICACION_CELULAR_VIGENCIA_MINUTOS', 20),
         // Vida del token que la app entrega al registrar o entrar (un solo uso).
         'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
         // Pasado este plazo desde que venció, la limpieza borra el destino y los hashes.

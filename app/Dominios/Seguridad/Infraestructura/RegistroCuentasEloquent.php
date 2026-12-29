@@ -46,13 +46,14 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             throw new InvalidArgumentException('Una cuenta de panel no se crea por el registro de cuentas de app.');
         }
 
+        $email = $email === null || trim($email) === '' ? null : mb_strtolower(trim($email));
         $telefonoNormalizado = $this->normalizarTelefono($telefono);
         $idsRol = array_map(fn (string $rol): int => $this->idDeRol($rol), $roles);
 
         return DB::transaction(function () use ($nombre, $username, $email, $password, $tipoCuenta, $idsRol, $telefonoNormalizado, $persona): int {
             // Teléfono y documento: si ya hay una cuenta de este tipo, no se crea nada y no se dice más (punto 26).
             if ($telefonoNormalizado !== null && $this->hayCuentaConTelefono($tipoCuenta, $telefonoNormalizado)) {
-                throw new CuentaYaRegistrada($tipoCuenta);
+                throw new CuentaYaRegistrada($tipoCuenta, 'telefono');
             }
 
             [$personaId, $difiere] = $persona !== null ? $this->buscarOCrearPersona($persona, $tipoCuenta) : [null, false];
@@ -215,8 +216,11 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             throw CuentaDuplicada::porUsername($username);
         }
 
-        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)
-            || IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)) {
+            throw new CuentaYaRegistrada($tipoCuenta, 'telefono');
+        }
+
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
             throw new CuentaYaRegistrada($tipoCuenta);
         }
 
