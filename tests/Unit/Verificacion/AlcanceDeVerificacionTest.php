@@ -111,7 +111,6 @@ function avEmpresa(string $prefijo): array
         'password' => 'abcd',
         'telefono' => '+59170'.random_int(100000, 999999),
         'nombre' => "Fumigaciones {$prefijo}",
-        'documento_fiscal' => strtoupper($prefijo).random_int(1000, 9999),
     ]);
 
     $registrar = app(RegistrarOperador::class);

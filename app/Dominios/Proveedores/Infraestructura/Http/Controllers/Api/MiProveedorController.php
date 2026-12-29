@@ -230,7 +230,7 @@ final class MiProveedorController
         $porSubir = $this->estadoDocumental->sinSubir(TipoSujeto::Operador->value, $operador->id);
 
         return response()->json([
-            'proveedor' => [...(new ProveedorResource($proveedor))->resolve($request), 'documento_fiscal' => null],
+            'proveedor' => (new ProveedorResource($proveedor))->resolve($request),
             'documentos_faltantes' => $faltantes,
             'documentos_por_subir' => $porSubir,
             // Decisión del dueño (2026-12-21, ADR 0101): la cuenta operador es la unidad, también para el dron,

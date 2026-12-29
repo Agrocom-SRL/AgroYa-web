@@ -71,7 +71,7 @@ function datosDeProveedor(string $username, string $telefono, array $cambios = [
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
-        'nombre' => 'Rosa Condori', 'documento_fiscal' => '5566'.crc32($username) % 1000,
+        'nombre' => 'Rosa Condori',
         'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => '7845123 SC',
         ...$cambios,
     ];

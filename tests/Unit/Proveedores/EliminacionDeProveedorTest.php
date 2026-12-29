@@ -58,5 +58,5 @@ it('al ejecutar borra los documentos con su archivo y los datos personales de la
     expect(DB::table('ver_documentos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('proveedores/1/documentos/licencia.pdf');
     $ficha = DB::table('prv_proveedores')->first();
-    expect($ficha->nombre)->toBe('Cuenta eliminada')->and($ficha->documento_fiscal)->toBeNull()->and($ficha->telefono)->toBeNull();
+    expect($ficha->nombre)->toBe('Cuenta eliminada')->and($ficha->telefono)->toBeNull();
 });

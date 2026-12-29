@@ -47,7 +47,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'cliente', description: 'Ficha de cliente; `null` en una cuenta de proveedor.', properties: [
             new OA\Property(property: 'nombre', type: 'string', example: 'Camila Rojas Pinto'),
         ], type: 'object', nullable: true),
-        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `nombre` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
+        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `nombre` es el nombre de la persona. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
             new OA\Property(property: 'rol', description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).', type: 'string', enum: ['titular', 'operador'], example: 'titular'),
             new OA\Property(property: 'tipo', description: 'Tipo de proveedor del titular o de la empresa del operador.', type: 'string', example: 'independiente'),
             new OA\Property(property: 'nombre', type: 'string', example: 'Drones del Valle'),

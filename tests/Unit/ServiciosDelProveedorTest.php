@@ -53,6 +53,8 @@ function serviciosEsquema(): void
         'create_prv_proveedores_table',
         'crea_sec_contactos_referencia',
         'create_cal_calificaciones_table',
+        'renombra_razon_social_a_nombre',
+        'elimina_los_datos_de_empresa_de_los_usuarios',
     ];
 
     static $instancias = [];

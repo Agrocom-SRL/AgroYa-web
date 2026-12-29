@@ -87,7 +87,7 @@ it('al ejecutar borra la empresa, los contactos, los terrenos sin servicio y las
     app(EliminacionDeCliente::class)->anonimizar(EC_USUARIO);
 
     $cliente = DB::table('sol_clientes')->first();
-    expect($cliente->nombre)->toBe('Cuenta eliminada')->and($cliente->documento_fiscal)->toBeNull()->and($cliente->telefono)->toBeNull();
+    expect($cliente->nombre)->toBe('Cuenta eliminada')->and($cliente->telefono)->toBeNull();
     expect(DB::table('sol_terreno_fotos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('terrenos/1/foto.jpg');
 

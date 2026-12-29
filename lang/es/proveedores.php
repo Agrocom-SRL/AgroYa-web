@@ -271,6 +271,7 @@ return [
     ],
 
     'proveedores' => [
+        'campo_nombre' => 'Nombre',
         'titulo' => 'Operadores',
         'subtitulo' => 'Quienes prestan el servicio: Agrocom y los operadores. Ninguno opera sin tu aprobación.',
         'filtro_estado' => 'Estado',

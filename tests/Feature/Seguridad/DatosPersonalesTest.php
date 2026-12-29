@@ -73,7 +73,7 @@ function sesionParaDatosPersonales(string $usuario, string $documento, string $a
 
     $app === 'cliente'
         ? Autorregistro::cliente([...$datos, 'documento_tipo' => 'ci', 'documento_numero' => $documento])
-        : Autorregistro::proveedor([...$datos, 'tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento]);
+        : Autorregistro::proveedor([...$datos, 'tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_identidad' => $documento]);
 
     return SesionDeApp::token($usuario, UUID_DATOS_PERSONALES, (int) DB::table('sec_roles')->where('name', $app)->value('id'));
 }

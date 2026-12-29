@@ -153,7 +153,7 @@ test('el operador propio de Agrocom ve su proveedor en solo lectura, sin el docu
     expect($respuesta->getStatusCode())->toBe(200)
         ->and($datos['proveedor']['nombre'])->toBe('Agrocom SRL')
         ->and($datos['proveedor']['tipo'])->toBe('propio')
-        ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['apto_para_ofertas'])->toBeTrue()
         ->and($datos['documentos_faltantes'])->toBeArray()
         ->and(json_encode($datos))->not->toContain('1018273029');
@@ -163,7 +163,7 @@ test('el titular sigue viendo su proveedor completo con el permiso de gestión',
     pvMundo();
     $datos = json_decode((string) pvMi(PV_TITULAR, ['proveedores.cuenta.gestionar'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    expect($datos['proveedor']['documento_fiscal'])->toBe('1018273029');
+    expect($datos['proveedor'])->not->toHaveKey('documento_fiscal');
 });
 
 test('una cuenta sin permiso de proveedor recibe 403 y un operador sin registro recibe 404', function () {

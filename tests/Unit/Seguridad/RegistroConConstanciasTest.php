@@ -218,7 +218,7 @@ test('el proveedor que se autorregistra queda creado sin ninguna aceptación', f
 });
 
 test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin aceptaciones ni declaración', function () {
-    $cliente = app(RegistrarCliente::class)->ejecutar(['nombre' => 'Rosa', 'username' => 'rosa.oficina', 'email' => null, 'password' => 'abcd', 'telefono' => '70012345', 'nombre' => null, 'documento_fiscal' => null]);
+    $cliente = app(RegistrarCliente::class)->ejecutar(['nombre' => 'Rosa', 'username' => 'rosa.oficina', 'email' => null, 'password' => 'abcd', 'telefono' => '70012345']);
 
     expect(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->toBeNull()
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);

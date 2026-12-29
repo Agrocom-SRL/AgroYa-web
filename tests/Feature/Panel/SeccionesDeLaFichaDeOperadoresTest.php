@@ -117,7 +117,7 @@ function sfoIndependiente(int $usuarioId, string $nombre = 'Rosa Condori'): arra
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
         'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'nombre' => $nombre,
-        'documento_fiscal' => (string) (7000000 + $usuarioId), 'telefono' => '+59170011223', 'estado' => 'aprobado',
+        'telefono' => '+59170011223', 'estado' => 'aprobado',
         'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([

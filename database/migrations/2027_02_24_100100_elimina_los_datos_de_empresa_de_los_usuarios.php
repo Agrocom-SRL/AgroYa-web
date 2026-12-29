@@ -2,7 +2,6 @@
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -50,7 +49,7 @@ return new class extends Migration
             $columnas = $tabla === 'sol_clientes' ? ['documento_fiscal_activo', 'documento_fiscal', 'empresa', 'tipo'] : ['documento_fiscal_activo', 'documento_fiscal', 'empresa'];
 
             foreach ($columnas as $columna) {
-                if ($this->existe($tabla, $columna)) {
+                if (Schema::hasColumn($tabla, $columna)) {
                     Schema::table($tabla, fn (Blueprint $t) => $t->dropColumn($columna));
                 }
             }
@@ -60,7 +59,7 @@ return new class extends Migration
     public function down(): void
     {
         foreach (['sol_clientes', 'prv_proveedores'] as $tabla) {
-            if ($this->existe($tabla, 'documento_fiscal')) {
+            if (Schema::hasColumn($tabla, 'documento_fiscal')) {
                 continue;
             }
 
@@ -80,22 +79,6 @@ return new class extends Migration
         if (DB::getDriverName() === 'mariadb') {
             $p = DB::getTablePrefix();
             DB::statement("ALTER TABLE `{$p}sol_clientes` ADD CONSTRAINT `{$p}sol_clientes_tipo_check` CHECK (`tipo` IN ('persona', 'empresa'))");
-        }
-    }
-
-    /** Las columnas invisibles no salen en `hasColumn` de todos los motores: se prueba con una consulta. */
-    private function existe(string $tabla, string $columna): bool
-    {
-        if (Schema::hasColumn($tabla, $columna)) {
-            return true;
-        }
-
-        try {
-            DB::table($tabla)->select($columna)->limit(1)->get();
-
-            return true;
-        } catch (QueryException) {
-            return false;
         }
     }
 };

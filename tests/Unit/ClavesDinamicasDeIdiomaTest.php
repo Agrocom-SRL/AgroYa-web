@@ -146,7 +146,6 @@ function familiasDinamicasIdioma(): array
         'solicitudes.estado.' => valoresDeEnumIdioma(EstadoSolicitud::class),
         'solicitudes.tipo_aplicacion.' => valoresDeEnumIdioma(TipoAplicacionServicio::class),
         'solicitudes.aporta_producto.' => valoresDeEnumIdioma(AportaProducto::class),
-        'solicitudes.clientes.tipo.' => valoresDeEnumIdioma(TipoCliente::class),
         'solicitudes.clientes.estado.' => valoresDeEnumIdioma(EstadoAprobacion::class),
         'solicitudes.origen.' => valoresDeEnumIdioma(ActorSolicitud::class),
         'solicitudes.panel.neg_estado.' => valoresDeEnumIdioma(EstadoOferta::class),

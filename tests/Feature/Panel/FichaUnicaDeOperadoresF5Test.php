@@ -213,42 +213,6 @@ it('la ficha de un operador registrado con el modelo anterior de empresa sigue a
         ->assertSee('Drones Oriente SRL');
 });
 
-it('la ficha del operador independiente muestra su empresa de referencia opcional, con «Sin dato» si no la declaró (ADR 0096, punto 3)', function () {
-    fuoEntrar($this, $this->admin, 'administrador');
-    [, $conEmpresaId] = fuoIndependiente(501, 'Rosa Condori', 'Agroservicios del Sur', '7654321');
-    [, $sinEmpresaId] = fuoIndependiente(502, 'Beto Mamani', null, '7654322');
-
-    $this->get("/panel/cuentas/operadores/{$conEmpresaId}")
-        ->assertOk()
-        ->assertSee('Agroservicios del Sur');
-
-    $this->get("/panel/cuentas/operadores/{$sinEmpresaId}")
-        ->assertOk()
-        ->assertSee(__('proveedores.sin_dato'));
-});
-
-it('la cola de Operadores encuentra por la empresa, junto a la búsqueda por persona (ADR 0096, punto 3)', function () {
-    fuoEntrar($this, $this->admin, 'administrador');
-    fuoIndependiente(501, 'Rosa Condori', 'Agroservicios del Sur');
-    fuoEmpresaConOperador(601, 'Drones Oriente SRL');
-
-    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Agroservicios']))
-        ->assertOk()
-        ->assertSee('Rosa Condori')
-        ->assertDontSee('Drones Oriente SRL');
-
-    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Drones Oriente']))
-        ->assertOk()
-        ->assertSee('Drones Oriente SRL')
-        ->assertDontSee('Rosa Condori');
-
-    // La búsqueda por persona sigue intacta: no se rompió al sumar la de empresa.
-    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Rosa Condori']))
-        ->assertOk()
-        ->assertSee('Rosa Condori')
-        ->assertDontSee('Drones Oriente SRL');
-});
-
 it('un id de operador inexistente responde 404', function () {
     fuoEntrar($this, $this->admin, 'administrador');
 
@@ -297,7 +261,7 @@ it('la cola de operadores filtrada por una empresa sin operadores la muestra en 
 
     $this->get("/panel/cuentas/operadores?proveedor={$proveedorId}")
         ->assertOk()
-        ->assertSee(__('proveedores.operadores.filtro_empresa', ['empresa' => 'Fumigaciones del Valle']));
+        ->assertSee(__('proveedores.operadores.filtro_proveedor', ['nombre' => 'Fumigaciones del Valle']));
 });
 
 it('un id de proveedor inexistente responde 404 antes de redirigir', function () {

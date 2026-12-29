@@ -13,6 +13,7 @@ use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ViewErrorBag;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
@@ -121,7 +122,7 @@ function proveedorDelPanel(array $cambios = []): array
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
-test('registrar un cliente con empresa de referencia y contactos guarda la empresa, los contactos, el principal elegido y a quien lo cargó', function () {
+test('registrar un cliente con contactos guarda los contactos, el principal elegido y a quien lo cargó', function () {
     $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel([
 
         'contactos' => [
@@ -134,22 +135,19 @@ test('registrar un cliente con empresa de referencia y contactos guarda la empre
 
     $cliente = DB::table('sol_clientes')->first();
     $respuesta->assertRedirect(route('panel.cuentas.clientes.show', $cliente->id));
-
-    expect($cliente->tipo)->toBe('persona')
-        ->and($cliente->empresa)->toBe('San Rafael SRL')
+    expect(Schema::hasColumn('sol_clientes', 'empresa'))->toBeFalse()
         ->and($cliente->estado)->toBe('pendiente')
         ->and((int) $cliente->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sec_contactos_referencia')->count())->toBe(2)
         ->and(DB::table('sec_contactos_referencia')->orderBy('id')->pluck('nombre')->all())->toContain('Mario Suárez');
 });
 
-test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue del cliente se ignora', function () {
+test('un cliente se registra sin contactos, y un tipo que aún llegue del cliente se ignora', function () {
     // «tipo» ya no es un campo del formulario (ADR 0096): si algo lo manda, el servidor lo ignora y fija persona.
     $this->post('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa']))->assertRedirect();
 
     $cliente = DB::table('sol_clientes')->first();
-    expect($cliente->tipo)->toBe('persona')
-        ->and($cliente->empresa)->toBeNull()
+    expect(Schema::hasColumn('sol_clientes', 'empresa'))->toBeFalse()
         ->and(DB::table('sec_contactos_referencia')->count())->toBe(0);
 });
 
@@ -159,8 +157,7 @@ test('un cliente persona se registra sin contactos y comparte las reglas de cuen
     $cliente = DB::table('sol_clientes')->first();
     expect(DB::table('sol_clientes')->count())->toBe(1)
         ->and(DB::table('sec_contactos_referencia')->count())->toBe(0)
-        ->and($cliente->nombre)->toBe('Luis Antelo')
-        ->and($cliente->empresa)->toBeNull();
+        ->and($cliente->nombre)->toBe('Luis Antelo');
 });
 
 test('el cliente se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
@@ -302,7 +299,7 @@ test('el dron se registra pendiente para un operador solo con marca, modelo y ca
 
 test('los formularios de alta de cliente y de proveedor piden el celular y ya no piden usuario ni contraseña', function () {
     $formularios = [
-        view('solicitudes::pages.clientes._formulario', ['tipos' => TipoCliente::cases(), 'filasDeContacto' => 3, 'errors' => new ViewErrorBag]),
+        view('solicitudes::pages.clientes._formulario', ['filasDeContacto' => 3, 'errors' => new ViewErrorBag]),
         view('proveedores::pages.proveedores._formulario', ['tipos' => TipoProveedor::registrables(), 'errors' => new ViewErrorBag]),
     ];
 

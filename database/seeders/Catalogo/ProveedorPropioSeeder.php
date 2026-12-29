@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Agrocom existe como un proveedor de tipo `propio` (especificación §4.3, ADR
@@ -28,11 +29,14 @@ class ProveedorPropioSeeder extends Seeder
             return;
         }
 
-        Proveedor::query()->create([
+        // La migración del vaciado (2027_01_13) siembra cuando la columna aún se llama `razon_social` (ADR 0115).
+        $columna = Schema::hasColumn('prv_proveedores', 'nombre') ? 'nombre' : 'razon_social';
+
+        (new Proveedor)->forceFill([
             'usuario_titular_id' => null,
             'tipo' => TipoProveedor::Propio,
-            'nombre' => self::RAZON_SOCIAL,
+            $columna => self::RAZON_SOCIAL,
             'estado' => EstadoAprobacion::Pendiente,
-        ]);
+        ])->save();
     }
 }

@@ -17,7 +17,7 @@ enum TipoProveedor: string
     /** Tipos que una persona puede pedir al registrarse por su cuenta. */
     public function seRegistraPorSiMismo(): bool
     {
-        return $this === self::Independiente;
+        return $this !== self::Propio;
     }
 
     /** Quien se registra como independiente es también el operador de su proveedor. */
@@ -26,9 +26,9 @@ enum TipoProveedor: string
         return $this === self::Independiente;
     }
 
-    /** @return list<self> */
+    /** @return list<self> los que admite un alta nueva: ya no nacen `tercero` (ADR 0115). */
     public static function registrables(): array
     {
-        return array_values(array_filter(self::cases(), static fn (self $tipo): bool => $tipo->seRegistraPorSiMismo()));
+        return [self::Independiente];
     }
 }

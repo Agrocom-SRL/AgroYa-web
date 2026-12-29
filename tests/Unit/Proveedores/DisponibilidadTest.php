@@ -262,7 +262,7 @@ test('gana el último cambio entre el encargado y el operador, y GET /proveedore
 
     expect($vista['disponibilidad']['valor'])->toBe('ocupado')
         ->and($vista['disponibilidad']['cambiada_por_propia'])->toBeFalse()
-        ->and($vista['disponibilidad_empresa']['valor'])->toBe('disponible');
+        ->and($vista['disponibilidad_proveedor']['valor'])->toBe('disponible');
 
     dsMiCambio(DS_OPERADOR, ['proveedores.disponibilidad.gestionar'], 'disponible');
     dsComo(DS_OPERADOR, ['proveedores.cuenta.ver']);

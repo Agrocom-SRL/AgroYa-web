@@ -42,10 +42,7 @@
                     "verificada_por_oficina": true
                 },
                 "cliente": {
-                    "tipo": "persona",
-                    "nombre": "Rosario Antelo Paz",
-                    "empresa": "Agropecuaria San Rafael",
-                    "documento_fiscal": null
+                    "nombre": "Rosario Antelo Paz"
                 },
                 "proveedor": null,
                 "en_espera": null,
@@ -81,10 +78,6 @@
                         "editable": true,
                         "motivo": null,
                         "requiere_password": false
-                    },
-                    "empresa": {
-                        "editable": true,
-                        "motivo": null
                     },
                     "documento_identidad": {
                         "editable": false,

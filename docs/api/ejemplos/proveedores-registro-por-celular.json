@@ -61,8 +61,6 @@
                 "id": 2,
                 "tipo": "independiente",
                 "nombre": "Rodrigo Suárez Vaca",
-                "empresa": null,
-                "documento_fiscal": null,
                 "telefono": "+591 69954321",
                 "estado": "pendiente",
                 "motivo_estado": null,

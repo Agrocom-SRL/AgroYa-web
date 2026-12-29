@@ -74,7 +74,7 @@ function spRegistrar(string $ruta, string $usuario, string $telefono, string $do
 {
     $propios = $ruta === '/api/clientes/registro'
         ? ['documento_tipo' => 'ci', 'documento_numero' => $documento]
-        : ['tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
+        : ['tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_identidad' => $documento];
 
     $datos = [
         'email' => "{$usuario}@correo.test",
@@ -187,69 +187,3 @@ it('siguiente_paso coincide con el estado de la ficha para cliente y proveedor',
 ]);
 
 // --------------------------------------------------------------------------------------------- edición de `empresa`
-
-it('el cliente edita su empresa de referencia y la lectura la devuelve, con bitacora', function () {
-    spRegistrar('/api/clientes/registro', 'rosa.empresa', '+59170000104', '7845123 SC');
-    $sesion = spEntrar('rosa.empresa', 'cliente');
-
-    $antes = comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
-    expect($antes['cliente']['empresa'])->toBeNull()
-        ->and($antes['edicion']['empresa'])->toBe(['editable' => true, 'motivo' => null]);
-
-    comoDispositivo($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agropecuaria Los Andes'])
-        ->assertOk()
-        ->assertJsonPath('datos.cliente.empresa', 'Agropecuaria Los Andes');
-
-    expect(DB::table('sol_clientes')->where('nombre', 'Rosa Condori Vargas')->value('empresa'))->toBe('Agropecuaria Los Andes')
-        ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_clientes')->where('accion', 'actualizado')->exists())->toBeTrue();
-
-    // `null` explícito la borra de nuevo.
-    comoDispositivo($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => null])
-        ->assertOk()->assertJsonPath('datos.cliente.empresa', null);
-});
-
-it('el proveedor independiente edita su empresa; el operador de una empresa no tiene una propia que editar', function () {
-    spRegistrar('/api/proveedores/registro', 'rosa.titular', '+59170000105', '7845123 SC');
-    // El dueño de la empresa (tercero): esta cuenta sigue siendo la titular de «Fumigaciones del Sur», nunca se toca.
-    spRegistrar('/api/proveedores/registro', 'empresa.duena', '+59170000106', '1111111', ['tipo' => 'tercero', 'nombre' => 'Fumigaciones del Sur', 'nombres' => 'Dueña', 'apellidos' => 'Empresa', 'nombre' => 'Dueña Empresa']);
-    // Victor se registra como independiente y luego se convierte en operador vinculado a esa empresa.
-    spRegistrar('/api/proveedores/registro', 'victor.operador', '+59170000107', '2222222', ['nombres' => 'Victor', 'apellidos' => 'Rioja', 'nombre' => 'Victor Rioja']);
-    $empresaId = (int) DB::table('prv_proveedores')->where('nombre', 'Fumigaciones del Sur')->value('id');
-    $operadorUsuarioId = (int) DB::table('sec_usuarios')->where('username', 'victor.operador')->value('id');
-    DB::table('prv_operadores')->where('usuario_id', $operadorUsuarioId)->delete();
-    DB::table('prv_proveedores')->where('usuario_titular_id', $operadorUsuarioId)->delete();
-    DB::table('prv_operadores')->insert(['proveedor_id' => $empresaId, 'usuario_id' => $operadorUsuarioId, 'estado' => 'pendiente', 'created_at' => now(), 'updated_at' => now()]);
-
-    $sesionTitular = spEntrar('rosa.titular', 'proveedor');
-    $sesionOperador = spEntrar('victor.operador', 'proveedor');
-
-    comoDispositivo($sesionTitular)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agroservicios del Valle'])
-        ->assertOk()->assertJsonPath('datos.proveedor.empresa', 'Agroservicios del Valle');
-    expect(DB::table('prv_proveedores')->where('usuario_titular_id', DB::table('sec_usuarios')->where('username', 'rosa.titular')->value('id'))->value('empresa'))
-        ->toBe('Agroservicios del Valle');
-
-    $antesOperador = comoDispositivo($sesionOperador)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion.empresa');
-    expect($antesOperador['editable'])->toBeFalse();
-
-    comoDispositivo($sesionOperador)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Otra cosa'])
-        ->assertStatus(422)
-        ->assertJsonPath('codigo', 'no_editable');
-
-    // La empresa del operador (la de la ficha a la que pertenece) no se tocó.
-    expect(DB::table('prv_proveedores')->where('id', $empresaId)->value('empresa'))->toBeNull();
-});
-
-it('una cuenta no edita la empresa de otra: el alcance sale siempre del token, nunca de un id', function () {
-    spRegistrar('/api/clientes/registro', 'rosa.propia', '+59170000107', '7845123 SC');
-    spRegistrar('/api/clientes/registro', 'bea.ajena', '+59170000108', '1234567', ['nombres' => 'Bea', 'apellidos' => 'Otra', 'nombre' => 'Bea Otra']);
-    $sesionPropia = spEntrar('rosa.propia', 'cliente');
-    $sesionAjena = spEntrar('bea.ajena', 'cliente');
-
-    comoDispositivo($sesionAjena)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Bea'])->assertOk();
-
-    comoDispositivo($sesionPropia)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Rosa'])
-        ->assertOk()->assertJsonPath('datos.cliente.empresa', 'Empresa de Rosa');
-
-    expect(DB::table('sol_clientes')->where('nombre', 'Bea Otra')->value('empresa'))->toBe('Empresa de Bea')
-        ->and(DB::table('sol_clientes')->where('nombre', 'Rosa Condori Vargas')->value('empresa'))->toBe('Empresa de Rosa');
-});

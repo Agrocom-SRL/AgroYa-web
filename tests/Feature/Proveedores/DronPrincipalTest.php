@@ -65,7 +65,7 @@ beforeEach(function () {
         }
     }
     foreach ([1 => DP_TITULAR, 2 => DP_OTRO_TITULAR] as $id => $titular) {
-        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'nombre' => "Piloto {$id}", 'documento_fiscal' => "100{$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
+        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'nombre' => "Piloto {$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
         dpOperador($id * 5, $id, $titular);
     }
     DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => DP_CLIENTE, 'nombre' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'aprobado', 'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => DP_ADMIN, ...$marcas]);
