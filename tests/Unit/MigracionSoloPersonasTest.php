@@ -192,6 +192,19 @@ it('quita los datos de empresa de la ficha, su bitácora, la cuenta y los avisos
         ->and(Schema::hasColumn('prv_proveedores', 'documento_fiscal'))->toBeFalse();
 });
 
+it('redacta `name` en la bitácora solo de las cuentas que se llamaban como la razón social', function () {
+    foreach ([2, 1] as $cuenta) {
+        mspFila('plt_bitacoras', ['tabla' => 'sec_usuarios', 'registro_id' => $cuenta, 'accion' => 'editar', 'despues' => json_encode(['name' => 'Estancia Norte SRL', 'email' => 'a@b.test'])]);
+    }
+
+    mspMigrar();
+
+    $de = fn (int $cuenta): array => json_decode((string) DB::table('plt_bitacoras')->where('tabla', 'sec_usuarios')->where('registro_id', $cuenta)->value('despues'), true);
+
+    expect($de(2))->toBe(['name' => '[eliminado]', 'email' => 'a@b.test'])
+        ->and($de(1))->toBe(['name' => 'Estancia Norte SRL', 'email' => 'a@b.test']);
+});
+
 it('conserva drones, ofertas, trabajos, calificaciones y penalizaciones tal como estaban', function () {
     $tablas = ['flo_drones', 'neg_ofertas', 'sol_solicitudes_servicio', 'cal_calificaciones', 'cal_penalizaciones', 'prv_operadores'];
     $antes = array_intersect_key(mspVolcado(), array_flip($tablas));

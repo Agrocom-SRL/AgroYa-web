@@ -18,8 +18,8 @@ Las cuentas de las apps guardaban razón social, empresa y documento fiscal, y l
 
 - **Respalda la base ANTES de migrar.** El borrado no se deshace: `down()` recrea las columnas vacías.
 - **La cola se deja terminar antes de migrar.** Las migraciones no borran ni editan trabajos en cola: con la API cerrada (`php artisan down`) se espera a que `jobs` quede vacía (`php artisan queue:work --stop-when-empty`) y recién ahí se migra.
-- Se redacta por el origen del dato, nunca buscando un texto: en la bitácora, solo las filas de la ficha del usuario (tabla e id) y las claves `razon_social`, `documento_fiscal`, `empresa` y `tipo`; en los avisos, el parámetro con el nombre según la clase de aviso y el registro del que habla; la cuenta llamada igual que la razón social toma el nombre de su persona.
-- **Lo que no se toca:** frases ya armadas y texto libre (motivos, chat, soporte), correos ya enviados, la clave `name` de la bitácora de cuentas y la caché, que no guarda fichas. Los respaldos anteriores rotan según `respaldos.retencion_dias`.
+- Se redacta por el origen del dato, nunca buscando un texto: en la bitácora, solo las filas de la ficha del usuario (tabla e id) y las claves `razon_social`, `documento_fiscal`, `empresa` y `tipo`; en los avisos, el parámetro con el nombre según la clase de aviso y el registro del que habla; la cuenta llamada igual que la razón social toma el nombre de su persona y se redacta `name` en su bitácora.
+- **Lo que no se toca:** frases ya armadas y texto libre (motivos, chat, soporte), correos ya enviados y la caché, que no guarda fichas. Los respaldos anteriores rotan según `respaldos.retencion_dias`.
 - Sin persona registrada no se inventa un nombre: lo listan `php artisan clientes:revisar-nombres` y `php artisan proveedores:revisar-terceros`.
 - Cada migración se puede repetir tras un corte.
 - Servidor y apps salen juntos, con versión mínima nueva: no hay compatibilidad con la app 1.0.3.
