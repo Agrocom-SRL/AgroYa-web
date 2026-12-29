@@ -38,6 +38,55 @@ return [
         'problema_tecnico' => 'Problema técnico',
     ],
 
+    // Formulario público de `/soporte` y su respuesta por correo (ADR 0112).
+    'web' => [
+        'titulo' => 'Envíanos un mensaje',
+        'intro' => 'No necesitas una cuenta. La oficina lee tu mensaje y te responde por el contacto que dejes.',
+        'etiquetas' => [
+            'nombre' => 'Nombre',
+            'correo' => 'Correo',
+            'celular' => 'Celular',
+            'tipo' => '¿Sobre qué escribes?',
+            'mensaje' => 'Mensaje',
+        ],
+        'campos' => [
+            'nombre' => 'nombre',
+            'correo' => 'correo',
+            'celular' => 'celular',
+            'tipo' => 'tipo de mensaje',
+            'mensaje' => 'mensaje',
+        ],
+        'tipos' => [
+            'consulta' => 'Consulta',
+            'problema_app' => 'Problema con la app',
+            'queja' => 'Queja o reclamo',
+            'eliminar_cuenta' => 'Eliminar mi cuenta',
+            'otro' => 'Otro',
+        ],
+        'ayuda_contacto' => 'Deja un correo, un celular o ambos. Un celular de Bolivia se escribe con sus 8 dígitos; de otro país, con + y el código.',
+        'trampa' => 'Deja este campo vacío',
+        'privacidad' => 'Usamos estos datos solo para responderte, según la',
+        'privacidad_enlace' => 'política de privacidad',
+        'enviar' => 'Enviar mensaje',
+        'confirmacion' => [
+            'titulo' => 'Recibimos tu mensaje. Ticket número :numero.',
+            'correo' => 'Te responderemos por correo a :destino.',
+            'celular' => 'Te contactaremos al celular :destino, por llamada o WhatsApp.',
+        ],
+        'errores' => [
+            'sin_contacto' => 'Deja un correo o un celular para poder responderte.',
+            'celular' => 'Revisa el celular: 8 dígitos de Bolivia, o + y el código de país.',
+            'muy_rapido' => 'No pudimos enviar el mensaje. Revísalo y vuelve a tocar «Enviar mensaje».',
+            'limite' => 'Ya enviaste varios mensajes. Espera una hora antes de enviar otro.',
+        ],
+        'correo' => [
+            'asunto' => 'Respuesta a tu mensaje (ticket :id)',
+            'saludo' => 'Hola, :nombre:',
+            'intro' => 'La oficina respondió tu ticket número :id:',
+            'cierre' => 'Si quieres contestar, escríbenos de nuevo e indica el ticket :id en',
+        ],
+    ],
+
     'historial' => [
         'autocierre' => 'Se cerró solo: no hubo respuesta en :dias días.',
     ],
@@ -63,6 +112,16 @@ return [
 
     // Panel de soporte: bandeja, ficha y respuesta.
     'panel' => [
+        'app_web' => 'Web',
+        'autor_web' => 'Sin cuenta',
+        'desde_la_web' => 'Desde la web',
+        'campo_contacto' => 'Contacto (sin verificar)',
+        'campo_podria_ser' => 'Podría ser',
+        'podria_ser_aviso' => 'Coincide el correo o el celular. Compruébalo antes de dar datos de la cuenta.',
+        'llamar' => 'Llamar',
+        'whatsapp' => 'Escribir por WhatsApp',
+        'respuesta_por_correo' => 'La respuesta se envía por correo a :correo.',
+        'respuesta_sin_correo' => 'No dejó correo: lo que escribas aquí no se le envía. Llama o escribe por WhatsApp al :celular y anota lo respondido.',
         'titulo' => 'Tickets de soporte',
         'subtitulo' => 'Lo que clientes y operadores le escriben a soporte desde las apps: reclamos, quejas, sugerencias, consultas y problemas técnicos. Responde en el hilo y la persona recibe el aviso en su app.',
         'filtro_busqueda_placeholder' => 'Buscar por asunto o detalle',

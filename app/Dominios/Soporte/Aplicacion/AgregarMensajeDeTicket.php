@@ -9,8 +9,10 @@ use App\Dominios\Soporte\Dominio\EstadoTicket;
 use App\Dominios\Soporte\Dominio\Excepciones\TicketInvalido;
 use App\Dominios\Soporte\Infraestructura\Eloquent\MensajeDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
+use App\Dominios\Soporte\Infraestructura\Notificaciones\RespuestaDeTicketWeb;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Un mensaje en el hilo de un ticket: de la persona (`POST /soporte/tickets/{id}/mensajes`, en la app) o de
@@ -75,7 +77,13 @@ final class AgregarMensajeDeTicket
                 ]);
             }
 
-            event(new TicketRespondido($ticket->id, $mensaje->id, $ticket->usuario_id));
+            if ($ticket->usuario_id !== null) {
+                event(new TicketRespondido($ticket->id, $mensaje->id, $ticket->usuario_id));
+            } elseif ($ticket->contacto_correo !== null) {
+                // Sin cuenta no hay campana: la respuesta sale por correo, en cola y solo si la transacción se confirma.
+                Notification::route('mail', $ticket->contacto_correo)
+                    ->notify((new RespuestaDeTicketWeb($ticket->id, (string) $ticket->contacto_nombre, $mensaje->texto))->afterCommit());
+            }
 
             return $mensaje;
         });

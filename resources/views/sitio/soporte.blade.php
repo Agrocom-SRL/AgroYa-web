@@ -52,6 +52,10 @@
         </div>
     </section>
 
+    <div class="s-contenedor">
+        @include('sitio._formulario-soporte')
+    </div>
+
     <div class="s-contenedor s-soporte">
         <div class="s-soporte__preguntas">
             <h2 class="s-soporte__titulo">{{ $contenidoPreguntas['titulo'] ?? '' }}</h2>

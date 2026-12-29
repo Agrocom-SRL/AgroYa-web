@@ -25,6 +25,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -103,6 +104,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+        $this->app->bind(CuentasPorContacto::class, CuentasPorContactoEloquent::class);
         // La bandeja «Cambios de datos» vive en Verificación (ADR 0096, F2a) y la consulta por este contrato.
         $this->app->bind(BandejaDeCambiosDeDatos::class, BandejaDeCambiosDeDatosEloquent::class);
         // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0086, enmienda del 2026-12-16).

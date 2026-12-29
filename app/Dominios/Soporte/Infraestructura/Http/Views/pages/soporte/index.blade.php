@@ -124,7 +124,7 @@
                             <span role="cell">{{ __('soporte.categoria.'.$ticket->categoria->value) }}</span>
                             <span role="cell">
                                 <span class="ag-solicitudes__nombre">{{ $autores[$ticket->id] }}</span>
-                                <span class="ag-solicitudes__sub">{{ __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</span>
+                                <span class="ag-solicitudes__sub">{{ $ticket->tipo_cuenta === null ? __('soporte.panel.desde_la_web') : __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</span>
                             </span>
                             <span role="cell">{{ $ticket->ultima_actividad_en->format('d/m/Y H:i') }}</span>
                             <span role="cell">

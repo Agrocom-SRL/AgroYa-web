@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Soporte\Aplicacion\AgregarMensajeDeTicket;
 use App\Dominios\Soporte\Aplicacion\CerrarTicket;
@@ -44,6 +45,7 @@ final class TicketsController
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
         private readonly LecturaCuentas $cuentas,
+        private readonly CuentasPorContacto $porContacto,
         private readonly AlmacenDeMedios $almacen,
     ) {}
 
@@ -58,7 +60,7 @@ final class TicketsController
 
         $tickets = Ticket::query()
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
-                BusquedaTexto::aplicar($consulta, ['asunto', 'detalle'], $busqueda);
+                BusquedaTexto::aplicar($consulta, ['asunto', 'detalle', 'contacto_nombre', 'contacto_correo', 'contacto_celular'], $busqueda);
             })
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($categoria !== null, fn ($consulta) => $consulta->where('categoria', $categoria->value))
@@ -104,8 +106,13 @@ final class TicketsController
         $viva = $ticket->estado->estaVivo();
         $puedeAtender = $this->autorizacion->tienePermiso($request, self::PERMISO_ATENDER);
 
+        $posibles = $ticket->esDeLaWeb()
+            ? $this->cuentas->porIds($this->porContacto->idsDeAppPorContacto($ticket->contacto_correo, $ticket->contacto_celular))
+            : [];
+
         return view('soporte::pages.soporte.show', [
             ...$cascara,
+            'posibles' => array_values($posibles),
             'ticket' => $ticket,
             'autor' => $autores[$ticket->id],
             'atiende' => $atiende,
@@ -200,11 +207,13 @@ final class TicketsController
      */
     private function nombresDeAutores(array $tickets): array
     {
-        $cuentas = $this->cuentas->porIds(array_values(array_unique(array_map(fn (Ticket $ticket): int => $ticket->usuario_id, $tickets))));
+        $cuentas = $this->cuentas->porIds(array_values(array_unique(array_filter(array_map(fn (Ticket $ticket): ?int => $ticket->usuario_id, $tickets)))));
         $nombres = [];
 
         foreach ($tickets as $ticket) {
-            $nombres[$ticket->id] = $cuentas[$ticket->usuario_id]->nombre ?? __('soporte.panel.sin_autor');
+            $nombres[$ticket->id] = $ticket->usuario_id === null
+                ? (string) $ticket->contacto_nombre
+                : ($cuentas[$ticket->usuario_id]->nombre ?? __('soporte.panel.sin_autor'));
         }
 
         return $nombres;
