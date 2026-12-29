@@ -48,7 +48,7 @@
                     @if ($puedeTomar)
                         <form method="POST" action="{{ route('panel.soporte.tomar', $ticket->id) }}">
                             @csrf
-                            <x-atoms.button type="submit" variant="info" icon="assignment_ind">
+                            <x-atoms.button type="submit" variant="warning" icon="assignment_ind">
                                 {{ __('soporte.panel.tomar') }}
                             </x-atoms.button>
                         </form>
