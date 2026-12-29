@@ -21,21 +21,18 @@ final class DestinatariosDeNuevaSolicitud
         private readonly PartesSancionadas $sancionadas,
     ) {}
 
-    /** @return list<int> los que reciben el aviso de entrada: sin los de prioridad baja, en el orden de los anillos */
+    /** @return list<int> los que reciben el aviso, en el orden de los anillos */
     public function de(SolicitudParaAviso $solicitud, int $clienteUsuarioId, ?int $proveedorExcluidoId = null): array
     {
-        return array_values(array_map(
-            static fn (array $c): int => $c['usuario'],
-            array_filter($this->ordenados($solicitud, $clienteUsuarioId, $proveedorExcluidoId), static fn (array $c): bool => ! $c['baja']),
-        ));
+        return $this->ordenados($solicitud, $clienteUsuarioId, $proveedorExcluidoId);
     }
 
     /**
      * Todos los elegibles en el orden de los anillos (ADR 0099, B): primero los proveedores propios y después los demás, cada
-     * grupo por calificación (el promedio solo cuenta con las calificaciones mínimas) y, a igualdad, por cuenta; al final, quienes
-     * tienen prioridad baja (`baja`), que solo se avisan cuando ya no queda nadie más.
+     * grupo por calificación (el promedio solo cuenta con las calificaciones mínimas) y, a igualdad, por cuenta. Los puntos por
+     * rescisión no cambian el orden (ADR 0113).
      *
-     * @return list<array{usuario: int, baja: bool}>
+     * @return list<int>
      */
     public function ordenados(SolicitudParaAviso $solicitud, int $clienteUsuarioId, ?int $proveedorExcluidoId = null): array
     {
@@ -69,7 +66,6 @@ final class DestinatariosDeNuevaSolicitud
                         && $this->preferencias->coincide($usuarioId, $solicitud)) {
                         $candidatos[$usuarioId] ??= [
                             'usuario' => $usuarioId,
-                            'baja' => $this->restricciones->tienePrioridadBaja($usuarioId),
                             'propio' => $grupo === 'propio',
                             'calificacion' => $calificacion,
                         ];
@@ -78,9 +74,9 @@ final class DestinatariosDeNuevaSolicitud
             }
         }
 
-        usort($candidatos, static fn (array $a, array $b): int => [$a['baja'], ! $a['propio'], -$a['calificacion'], $a['usuario']]
-            <=> [$b['baja'], ! $b['propio'], -$b['calificacion'], $b['usuario']]);
+        usort($candidatos, static fn (array $a, array $b): int => [! $a['propio'], -$a['calificacion'], $a['usuario']]
+            <=> [! $b['propio'], -$b['calificacion'], $b['usuario']]);
 
-        return array_map(static fn (array $c): array => ['usuario' => $c['usuario'], 'baja' => $c['baja']], $candidatos);
+        return array_map(static fn (array $c): int => $c['usuario'], $candidatos);
     }
 }

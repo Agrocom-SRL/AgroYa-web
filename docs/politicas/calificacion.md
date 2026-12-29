@@ -33,7 +33,7 @@ El administrador oculta, con motivo y autor, calificaciones con insultos o datos
 - Calificación bajo 3.7 tras el plazo, o bajo 3.3 en cualquier momento: alerta de revisión; solo un administrador puede restringir las ofertas, con aviso previo.
 - Ninguna calificación restringe una cuenta de forma automática.
 - El cliente ve en cada oferta la calificación, los servicios y la tasa de cancelación del proveedor.
-- Un cliente con calificación promedio de proveedores bajo 3.5 recibe un aviso y, si persiste, se limita su publicación hasta una revisión.
+- Un cliente con calificación promedio de proveedores bajo 3.5 recibe un aviso y sigue publicando como cualquiera: ninguna sanción se aplica sola (ADR 0113).
 
 ## Defensa
 

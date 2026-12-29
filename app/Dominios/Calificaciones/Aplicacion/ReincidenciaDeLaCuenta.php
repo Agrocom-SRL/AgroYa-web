@@ -35,7 +35,7 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
         return $this->parametros->nivelDe($this->puntosFirmes($usuarioId));
     }
 
-    /** 3 o más puntos firmes: sin primera oleada y al final de su grupo en el comparador. */
+    /** 3 o más puntos firmes: insignia de cumplimiento bajo; no cambia avisos ni orden (ADR 0113). */
     public function tienePrioridadBaja(int $usuarioId): bool
     {
         return $this->puntosFirmes($usuarioId) >= $this->parametros->cortes()['prioridad_baja'];

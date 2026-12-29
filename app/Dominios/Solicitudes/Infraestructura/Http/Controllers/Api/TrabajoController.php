@@ -38,7 +38,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'promedio_resultante', type: 'string', example: '4.30'),
         new OA\Property(property: 'puntos_90d_actual', type: 'integer', example: 4),
         new OA\Property(property: 'puntos_90d_resultante', type: 'integer', example: 6),
-        new OA\Property(property: 'nivel_actual', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'prioridad_baja'),
+        new OA\Property(property: 'nivel_actual', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'aviso'),
         new OA\Property(property: 'nivel_resultante', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'suspension_propuesta'),
         new OA\Property(property: 'propone_suspension', description: 'Con esos puntos el sistema propondría una suspensión de 14 días (o la revisión de un administrador). La confirma un administrador: no es automática.', type: 'boolean', example: true),
         new OA\Property(property: 'horas_para_evidencia', description: 'Horas para subir evidencia si la penalización es provisional; 0 si es firme.', type: 'integer', example: 0),

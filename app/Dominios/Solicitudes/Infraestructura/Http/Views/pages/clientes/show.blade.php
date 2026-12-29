@@ -155,12 +155,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($cliente->publicacion_limitada_en)
-                <x-molecules.alert-strip variant="warning" icon="person_alert">
-                    {{ __('solicitudes.clientes.publicacion_limitada', ['fecha' => $cliente->publicacion_limitada_en->format('d/m/Y')]) }}
-                </x-molecules.alert-strip>
-            @endif
-
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('solicitudes.clientes.kpi_calificacion')"
