@@ -26,16 +26,21 @@
     transform: rotate(45deg);
 }
 
-.ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); }
-.ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); }
-.ag-semaforo--observacion { --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro); }
-.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); }
-.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-amarillo-claro); }
-.ag-semaforo--activo { --ag-semaforo-color: var(--ag-color-semaforo-verde); }
+.ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); --ag-semaforo-borde: var(--ag-color-text-muted); }
+.ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); }
+.ag-semaforo--observacion {
+    --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro);
+    /* Un punto más oscuro de fondo: el blanco encima llega a contraste AA. */
+    --ag-semaforo-fondo: color-mix(in srgb, var(--ag-color-semaforo-naranja-oscuro) 88%, var(--ag-color-semaforo-negro));
+    --ag-semaforo-sobre: var(--ag-color-semaforo-blanco);
+}
+.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-amarillo-claro); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--activo { --ag-semaforo-color: var(--ag-color-semaforo-verde); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
 .ag-semaforo--nuevo,
-.ag-semaforo--poco_uso { --ag-semaforo-color: var(--ag-color-semaforo-lechuga); }
-.ag-semaforo--uso_escaso { --ag-semaforo-color: var(--ag-color-semaforo-pistacho); }
-.ag-semaforo--sin_actividad { --ag-semaforo-color: var(--ag-color-semaforo-blanco); }
+.ag-semaforo--poco_uso { --ag-semaforo-color: var(--ag-color-semaforo-lechuga); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--uso_escaso { --ag-semaforo-color: var(--ag-color-semaforo-pistacho); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--sin_actividad { --ag-semaforo-color: var(--ag-color-semaforo-blanco); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); --ag-semaforo-borde: var(--ag-color-text-muted); }
 
 .ag-semaforo__barra {
     position: relative;
@@ -85,32 +90,30 @@
 }
 
 /* Mercado › Calificaciones. */
-.ag-conducta__resumen {
-    padding: var(--ag-space-2) var(--ag-space-4);
+.ag-conducta__kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--ag-space-3);
 }
 
-.ag-conducta__tabla {
-    width: 100%;
-    max-width: 36rem;
-    table-layout: fixed;
+.ag-conducta__partes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--ag-space-2);
 }
 
-.ag-conducta__tabla th:first-child {
-    width: 56%;
-}
-
-.ag-conducta__tabla th {
-    font-weight: var(--ag-font-weight-medium);
-}
-
-.ag-conducta__tabla a {
+.ag-conducta__partes a {
     display: inline-flex;
     align-items: center;
-    min-width: 2.75rem;
+    min-height: 2.75rem;
+    color: inherit;
+    text-decoration: underline;
 }
 
-.ag-conducta__tabla a[aria-current] {
+.ag-conducta__partes a[aria-current] {
     font-weight: var(--ag-font-weight-bold);
+    text-decoration-thickness: 3px;
 }
 
 .ag-conducta__ver-uso {
@@ -150,7 +153,6 @@
         font-size: 0.78125rem;
     }
 
-    .ag-conducta__tabla a,
     .ag-conducta__ver-uso {
         min-height: 2.75rem;
     }
@@ -170,17 +172,27 @@
         order: 1;
     }
 
-    .ag-conducta__tabla {
-        font-size: 0.8125rem;
+    .ag-conducta__kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--ag-space-2);
     }
 
-    .ag-conducta__tabla th:first-child {
-        width: 52%;
+    .ag-conducta__kpis .ag-stat-card {
+        gap: 0;
+        padding: var(--ag-space-2) var(--ag-space-2) 0;
     }
-}
 
-.ag-conducta__nivel .ag-stat-card__value {
-    font-size: 1.125rem;
+    .ag-conducta__kpis .ag-stat-card__icon-box {
+        display: none;
+    }
+
+    .ag-conducta__kpis .ag-stat-card__value {
+        font-size: 1.25rem;
+    }
+
+    .ag-conducta__partes {
+        font-size: 0.75rem;
+    }
 }
 
 /* En el teléfono las pestañas saltan de línea: ninguna queda cortada. */
@@ -188,4 +200,46 @@
     .ag-conducta__pestanas {
         flex-wrap: wrap;
     }
+}
+
+/* Tarjeta de un dato en texto: franja e ícono del color del nivel sobre un tinte suave. */
+.ag-tarjeta-estado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--ag-space-1) var(--ag-space-3);
+    height: 100%;
+    padding: var(--ag-space-4);
+    background: color-mix(in srgb, var(--ag-semaforo-color) 14%, var(--ag-color-surface-card));
+    border: 1px solid var(--ag-semaforo-borde, var(--ag-color-border-card));
+    border-inline-start: 4px solid var(--ag-semaforo-borde, var(--ag-semaforo-color));
+    border-radius: var(--ag-radius-md);
+    color: var(--ag-color-text);
+}
+
+.ag-tarjeta-estado__icono {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ag-semaforo-borde, transparent);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-semaforo-color);
+    color: var(--ag-semaforo-sobre);
+}
+
+.ag-tarjeta-estado__rotulo {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.ag-tarjeta-estado__valor {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
 }

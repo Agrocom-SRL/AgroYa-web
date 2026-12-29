@@ -56,6 +56,7 @@ return [
     'col_nivel' => 'Nivel',
     'col_tipo' => 'Tipo',
     'col_que_paso' => 'Qué pasó',
+    'col_hechos' => 'Hechos que cuentan',
     'col_actividad' => 'Última actividad',
     'tipo' => ['cliente' => 'Cliente', 'operador' => 'Operador'],
     'cuenta_hecho' => [
@@ -130,4 +131,8 @@ return [
     ],
     'hecho_por_administradores' => 'Acciones de administradores',
     'accion' => ['suspender' => 'Suspendió', 'vetar' => 'Vetó', 'quitar_veto' => 'Quitó el veto', 'renovar_veto' => 'Renovó el veto', 'eliminar' => 'Eliminó', 'escribir' => 'Escribió'],
+    'conteo' => [
+        'clientes' => '{1} :count cliente|[*] :count clientes',
+        'operadores' => '{1} :count operador|[*] :count operadores',
+    ],
 ];

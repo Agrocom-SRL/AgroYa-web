@@ -12,6 +12,7 @@ use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\Calculo;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
+use DateTimeInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
@@ -191,6 +192,20 @@ final class Indicadores implements IndicadoresDeCuentas
         }, []);
     }
 
+    /** El color del lado de uso según cuánto hace de la última actividad, para la tarjeta de la cuenta. */
+    public function nivelDeUso(?DateTimeInterface $ultima): string
+    {
+        ['activo' => $activo, 'poco_uso' => $poco, 'uso_escaso' => $escaso] = config('indicadores.dias');
+        $dias = $ultima === null ? PHP_INT_MAX : (int) Carbon::instance($ultima)->diffInDays(now(), true);
+
+        return match (true) {
+            $dias <= $activo => 'activo',
+            $dias <= $poco => 'poco_uso',
+            $dias <= $escaso => 'uso_escaso',
+            default => 'sin_actividad',
+        };
+    }
+
     public function niveles(): array
     {
         return Calculo::NIVELES;
@@ -198,7 +213,7 @@ final class Indicadores implements IndicadoresDeCuentas
 
     /**
      * @param  list<int>  $revision
-     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}}|null
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}}|null
      */
     private function guardar(int $usuarioId, array $revision): ?array
     {
