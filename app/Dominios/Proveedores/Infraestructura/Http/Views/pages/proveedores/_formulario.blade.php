@@ -46,7 +46,6 @@
             <x-atoms.input type="tel" name="telefono" :label="__('proveedores.alta_manual.campo_telefono')" :value="old('telefono', '')" :help="__('proveedores.alta_manual.campo_telefono_ayuda')" :error="$errors->first('telefono')" maxlength="30" required autocomplete="off" />
             <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :help="__('proveedores.alta_manual.campo_correo_ayuda')" :error="$errors->first('email')" maxlength="150" required autocomplete="off" />
             <x-atoms.input type="text" name="documento_identidad" :label="__('proveedores.alta_manual.campo_documento_identidad')" :value="old('documento_identidad', '')" :error="$errors->first('documento_identidad')" maxlength="30" required autocomplete="off" />
-            <x-atoms.input type="text" name="empresa" :label="__('proveedores.alta_manual.campo_empresa')" :value="old('empresa', '')" :help="__('proveedores.alta_manual.campo_empresa_ayuda')" :error="$errors->first('empresa')" maxlength="150" autocomplete="off" />
         </x-molecules.form-section>
 
         <x-molecules.form-section

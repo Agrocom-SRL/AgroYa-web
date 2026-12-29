@@ -72,7 +72,7 @@ final class OperadoresController
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;
-        $empresaFiltrada = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
+        $proveedorFiltrado = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
 
         $operadores = Operador::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
@@ -82,7 +82,7 @@ final class OperadoresController
                 $interna->whereIn('usuario_id', $this->idsDeCuentaPorNombre($busqueda));
                 // Empresa (ADR 0096, punto 3): la razón social del proveedor tercero o la de referencia
                 // opcional que declaró el titular independiente, junto a la búsqueda por persona.
-                $interna->orWhereIn('proveedor_id', $this->idsDeProveedorPorEmpresa($busqueda));
+                $interna->orWhereIn('proveedor_id', $this->idsDeProveedorPorNombre($busqueda));
             }))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")->orderBy('created_at'))
@@ -99,10 +99,10 @@ final class OperadoresController
             ...$this->autorizacion->cascara($request),
             'operadores' => $operadores,
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
-            'proveedores' => $proveedores->pluck('razon_social', 'id')->all(),
+            'proveedores' => $proveedores->pluck('nombre', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId, 'orden' => $orden],
-            'empresaFiltrada' => $empresaFiltrada,
+            'proveedorFiltrado' => $proveedorFiltrado,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
             // (`panel.cuentas.operadores.create`) sigue siendo la única puerta para eso — acá se ofrece
@@ -315,19 +315,14 @@ final class OperadoresController
     }
 
     /**
-     * Ids de proveedor cuya razón social (la empresa formal de un tercero) o cuya empresa de
-     * referencia opcional (la que declaró un titular independiente, ADR 0096 punto 3) contienen
-     * el texto — ambas son la propia tabla `prv_proveedores`, sin salir del módulo.
+     * Ids de proveedor cuyo nombre contiene el texto, sin salir del módulo.
      *
      * @return list<int>
      */
-    private function idsDeProveedorPorEmpresa(string $busqueda): array
+    private function idsDeProveedorPorNombre(string $busqueda): array
     {
         return Proveedor::query()
-            ->where(function ($consulta) use ($busqueda): void {
-                $consulta->where('razon_social', 'like', '%'.$busqueda.'%')
-                    ->orWhere('empresa', 'like', '%'.$busqueda.'%');
-            })
+            ->where('nombre', 'like', '%'.$busqueda.'%')
             ->pluck('id')
             ->all();
     }

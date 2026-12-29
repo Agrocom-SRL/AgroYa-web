@@ -48,7 +48,7 @@ final class ReportarCalificacion
         $reportada = $this->estados->transicionar($calificacion, EstadoCalificacion::EnModeracion, 'proveedor', $usuarioId, $motivo);
 
         if (! $yaReportada) {
-            event(new CalificacionReportada($reportada->id, $reportada->solicitud_id, $proveedor->id, $proveedor->razonSocial));
+            event(new CalificacionReportada($reportada->id, $reportada->solicitud_id, $proveedor->id, $proveedor->nombre));
         }
 
         return $reportada;

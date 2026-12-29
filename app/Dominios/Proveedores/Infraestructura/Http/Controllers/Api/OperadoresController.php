@@ -68,7 +68,7 @@ final class OperadoresController
         path: '/api/proveedores/operadores',
         operationId: 'registrarOperador',
         description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen '
-            .'empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. '
+            .'proveedores `tercero` con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. '
             .'Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en '
             .'vez de un `404` sin explicación.',
         summary: 'Ruta retirada: ya no se registran operadores desde la app',
@@ -124,7 +124,7 @@ final class OperadoresController
         operationId: 'cambiarDisponibilidadDeOperador',
         description: 'El encargado (titular del proveedor) marca a un operador suyo como `disponible`, `ocupado` o `en_trabajo`. '
             .'Solo silencia o reactiva los avisos de ese operador. Gana el último cambio entre el encargado y el operador; la respuesta '
-            .'dice quién lo cambió y la app del operador lo muestra («Tu empresa te marcó como ocupado»). El operador de otro proveedor es 404.',
+            .'dice quién lo cambió y la app del operador lo muestra (que lo marcó el encargado). El operador de otro proveedor es 404.',
         summary: 'Cambia la disponibilidad de un operador de mi proveedor',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['disponibilidad'], properties: [new OA\Property(property: 'disponibilidad', type: 'string', enum: ['disponible', 'ocupado', 'en_trabajo'], example: 'ocupado')], type: 'object')),

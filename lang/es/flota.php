@@ -46,7 +46,7 @@ return [
     'principal' => [
         'errores' => [
             'dron_no_aprobado' => 'Solo un dron aprobado puede ser el principal.',
-            'dron_en_otro_equipo' => 'Ese dron lo usa otro operador de tu empresa.',
+            'dron_en_otro_equipo' => 'Ese dron lo usa otro operador de tu equipo.',
             'operador_no_disponible' => 'Tu cuenta no puede cambiar de dron principal en este momento.',
         ],
     ],
@@ -123,7 +123,7 @@ return [
             'fuera_de_vigencia' => 'Tu equipo de operador y dron no está vigente. Escribe a soporte.',
         ],
         'panel' => [
-            'proveedor_no_aprobado' => 'La cuenta o su empresa no está aprobada.',
+            'proveedor_no_aprobado' => 'La cuenta o su proveedor no está aprobado.',
             'operador_no_aprobado' => 'El operador no está aprobado.',
             'dron_no_aprobado' => 'El dron no está aprobado.',
             'documentos_operador_incompletos' => 'Faltan documentos del operador.',

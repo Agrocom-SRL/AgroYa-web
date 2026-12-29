@@ -69,9 +69,9 @@ beforeEach(function () {
     foreach ([AT_OPERADOR => 'operador', AT_CLIENTE => 'cliente'] as $id => $rol) {
         DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AT_OPERADOR, 'tipo' => 'independiente', 'razon_social' => 'Pedro Piloto', 'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AT_OPERADOR, 'tipo' => 'independiente', 'nombre' => 'Pedro Piloto', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 5, 'proveedor_id' => 1, 'usuario_id' => AT_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => AT_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => AT_CLIENTE, 'nombre' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
     {

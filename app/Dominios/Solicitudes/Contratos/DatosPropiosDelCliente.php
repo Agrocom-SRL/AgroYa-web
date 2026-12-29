@@ -10,11 +10,7 @@ final readonly class DatosPropiosDelCliente
      * @param  list<string>  $documentosPorSubir  Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
      */
     public function __construct(
-        public string $tipo,
-        public string $razonSocial,
-        /** Dato de referencia opcional que la persona declaró (ADR 0096, punto 3); `null` si no la declaró. */
-        public ?string $empresa,
-        public ?string $documentoFiscal,
+        public string $nombre,
         public string $estado,
         public ?string $motivoEstado,
         public ?string $aprobadoEn,

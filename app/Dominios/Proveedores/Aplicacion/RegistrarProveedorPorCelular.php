@@ -68,15 +68,11 @@ final class RegistrarProveedorPorCelular
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
             $this->celular->aceptarDocumentosLegales($usuarioId, TipoCuenta::Proveedor, $datos['acepta_terminos_version'] ?? null, $datos['acepta_privacidad_version'] ?? null);
 
-            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
-
             // Nace `pendiente`: nadie opera sin la aprobación de un administrador.
             $proveedor = $this->estados->registrarProveedor([
                 'usuario_titular_id' => $usuarioId,
                 'tipo' => $tipo,
-                'razon_social' => $nombreCompleto,
-                'empresa' => $empresa,
-                'documento_fiscal' => null,
+                'nombre' => $nombreCompleto,
                 'telefono' => $telefono,
                 'nombres' => $datos['nombre'],
                 'apellidos' => $datos['apellido'],
@@ -99,7 +95,7 @@ final class RegistrarProveedorPorCelular
             return ['proveedor' => $proveedor, 'sesion' => $sesion];
         });
 
-        event(new ProveedorRegistrado($resultado['proveedor']->id, $resultado['proveedor']->razon_social, $tipo->value, $resultado['proveedor']->usuario_titular_id));
+        event(new ProveedorRegistrado($resultado['proveedor']->id, $resultado['proveedor']->nombre, $tipo->value, $resultado['proveedor']->usuario_titular_id));
 
         return ['proveedor' => $resultado['proveedor']->refresh(), 'sesion' => $resultado['sesion']];
     }

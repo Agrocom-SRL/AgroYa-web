@@ -49,7 +49,7 @@ function cedulaMundo(): void
 
     $ahora = now();
     DB::table('sec_usuarios')->insert(['id' => 1, 'name' => 'Tit', 'username' => 'tit', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 1, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 1, 'tipo' => 'independiente', 'nombre' => 'P', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
 
 test('un documento aprobado con vence_en en el pasado no avisa, no vence y no suspende', function () {

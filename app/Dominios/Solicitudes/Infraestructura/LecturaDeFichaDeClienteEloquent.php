@@ -13,7 +13,7 @@ final class LecturaDeFichaDeClienteEloquent implements LecturaDeFichaDeCliente
         $cliente = Cliente::query()->find($clienteId);
 
         return $cliente === null ? null : [
-            'nombre' => $cliente->razon_social,
+            'nombre' => $cliente->nombre,
             'usuario_id' => $cliente->usuario_id,
             'estado' => $cliente->estado->value,
             'en_espera' => $cliente->en_espera_desde !== null,

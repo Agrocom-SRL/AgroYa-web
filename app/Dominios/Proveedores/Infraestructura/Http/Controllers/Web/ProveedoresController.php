@@ -7,7 +7,6 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
-use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
@@ -111,8 +110,6 @@ final class ProveedoresController
             return redirect()->back()->withInput()->withErrors($errores);
         } catch (CuentaDuplicada $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
-        } catch (RegistroDuplicado $excepcion) {
-            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         // A la ficha del operador (toda alta del panel es independiente, su propio operador, ADR 0101):

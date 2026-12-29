@@ -38,7 +38,6 @@ use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Soporte\Dominio\ParteDeTicket;
 use App\Dominios\Verificacion\Dominio\EstadoDocumento;
 use App\Dominios\Verificacion\Dominio\TipoSujeto;
@@ -147,7 +146,6 @@ function familiasDinamicasIdioma(): array
         'solicitudes.estado.' => valoresDeEnumIdioma(EstadoSolicitud::class),
         'solicitudes.tipo_aplicacion.' => valoresDeEnumIdioma(TipoAplicacionServicio::class),
         'solicitudes.aporta_producto.' => valoresDeEnumIdioma(AportaProducto::class),
-        'solicitudes.clientes.tipo.' => valoresDeEnumIdioma(TipoCliente::class),
         'solicitudes.clientes.estado.' => valoresDeEnumIdioma(EstadoAprobacion::class),
         'solicitudes.origen.' => valoresDeEnumIdioma(ActorSolicitud::class),
         'solicitudes.panel.neg_estado.' => valoresDeEnumIdioma(EstadoOferta::class),

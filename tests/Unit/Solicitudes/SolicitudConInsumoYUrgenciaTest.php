@@ -56,7 +56,7 @@ function insumoEsquemaConTerreno(array $terreno = []): int
     }
 
     $clienteId = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => INSUMO_USUARIO_ANA, 'tipo' => 'persona', 'razon_social' => 'Ana', 'telefono' => '70012345',
+        'usuario_id' => INSUMO_USUARIO_ANA, 'nombre' => 'Ana', 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 

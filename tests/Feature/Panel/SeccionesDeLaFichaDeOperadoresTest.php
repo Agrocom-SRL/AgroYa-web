@@ -112,12 +112,12 @@ beforeEach(function () {
  *
  * @return array{0: int, 1: int} [proveedorId, operadorId]
  */
-function sfoIndependiente(int $usuarioId, string $razonSocial = 'Rosa Condori'): array
+function sfoIndependiente(int $usuarioId, string $nombre = 'Rosa Condori'): array
 {
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'razon_social' => $razonSocial,
-        'documento_fiscal' => (string) (7000000 + $usuarioId), 'telefono' => '+59170011223', 'estado' => 'aprobado',
+        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'nombre' => $nombre,
+        'telefono' => '+59170011223', 'estado' => 'aprobado',
         'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([

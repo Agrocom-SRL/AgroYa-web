@@ -45,8 +45,8 @@ beforeEach(function () {
 
     // Un `tercero` cuyo titular TAMBIÉN opera su propio dron: hay a quién traducir.
     DB::table('prv_proveedores')->insert([
-        'id' => DTP_PROVEEDOR_TERCERO_TITULAR_OPERA, 'usuario_titular_id' => DTP_TITULAR_OPERA, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones del Valle SRL',
-        'documento_fiscal' => '9988776', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => DTP_PROVEEDOR_TERCERO_TITULAR_OPERA, 'usuario_titular_id' => DTP_TITULAR_OPERA, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones del Valle SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => DTP_OPERADOR_DEL_TITULAR, 'proveedor_id' => DTP_PROVEEDOR_TERCERO_TITULAR_OPERA, 'usuario_id' => DTP_TITULAR_OPERA, 'estado' => 'aprobado',
@@ -60,8 +60,8 @@ beforeEach(function () {
 
     // `propio` (Agrocom) cuyo titular NO es uno de sus operadores: sin equivalencia, no se toca.
     DB::table('prv_proveedores')->insert([
-        'id' => DTP_PROVEEDOR_PROPIO, 'usuario_titular_id' => DTP_TITULAR_NO_OPERA, 'tipo' => 'propio', 'razon_social' => 'Agrocom SRL',
-        'documento_fiscal' => '1112223', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => DTP_PROVEEDOR_PROPIO, 'usuario_titular_id' => DTP_TITULAR_NO_OPERA, 'tipo' => 'propio', 'nombre' => 'Agrocom SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => DTP_OPERADOR_AJENO, 'proveedor_id' => DTP_PROVEEDOR_PROPIO, 'usuario_id' => 888, 'estado' => 'aprobado',

@@ -47,8 +47,8 @@ function gotCorrerMigracionNueva(): void
 test('a un tercero cuyo titular todavía no es operador, esta migración le crea su propia fila de operador', function () {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => GOT_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => GOT_TITULAR_SIN_OPERADOR, 'tipo' => 'tercero', 'razon_social' => 'Fumiganes SRL',
-        'documento_fiscal' => '7654321', 'telefono' => '+59170011223', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => GOT_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => GOT_TITULAR_SIN_OPERADOR, 'tipo' => 'tercero', 'nombre' => 'Fumiganes SRL',
+        'telefono' => '+59170011223', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('ver_documentos')->insert([
         'sujeto_tipo' => 'proveedor', 'sujeto_id' => GOT_PROVEEDOR_TERCERO_ID, 'tipo' => 'selfie', 'pagina' => 1, 'estado' => 'aprobado',
@@ -71,7 +71,7 @@ test('a un tercero cuyo titular todavía no es operador, esta migración le crea
 test('un titular que ya es operador de otro proveedor no recibe una segunda fila', function () {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => GOT_PROVEEDOR_PROPIO_ID, 'usuario_titular_id' => GOT_TITULAR_YA_OPERADOR_DE_OTRO, 'tipo' => 'propio', 'razon_social' => 'Agrocom SRL',
+        'id' => GOT_PROVEEDOR_PROPIO_ID, 'usuario_titular_id' => GOT_TITULAR_YA_OPERADOR_DE_OTRO, 'tipo' => 'propio', 'nombre' => 'Agrocom SRL',
         'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
@@ -87,8 +87,8 @@ test('un titular que ya es operador de otro proveedor no recibe una segunda fila
 test('down() retira el operador que esta migración creó y deja los documentos como estaban', function () {
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        'id' => GOT_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => GOT_TITULAR_SIN_OPERADOR, 'tipo' => 'tercero', 'razon_social' => 'Fumiganes SRL',
-        'documento_fiscal' => '7654321', 'telefono' => '+59170011223', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => GOT_PROVEEDOR_TERCERO_ID, 'usuario_titular_id' => GOT_TITULAR_SIN_OPERADOR, 'tipo' => 'tercero', 'nombre' => 'Fumiganes SRL',
+        'telefono' => '+59170011223', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('ver_documentos')->insert([
         'sujeto_tipo' => 'proveedor', 'sujeto_id' => GOT_PROVEEDOR_TERCERO_ID, 'tipo' => 'selfie', 'pagina' => 1, 'estado' => 'aprobado',

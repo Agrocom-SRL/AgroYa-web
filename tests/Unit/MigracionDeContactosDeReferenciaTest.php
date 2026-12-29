@@ -12,7 +12,7 @@ uses(TestCase::class);
 test('traslada sin dejar vigentes repetidos ni vacíos, redacta la bitácora vieja y se puede repetir si se cortó', function () {
     Esquema::migrar(['create_plt_bitacoras_table', 'create_sol_clientes_table', 'create_sol_solicitudes_servicio_table', 'create_sol_cliente_contactos_table']);
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => 501, 'tipo' => 'persona', 'razon_social' => 'Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => 501, 'nombre' => 'Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     foreach ([[1, 'Uno', 'anexo 12A'], [2, 'Dos', 'ANEXO 12a'], [3, 'Vacío', '   '], [4, 'Cuatro', '70000004'], [5, 'Cinco', 'sin número'], [6, 'Seis', 'SIN NUMERO']] as [$id, $nombre, $telefono]) {
         DB::table('sol_cliente_contactos')->insert(['id' => $id, 'cliente_id' => 1, 'nombre' => $nombre, 'telefono' => $telefono, 'es_principal' => false, 'created_at' => now(), 'updated_at' => now()]);
     }

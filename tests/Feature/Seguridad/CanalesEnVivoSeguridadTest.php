@@ -84,7 +84,7 @@ function cuentaConToken(string $username, string $tipo): array
 function solicitudDelCliente(int $usuarioId): int
 {
     $cliente = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $usuarioId, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuarioId}", 'telefono' => '70012345',
+        'usuario_id' => $usuarioId, 'nombre' => "Cliente {$usuarioId}", 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $terreno = DB::table('sol_terrenos')->insertGetId([

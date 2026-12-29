@@ -33,10 +33,10 @@ final class DirectorioDeClientes implements DirectorioDeSujetos
 
     public function fichas(array $usuarioIds): array
     {
-        return Cliente::query()->whereIn('usuario_id', $usuarioIds)->get(['id', 'usuario_id', 'razon_social', 'estado'])
+        return Cliente::query()->whereIn('usuario_id', $usuarioIds)->get(['id', 'usuario_id', 'nombre', 'estado'])
             ->mapWithKeys(fn (Cliente $c): array => [(int) $c->usuario_id => [
                 'id' => $c->id,
-                'nombre' => (string) $c->razon_social,
+                'nombre' => (string) $c->nombre,
                 'suspendible' => $c->estado === EstadoAprobacion::Aprobado,
             ]])->all();
     }
@@ -44,7 +44,7 @@ final class DirectorioDeClientes implements DirectorioDeSujetos
     public function buscar(string $texto): array
     {
         return array_values(Cliente::query()->whereNotNull('usuario_id')
-            ->where('razon_social', 'like', '%'.addcslashes($texto, '%_\\').'%')
+            ->where('nombre', 'like', '%'.addcslashes($texto, '%_\\').'%')
             ->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());
     }
 }

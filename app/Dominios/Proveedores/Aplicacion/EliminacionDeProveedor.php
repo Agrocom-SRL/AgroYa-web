@@ -45,8 +45,7 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
         ];
 
         DB::table('prv_proveedores')->whereIn('id', $proveedores)->update([
-            'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),
-            'documento_fiscal' => null,
+            'nombre' => __('seguridad.eliminacion.nombre_anonimo'),
             'telefono' => null,
         ]);
 

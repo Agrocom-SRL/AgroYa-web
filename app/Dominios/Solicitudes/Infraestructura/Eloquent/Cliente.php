@@ -5,7 +5,6 @@ namespace App\Dominios\Solicitudes\Infraestructura\Eloquent;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,10 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $usuario_id
- * @property TipoCliente $tipo
- * @property string $razon_social
- * @property string|null $empresa Dato de referencia opcional que la persona declara (ADR 0096, punto 3); no se fusionan duplicados.
- * @property string|null $documento_fiscal
+ * @property string $nombre
  * @property string|null $telefono
  * @property EstadoAprobacion $estado Ciclo único de aprobación (ADR 0046): nace `pendiente`; solo `aprobado` publica y negocia.
  * @property string|null $motivo_estado
@@ -44,10 +40,7 @@ class Cliente extends ModeloDominio
     /** @var list<string> */
     protected $fillable = [
         'usuario_id',
-        'tipo',
-        'razon_social',
-        'empresa',
-        'documento_fiscal',
+        'nombre',
         'telefono',
         'estado',
     ];
@@ -56,7 +49,6 @@ class Cliente extends ModeloDominio
     protected function casts(): array
     {
         return [
-            'tipo' => TipoCliente::class,
             'estado' => EstadoAprobacion::class,
             'aprobado_en' => 'datetime',
             'verificada_por_oficina_en' => 'datetime',

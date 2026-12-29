@@ -92,6 +92,11 @@ final class Esquema
             $nombres,
         ));
 
+        // Clientes y operadores son solo personas (ADR 0115): van al final porque tocan las dos tablas.
+        if (array_intersect($nombres, ['create_sol_clientes_table', 'create_prv_proveedores_table']) !== []) {
+            $nombres = [...$nombres, 'renombra_razon_social_a_nombre', 'elimina_los_datos_de_empresa_de_los_usuarios'];
+        }
+
         foreach (array_unique($nombres) as $nombre) {
             $archivos = glob(database_path("migrations/*_{$nombre}.php")) ?: [];
 
