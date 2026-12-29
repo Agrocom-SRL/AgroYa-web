@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Reclamos\Aplicacion;
 
+use App\Dominios\Reclamos\Contratos\Eventos\ReclamoConRespuesta;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Dominio\Excepciones\ReclamoInvalido;
 use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
@@ -26,7 +27,11 @@ final class AgregarMensajeDeReclamo
     {
         $reclamo = $this->participantes->reclamo($usuarioId, $parte, $reclamoId);
 
-        return $this->agregar($reclamo, $usuarioId, $parte->value, 'mensaje', $texto);
+        $mensaje = $this->agregar($reclamo, $usuarioId, $parte->value, 'mensaje', $texto);
+
+        event(new ReclamoConRespuesta($reclamo->id, $mensaje->id, $usuarioId));
+
+        return $mensaje;
     }
 
     /**
