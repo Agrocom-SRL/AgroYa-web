@@ -176,6 +176,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'oferta_retirada' => ['referencia', 'motivo'],
         'oferta_rechazada' => ['referencia'],
         'oferta_retirada_por_autor' => ['referencia'],
+        'operador_no_disponible' => [],
         'solicitud_cancelada' => ['referencia'],
         'oferta_no_adjudicada' => ['referencia'],
         'solicitud_asignada' => ['solicitud', 'proveedor'],

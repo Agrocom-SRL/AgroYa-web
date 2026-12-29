@@ -51,7 +51,7 @@ function pagMundo(): void
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'crea_sec_contactos_referencia',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',

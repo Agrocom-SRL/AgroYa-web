@@ -32,7 +32,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_flo_drones_table',
         'create_flo_equipos_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',

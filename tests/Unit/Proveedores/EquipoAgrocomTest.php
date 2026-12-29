@@ -27,7 +27,7 @@ beforeEach(function () {
         'agrega_cuenta_en_espera_a_prv_operadores',
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
     ]);
 });
 

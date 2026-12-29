@@ -7,6 +7,7 @@ use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
+use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -31,6 +32,7 @@ final class AvisarSolicitudEditada
         private readonly Avisador $avisos,
         private readonly DestinatariosDeNuevaSolicitud $destinatarios,
         private readonly RegistroDeAvisos $registro,
+        private readonly UnTrabajoALaVez $unTrabajo,
     ) {}
 
     public function handle(SolicitudEditada $evento): void
@@ -92,7 +94,8 @@ final class AvisarSolicitudEditada
 
         $antes = $this->destinatarios->de($this->paraAviso($evento->antes), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
         $ahora = $this->destinatarios->de($this->paraAviso($evento->despues), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
-        $nuevos = array_values(array_diff($ahora, $antes));
+        // Quien tiene un trabajo en marcha que no le deja tomarla no recibe el aviso (ADR 0118).
+        $nuevos = array_values(array_filter(array_diff($ahora, $antes), fn (int $usuario): bool => $this->unTrabajo->cuentaAdmiteSolicitud($usuario, $evento->solicitudId)));
 
         if ($nuevos === []) {
             return;

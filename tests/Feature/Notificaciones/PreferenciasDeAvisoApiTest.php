@@ -45,7 +45,7 @@ beforeEach(function () {
         'create_sol_terreno_fotos_table',
         'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_preferencias_table',
         'create_sol_solicitud_cambios_estado_table',
         ...Esquema::PENALIZACIONES,

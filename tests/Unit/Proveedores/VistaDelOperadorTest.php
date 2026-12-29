@@ -39,6 +39,7 @@ function pvMundo(): void
         'create_flo_drones_table',
         'create_flo_equipos_table',
         'create_flo_dron_fotos_table',
+        'create_sol_solicitudes_servicio_table',
     ]);
 
     foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {

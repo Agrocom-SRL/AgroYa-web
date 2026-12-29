@@ -92,20 +92,19 @@ final class PasosDeSolicitudPorMaquina implements PasosDeSolicitud
         ]);
     }
 
-    public function equipoOcupado(int $equipoId, ?string $ventanaDesde, ?string $ventanaHasta, int $exceptoSolicitudId): bool
+    public function trabajosEnMarcha(array $equipoIds): array
     {
-        // Sin fecha deseada no hay rango que comparar: el cruce de fechas no aplica.
-        if ($ventanaDesde === null || $ventanaHasta === null) {
-            return false;
+        if ($equipoIds === []) {
+            return [];
         }
 
-        return SolicitudServicio::query()
-            ->where('equipo_id', $equipoId)
-            ->whereKeyNot($exceptoSolicitudId)
+        return array_values(SolicitudServicio::query()
+            ->whereIn('equipo_id', $equipoIds)
             ->whereIn('estado', [EstadoSolicitud::Adjudicada->value, EstadoSolicitud::EnEjecucion->value])
-            ->whereDate('ventana_desde', '<=', $ventanaHasta)
-            ->whereDate('ventana_hasta', '>=', $ventanaDesde)
-            ->exists();
+            ->orderBy('id')
+            ->get(['id', 'inicio_desde'])
+            ->map(static fn (SolicitudServicio $solicitud): array => ['solicitud_id' => $solicitud->id, 'inicio' => $solicitud->inicio_desde?->toDateString()])
+            ->all());
     }
 
     /** @param  array<string, mixed>  $cambios */

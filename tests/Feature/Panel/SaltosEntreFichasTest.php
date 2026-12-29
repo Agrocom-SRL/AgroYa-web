@@ -130,7 +130,7 @@ function saltoEsquema(): int
     Esquema::migrar([
         'create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_sol_clientes_table',
         'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_flo_drones_table', 'create_flo_equipos_table',
-        'create_flo_dron_fotos_table', 'create_neg_ofertas_table', 'create_neg_mensajes_table', 'create_sol_terreno_fotos_table',
+        'create_flo_dron_fotos_table', 'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas', 'create_neg_mensajes_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitud_cambios_estado_table', ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();

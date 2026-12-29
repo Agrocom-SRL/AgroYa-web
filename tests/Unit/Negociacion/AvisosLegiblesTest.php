@@ -96,7 +96,7 @@ test('tras adjudicar el proveedor sí lee el nombre de la propiedad', function (
 });
 
 test('ningún texto de aviso de la negociación lleva número interno ni ceros de relleno', function () {
-    $tipos = ['nueva_solicitud_abierta', 'oferta_recibida', 'precio_cambiado', 'solicitud_adjudicada', 'solicitud_finalizada', 'oferta_vencida', 'oferta_rechazada', 'oferta_retirada', 'oferta_retirada_por_autor', 'solicitud_cancelada', 'oferta_no_adjudicada', 'mensaje_nuevo', 'solicitud_rescindida'];
+    $tipos = ['nueva_solicitud_abierta', 'oferta_recibida', 'precio_cambiado', 'solicitud_adjudicada', 'solicitud_finalizada', 'oferta_vencida', 'oferta_rechazada', 'oferta_retirada', 'oferta_retirada_por_autor', 'solicitud_cancelada', 'oferta_no_adjudicada', 'operador_no_disponible', 'mensaje_nuevo', 'solicitud_rescindida'];
 
     foreach ($tipos as $tipo) {
         foreach ([AVISO_CLIENTE, AVISO_PROVEEDOR] as $usuario) {

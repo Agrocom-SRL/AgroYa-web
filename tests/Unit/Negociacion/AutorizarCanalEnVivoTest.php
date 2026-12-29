@@ -48,9 +48,9 @@ function canalesEnVivo(array $restringidas = [], ?OfertaVigenteDelProveedor $ofe
 
         public function adjudicar(int $solicitudId, int $proveedorId, int $equipoId, int $ofertaId, string $precioHaAcordado, string $origen, ?int $actorUsuarioId): void {}
 
-        public function equipoOcupado(int $equipoId, ?string $ventanaDesde, ?string $ventanaHasta, int $exceptoSolicitudId): bool
+        public function trabajosEnMarcha(array $equipoIds): array
         {
-            return false;
+            return [];
         }
     };
 
