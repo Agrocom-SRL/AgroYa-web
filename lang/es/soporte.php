@@ -150,7 +150,6 @@ return [
         'col_actividad' => 'Última actividad',
         'col_estado' => 'Estado',
         'ver' => 'Ver',
-        'volver' => 'Volver a tickets',
         'detalle_titulo' => 'Ticket #:id',
         'detalle_subtitulo' => ':asunto',
         'autor_cliente' => 'Cliente',

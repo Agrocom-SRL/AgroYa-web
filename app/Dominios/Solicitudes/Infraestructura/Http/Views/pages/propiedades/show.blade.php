@@ -34,7 +34,7 @@
                 :subtitle="__('solicitudes.propiedades.detalle_subtitulo', ['cliente' => $terreno->cliente->nombre ?? '—'])"
             >
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" :label="__('solicitudes.propiedades.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" />
                 </x-slot:actions>
             </x-organisms.page-header>
 

@@ -76,7 +76,6 @@ return [
         'titulo' => 'Documentos legales',
         'subtitulo' => 'Términos, privacidad, eliminación de cuenta, preguntas frecuentes y soporte: cada uno con su versión y su historial.',
         'subtitulo_detalle' => 'Versión vigente, historial de versiones publicadas y borrador en curso.',
-        'volver' => 'Volver',
         'ver' => 'Ver',
         'vacio_titulo' => 'Todavía no hay documentos',
         'vacio_detalle' => 'El catálogo de documentos legales se siembra solo; si no aparece ninguno, revisa la siembra de datos.',

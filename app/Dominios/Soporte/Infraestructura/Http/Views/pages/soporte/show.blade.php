@@ -39,16 +39,16 @@
                     <x-atoms.badge :variant="$ticket->estado->tono()">{{ __('soporte.estado.'.$ticket->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.soporte.index')" :label="__('soporte.panel.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.soporte.index')" />
                     @if ($puedeVerServicio)
-                        <x-atoms.button :href="route('panel.solicitudes.show', $ticket->solicitud_id)" variant="info-outline" icon="request_quote">
+                        <x-atoms.button :href="route('panel.solicitudes.show', $ticket->solicitud_id)" variant="info" icon="request_quote">
                             {{ __('soporte.panel.ver_servicio', ['solicitud' => $ticket->solicitud_id]) }}
                         </x-atoms.button>
                     @endif
                     @if ($puedeTomar)
                         <form method="POST" action="{{ route('panel.soporte.tomar', $ticket->id) }}">
                             @csrf
-                            <x-atoms.button type="submit" variant="info-outline" icon="assignment_ind">
+                            <x-atoms.button type="submit" variant="info" icon="assignment_ind">
                                 {{ __('soporte.panel.tomar') }}
                             </x-atoms.button>
                         </form>
@@ -56,7 +56,7 @@
                     @if ($puedeCerrar)
                         <form method="POST" action="{{ route('panel.soporte.cerrar', $ticket->id) }}">
                             @csrf
-                            <x-atoms.button type="submit" variant="success-outline" icon="task_alt">
+                            <x-atoms.button type="submit" variant="success" icon="task_alt">
                                 {{ __('soporte.panel.cerrar') }}
                             </x-atoms.button>
                         </form>
@@ -64,7 +64,7 @@
                     @if ($puedeReabrir)
                         <form method="POST" action="{{ route('panel.soporte.reabrir', $ticket->id) }}">
                             @csrf
-                            <x-atoms.button type="submit" variant="info-outline" icon="restart_alt">
+                            <x-atoms.button type="submit" variant="info" icon="restart_alt">
                                 {{ __('soporte.panel.reabrir') }}
                             </x-atoms.button>
                         </form>

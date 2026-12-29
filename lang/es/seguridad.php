@@ -868,7 +868,6 @@ return [
         ],
         'detalle_titulo' => 'Solicitud de cambio #:id',
         'detalle_subtitulo' => 'Compara los datos actuales con los propuestos antes de resolver.',
-        'volver' => 'Volver a las solicitudes',
         'seccion_solicitud' => 'Solicitud',
         'seccion_cambios' => 'Antes y después',
         'campo_persona' => 'Persona',

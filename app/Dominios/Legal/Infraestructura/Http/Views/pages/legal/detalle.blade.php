@@ -38,9 +38,7 @@
                 :subtitle="__('legal.panel.subtitulo_detalle')"
             >
                 <x-slot:actions>
-                    <x-atoms.button :href="route('panel.organizacion.legal.index')" variant="outline" icon="arrow_back">
-                        {{ __('legal.panel.volver') }}
-                    </x-atoms.button>
+                    <x-molecules.boton-volver :href="route('panel.organizacion.legal.index')" />
                 </x-slot:actions>
             </x-organisms.page-header>
 

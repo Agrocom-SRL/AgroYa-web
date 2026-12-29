@@ -82,7 +82,6 @@ return [
     'sin_ultima_actividad_corto' => 'Sin actividad',
     'buscar' => 'Buscar por nombre',
     'paginacion' => 'Páginas de cuentas',
-    'volver' => 'Volver a la lista',
     'ver_ficha' => 'Ver ficha',
     'acciones' => 'Acciones',
     'acciones_detalle' => 'La cuenta deja de publicar y negociar hasta que la reactives desde su ficha.',

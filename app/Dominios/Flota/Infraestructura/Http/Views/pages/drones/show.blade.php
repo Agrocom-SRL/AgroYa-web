@@ -40,7 +40,7 @@
                     <x-atoms.badge :variant="$dron->estado->tono()">{{ __('aprobacion.estado.'.$dron->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" />
                 <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="dron" />
                 </x-slot:actions>
             </x-organisms.page-header>
