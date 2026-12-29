@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
-use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
@@ -14,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Tests\Soporte\AltaDeOperador;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
@@ -113,7 +113,6 @@ function avEmpresa(string $prefijo): array
         'nombre' => "Fumigaciones {$prefijo}",
     ]);
 
-    $registrar = app(RegistrarOperador::class);
     $datosOperador = fn (string $sufijo): array => [
         'nombre' => "Operador {$sufijo}",
         'email' => "operador.{$sufijo}@correo.test",
@@ -123,8 +122,8 @@ function avEmpresa(string $prefijo): array
         'categoria_habilitacion' => 'RPAS',
     ];
 
-    $operadorA = $registrar->ejecutar($proveedor->usuario_titular_id, $datosOperador("{$prefijo}A"));
-    $operadorB = $registrar->ejecutar($proveedor->usuario_titular_id, $datosOperador("{$prefijo}B"));
+    $operadorA = AltaDeOperador::en($proveedor->id, $proveedor->usuario_titular_id, $datosOperador("{$prefijo}A"));
+    $operadorB = AltaDeOperador::en($proveedor->id, $proveedor->usuario_titular_id, $datosOperador("{$prefijo}B"));
 
     return [
         'titular' => SesionDeApp::token($proveedor->usuario_titular_id, AV_UUID.'-titular-'.$prefijo),

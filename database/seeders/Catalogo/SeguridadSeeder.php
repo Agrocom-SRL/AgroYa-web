@@ -86,7 +86,6 @@ class SeguridadSeeder extends Seeder
         'seguridad.sesion.cerrar' => 'Cerrar una sesión activa de un usuario (revocación auditada)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel (queda pendiente; quien lo registra no lo aprueba)',
-        'proveedores.operador.crear' => 'Registrar a mano a un operador adicional de una cuenta ya existente (queda pendiente)',
         'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'proveedores.operador.cambiar_celular' => 'Cargar o corregir el celular con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
@@ -112,7 +111,7 @@ class SeguridadSeeder extends Seeder
         'verificacion.foto_dron.ver' => 'Ver la bandeja de fotos de drones que esperan revisión',
         'verificacion.foto_dron.revisar' => 'Aprobar o rechazar las fotos de un dron, con motivo en el rechazo',
         // Marketplace, lado app (token de dispositivo): lo que cada rol hace sobre lo SUYO. El alcance lo hacen los casos de uso; el permiso es la puerta.
-        'proveedores.cuenta.gestionar' => 'Gestionar su propia cuenta de operador desde la app: drones, equipos y documentos',
+        'proveedores.cuenta.gestionar' => 'Gestionar su propia cuenta de operador desde la app: drones y documentos',
         'proveedores.disponibilidad.gestionar' => 'Cambiar su propia disponibilidad (disponible, ocupado, en trabajo) para recibir o no avisos de nuevas solicitudes desde la app',
         'proveedores.cuenta.ver' => 'Ver, solo lectura, la cuenta de operador a la que pertenece y los drones de sus equipos desde la app',
         'proveedores.documento.cargar' => 'Cargar los documentos propios o de lo que uno registró',
@@ -204,10 +203,12 @@ class SeguridadSeeder extends Seeder
      *   `verificacion.foto_dron.revisar` (ADR 0096, F4); la migración
      *   `unifica_los_permisos_de_verificacion` copia los otorgamientos vivos al
      *   permiso nuevo antes de dar de baja el viejo, así que ningún rol pierde acceso.
+     * - `proveedores.operador.crear`: ya no se suman operadores a una cuenta (ADR 0117).
      *
      * @var list<string>
      */
     private const PERMISOS_RETIRADOS = [
+        'proveedores.operador.crear',
         'negociacion.seguimiento.registrar',
         'negociacion.seguimiento.ver',
         'negociacion.evidencia.subir',

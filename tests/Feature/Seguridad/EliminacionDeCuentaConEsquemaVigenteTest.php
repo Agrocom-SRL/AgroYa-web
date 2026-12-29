@@ -4,7 +4,6 @@ use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\AccionRechazada;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
-use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
@@ -28,6 +27,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Soporte\AltaDeOperador;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\SesionDeApp;
 
@@ -507,7 +507,7 @@ function terceroConIntegrantes(bool $conTrabajos): array
     DB::table('prv_proveedores')->where('id', $proveedor)->update(['tipo' => 'tercero', 'estado' => 'aprobado']);
 
     foreach (['ana' => '+59171000001', 'beto' => '+59171000002'] as $nombre => $telefono) {
-        app(RegistrarOperador::class)->ejecutarParaProveedor($proveedor, $titular->id, ['nombre' => ucfirst($nombre), 'telefono' => $telefono]);
+        AltaDeOperador::en($proveedor, $titular->id, ['nombre' => ucfirst($nombre), 'telefono' => $telefono]);
     }
 
     Schema::disableForeignKeyConstraints();

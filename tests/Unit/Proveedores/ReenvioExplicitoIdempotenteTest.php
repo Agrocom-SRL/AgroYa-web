@@ -10,8 +10,8 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * `POST /api/proveedores/mi/reenviar` y `POST /api/proveedores/operadores/{id}/reenviar` (ambos resueltos por
- * `ReenviarARevision`) tienen que seguir respondiendo éxito cuando la app vieja llama al endpoint explícito
+ * `POST /api/proveedores/mi/reenviar` (resuelto por `ReenviarARevision`, que también admite a un operador como
+ * sujeto) tiene que seguir respondiendo éxito cuando la app vieja llama al endpoint explícito
  * justo después de subir el último documento obligatorio: desde el ADR 0100 punto D.14, esa subida ya reenvió
  * sola al sujeto rechazado (`ReenviarSiEstaCompleto`), así que el sujeto puede llegar a este caso de uso ya
  * `pendiente`. Antes de este fix, `ResolverAprobacion` respondía `TransicionDeAprobacionInvalida` (la tabla de

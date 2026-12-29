@@ -56,7 +56,6 @@ return [
 
         // Operadores y drones del mercado: altas, aprobación, suspensión y baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel',
-        'proveedores.operador.crear' => 'Registrar a un operador desde el panel',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar el correo con el que un operador entra a su app',
         'proveedores.operador.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
@@ -194,7 +193,6 @@ return [
 
         // Operadores
         'proveedores.proveedor.crear' => 'Crear',
-        'proveedores.operador.crear' => 'Crear',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar celular',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar correo',
         'proveedores.operador.cambiar_celular' => 'Cambiar celular',
