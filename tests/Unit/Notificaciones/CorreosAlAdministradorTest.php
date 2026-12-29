@@ -43,6 +43,7 @@ beforeEach(function () {
         'create_sec_usuario_roles_table', 'create_sec_usuario_preferencias_table', 'create_sec_permisos_table', 'create_sec_rol_permisos_table',
         'crea_sec_cuentas_revision', 'create_ntf_notificaciones_table', 'create_ntf_correos_administrador_table',
         'create_ntf_preferencias_avisos_table', 'agrega_silencio_a_ntf_preferencias_avisos',
+        'create_sop_tickets_table', 'permite_tickets_de_soporte_desde_la_web',
     ] as $nombre) {
         static $instancias = [];
         $archivo = (glob(database_path("migrations/*_{$nombre}.php")) ?: [])[0];

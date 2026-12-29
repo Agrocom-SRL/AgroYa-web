@@ -225,6 +225,10 @@
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_disposicion_lotes') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->disposicion_lotes !== null ? __('solicitudes.disposicion_lotes.'.$solicitud->disposicion_lotes->value) : '—' }}</p>
                     </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_detalle_hectareas') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $solicitud->detalle_hectareas ?? '—' }}</p>
+                    </div>
                 </x-molecules.form-section>
 
                 <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="trans_choice('solicitudes.panel.campos_contador', 7, ['cantidad' => 7])">

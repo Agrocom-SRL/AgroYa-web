@@ -24,7 +24,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'calificacion_promedio', description: 'Decimal exacto en string (0 a 5).', type: 'string', example: '0.00'),
         new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 0),
         new OA\Property(property: 'publicacion_limitada', description: 'Obsoleto desde el ADR 0113: siempre falso, la calificación ya no limita la publicación.', type: 'boolean', example: false),
-        new OA\Property(property: 'contactos', description: 'Contactos de referencia vigentes, el principal primero. Una empresa tiene al menos uno.', type: 'array', items: new OA\Items(ref: '#/components/schemas/ClienteContacto')),
         new OA\Property(property: 'aviso_calificacion', description: 'Verdadero si el promedio bajó del umbral y hay un aviso vigente.', type: 'boolean', example: false),
     ],
     type: 'object',
@@ -47,7 +46,6 @@ final class ClienteResource extends JsonResource
             // Obsoleto (ADR 0113): se conserva en el contrato con su valor neutro.
             'publicacion_limitada' => false,
             'aviso_calificacion' => $this->aviso_calificacion_en !== null,
-            'contactos' => $this->whenLoaded('contactos', fn () => ClienteContactoResource::collection($this->contactos)),
         ];
     }
 }

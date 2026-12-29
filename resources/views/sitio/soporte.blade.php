@@ -39,6 +39,8 @@
             <h1 class="s-pagina__titulo">{{ $contenidoSoporte['titulo'] ?? '' }}</h1>
             <p class="s-pagina__intro">{{ $sinHuecos($contenidoSoporte['introduccion'][0] ?? '') }}</p>
 
+            <p><a href="#escribir">{{ __('soporte.web.ir_al_formulario') }} ↓</a></p>
+
             <nav class="s-atajos" aria-label="{{ __('sitio.soporte.atajos_aria') }}">
                 @foreach ($grupos as $indice => $grupo)
                     <a class="s-atajo" href="#grupo-{{ $indice }}">
@@ -51,6 +53,10 @@
             </nav>
         </div>
     </section>
+
+    <div class="s-contenedor">
+        @include('sitio._formulario-soporte')
+    </div>
 
     <div class="s-contenedor s-soporte">
         <div class="s-soporte__preguntas">

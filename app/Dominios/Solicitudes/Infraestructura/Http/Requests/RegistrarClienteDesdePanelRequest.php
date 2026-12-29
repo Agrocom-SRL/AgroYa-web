@@ -28,30 +28,24 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
         return app(AutorizacionPanelWeb::class)->tienePermiso($this, self::PERMISO);
     }
 
-    /** Descarta las filas de contacto vacías (sin renumerar las demás), marca como principal la elegida y normaliza correo. */
+    /** Descarta las filas de contacto vacías (sin renumerar las demás) y normaliza correo. */
     protected function prepareForValidation(): void
     {
         $filas = (array) $this->input('contactos', []);
-        $principal = $this->input('contacto_principal');
         $contactos = [];
 
         foreach ($filas as $indice => $fila) {
             $fila = is_array($fila) ? $fila : [];
             $nombre = trim((string) ($fila['nombre'] ?? ''));
             $telefono = trim((string) ($fila['telefono'] ?? ''));
-            $cargo = trim((string) ($fila['cargo'] ?? ''));
 
-            if ($nombre === '' && $telefono === '' && $cargo === '') {
+            if ($nombre === '' && $telefono === '') {
                 continue;
             }
 
             // Conserva el índice de la fila: un error se pinta junto a la fila que lo causó.
-            $contactos[$indice] = [
-                'nombre' => $nombre,
-                'telefono' => $telefono,
-                'cargo' => $cargo === '' ? null : $cargo,
-                'es_principal' => (string) $indice === (string) $principal,
-            ];
+            // En E.164 antes de validar: el mismo número escrito de dos formas cae en `distinct`, en su fila.
+            $contactos[$indice] = ['nombre' => $nombre, 'telefono' => ReglasDeContacto::telefono($telefono) ?? $telefono];
         }
 
         $this->merge(['contactos' => $contactos]);

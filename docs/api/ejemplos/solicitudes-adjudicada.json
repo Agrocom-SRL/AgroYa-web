@@ -13,14 +13,13 @@
                 "id": 1,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
                 "terreno_id": 2,
-                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2027-01-11",
-                "ventana_hasta": "2027-01-17",
+                "ventana_desde": "2027-01-18",
+                "ventana_hasta": "2027-01-24",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -32,6 +31,7 @@
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
                 "disposicion_lotes": null,
+                "detalle_hectareas": "Son dos lotes de 50 ha; el del norte tiene una acequia.",
                 "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "128.0000",
@@ -44,14 +44,14 @@
                 "estado": "adjudicada",
                 "oferta_adjudicada_id": 2,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-22T01:16:17+00:00",
+                "publicada_en": "2026-12-29T14:57:58+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
-                "inicio_desde": "2027-01-11",
-                "inicio_hasta": "2027-01-17",
+                "inicio_desde": "2027-01-18",
+                "inicio_hasta": "2027-01-24",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": null,
@@ -73,7 +73,7 @@
                 },
                 "republicada_de_id": null,
                 "republicada_en_id": null,
-                "contacto": null,
+                "contactos_del_operador": [],
                 "terreno": {
                     "id": 2,
                     "uuid_cliente": null,
@@ -92,9 +92,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903100&signature=c399f1454b1c21829514696bccf5e9b2ccbd8e1386f8bfd63e38d9fca029992a",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903100&variante=miniatura&signature=1b7c8565c2bcb7c7fa84b369c05b0f95f7f37be313ae805c3fd9aff87182615b",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903100&variante=media&signature=1813b1c38aa3c996bcf6e147ed787235a3654e56dd50c940a45a9a612dfa9dda"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1798557179&signature=ebd4a619ff2319990dc0edab89ddaa329057942c6f94ec186abcff55998eacba",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1798557179&variante=miniatura&signature=ff1186da181d684ac7d018071785ba3089338046608d4e5bbe1c341107e02240",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1798557179&variante=media&signature=66c2766b5176a44bcefca243dda705a42ead1efb55a09b5664bb39809b426d76"
                         }
                     ]
                 },
@@ -104,28 +104,28 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:16+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:17+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:35+00:00"
+                        "creado_en": "2026-12-29T14:57:59+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:39+00:00"
+                        "creado_en": "2026-12-29T14:57:59+00:00"
                     }
                 ]
             }

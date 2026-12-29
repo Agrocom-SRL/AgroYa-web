@@ -64,6 +64,11 @@ final class ReabrirTicket
             throw TicketInvalido::noEstaCerrado();
         }
 
+        // Con los datos ya borrados (ADR 0112) no queda a quién responder.
+        if ($ticket->datos_borrados_en !== null) {
+            throw TicketInvalido::noAdmiteMensajes();
+        }
+
         return $this->reabrir($ticket, $actorUsuarioId, 'soporte');
     }
 

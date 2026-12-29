@@ -17,7 +17,7 @@ dataset('tablas del marketplace', [
     'ntf_notificaciones', 'ntf_dispositivos', 'cal_calificaciones', 'flo_drones', 'flo_equipos',
     'prv_proveedores', 'prv_operadores', 'ver_documentos', 'prv_cambios_estado',
     'rcl_reclamos', 'rcl_mensajes', 'rcl_reclamo_cambios_estado', 'sop_tickets', 'sop_mensajes', 'sop_adjuntos', 'sop_ticket_cambios_estado', 'sec_usuarios', 'sec_roles', 'sec_datos_empresa',
-    'sol_clientes', 'sol_cliente_contactos', 'sol_solicitudes_servicio', 'sol_solicitud_cambios_estado', 'sol_solicitud_avances', 'sol_terrenos',
+    'sol_clientes', 'sec_contactos_referencia', 'sol_solicitudes_servicio', 'sol_solicitud_cambios_estado', 'sol_solicitud_avances', 'sol_terrenos',
 ]);
 
 test('cada tabla del marketplace tiene etiqueta propia en español', function (string $tabla) {

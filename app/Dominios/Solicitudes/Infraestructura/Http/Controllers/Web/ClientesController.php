@@ -14,8 +14,10 @@ use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
+use App\Dominios\Seguridad\Contratos\ContactoDeReferenciaRechazado;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -27,7 +29,6 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
-use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -153,7 +154,7 @@ final class ClientesController
             return redirect()->back()->withInput()->withErrors($errores);
         } catch (CuentaDuplicada $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
-        } catch (ClienteDuplicado|SolicitudInvalida $excepcion) {
+        } catch (ClienteDuplicado|ContactoDeReferenciaRechazado $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
@@ -172,6 +173,7 @@ final class ClientesController
         LecturaSesionesDeUsuario $sesiones,
         LecturaEliminacionDeUsuario $eliminaciones,
         AprobarTodoDelCliente $aprobarTodo,
+        LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -197,6 +199,7 @@ final class ClientesController
         $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($cliente->usuario_id)) : collect();
 
         return view('solicitudes::pages.clientes.show', [
+            'contactosDeReferencia' => $contactos->deCuentas([$cliente->usuario_id])[$cliente->usuario_id] ?? [],
             ...$cascara,
             'cliente' => $cliente,
             'cuenta' => $cuentas->porIds([$cliente->usuario_id])[$cliente->usuario_id] ?? null,
@@ -204,7 +207,6 @@ final class ClientesController
             'totalSolicitudes' => SolicitudServicio::query()->where('cliente_id', $cliente->id)->count(),
             'terrenos' => Terreno::query()->where('cliente_id', $cliente->id)->with('fotos')->orderByDesc('id')->limit(15)->get(),
             'totalTerrenos' => Terreno::query()->where('cliente_id', $cliente->id)->count(),
-            'contactos' => $cliente->contactos()->get(),
             'lineaDeTiempo' => $this->lineaDeTiempo($cliente, $cuentas, $cascara['zonaHoraria'] ?? null),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),

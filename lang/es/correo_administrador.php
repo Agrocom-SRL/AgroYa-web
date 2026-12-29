@@ -38,6 +38,8 @@ return [
     'ticket_creado' => [
         'asunto' => 'Ticket nuevo #:numero',
         'que' => ':nombre abrió un ticket de soporte.',
+        'que_web' => ':nombre escribió desde la página web.',
+        'que_web_sin_nombre' => 'Alguien escribió desde la página web.',
         'accion' => 'Atiende el ticket.',
     ],
     'ticket_con_respuesta' => [

@@ -1,9 +1,9 @@
 {
-    "operationId": "darDeBajaContacto",
-    "descripcion": "Baja lógica de un contacto propio; las solicitudes ya creadas conservan a la persona elegida.",
+    "operationId": "eliminarContactoDeReferencia",
+    "descripcion": "Elimina un contacto propio.",
     "peticion": {
         "metodo": "DELETE",
-        "ruta": "/api/clientes/mi/contactos/1",
+        "ruta": "/api/cuenta/contactos/1",
         "autenticada": true
     },
     "respuesta": {

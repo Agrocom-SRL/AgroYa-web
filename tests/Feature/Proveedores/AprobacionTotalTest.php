@@ -53,7 +53,7 @@ beforeEach(function () {
         'create_prv_documentos_table', 'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos', 'create_prv_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table', 'create_flo_dron_fotos_table', 'create_flo_dron_cambios_estado_table',
         'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos', 'agrega_cuenta_en_espera_a_sol_clientes',
-        'create_sol_cliente_cambios_estado_table', 'create_sol_cliente_contactos_table', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
+        'create_sol_cliente_cambios_estado_table', 'crea_sec_contactos_referencia', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table', 'create_sol_solicitud_cambios_estado_table',
         'create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table',
         ...Esquema::PENALIZACIONES,

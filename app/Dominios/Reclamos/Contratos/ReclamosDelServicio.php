@@ -29,6 +29,15 @@ interface ReclamosDelServicio
      */
     public function terminadosEn(array $solicitudIds): array;
 
+    /**
+     * Cuándo se resolvió o retiró el último reclamo cerrado de cada solicitud, sin contar el plazo de apelación.
+     * Las solicitudes sin reclamo cerrado no aparecen.
+     *
+     * @param  list<int>  $solicitudIds
+     * @return array<int, \DateTimeImmutable>
+     */
+    public function resueltosEn(array $solicitudIds): array;
+
     /** Días que tiene una parte, desde que el servicio terminó, para abrir un reclamo (el mayor de los dos plazos). */
     public function plazoDeAperturaDias(): int;
 

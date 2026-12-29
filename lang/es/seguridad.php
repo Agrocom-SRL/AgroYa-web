@@ -13,6 +13,18 @@
  */
 
 return [
+    // Contactos de referencia de una cuenta (ADR 0109).
+    'contactos_referencia' => [
+        'limite_de_contactos' => 'Puedes registrar hasta 5 contactos. Elimina uno para agregar otro.',
+        'contacto_repetido' => 'Ese número ya está entre tus contactos.',
+        'contacto_no_existe' => 'El contacto no existe.',
+        'campos' => ['nombre' => 'nombre', 'telefono' => 'número'],
+        'titulo' => 'Contactos de referencia',
+        'vacio_titulo' => 'Sin contactos de referencia',
+        'vacio_detalle' => 'La cuenta no registró otros números.',
+        'columna_nombre' => 'Nombre',
+        'columna_telefono' => 'Número',
+    ],
 
     // Copy del panel editorial de templates/auth-layout (galería de fotos +
     // wordmark + headline) — compartido por login y selección de rol, ambos
@@ -441,8 +453,8 @@ return [
         'campos_contador' => ':cantidad campos',
 
         // Pestaña «Sitio público»: solo lo que no existe en las otras dos
-        // pestañas. Razón social, NIT, nombre, correo,
-        // teléfono y dirección salen de la pestaña Empresa (DatosPublicosDeLaEmpresa).
+        // pestañas. Nombre, correo, teléfono y dirección salen de la pestaña
+        // Empresa (DatosPublicosDeLaEmpresa).
         'sitio_seccion_origen' => 'Lo que ya publica el sitio',
         'sitio_origen_ayuda' => 'Estos datos se editan en su pestaña y el sitio los toma de ahí. Un dato vacío no se muestra.',
         'sitio_origen_vacio' => 'Sin dato',
@@ -463,14 +475,6 @@ return [
         'sitio_error_url' => 'Escribe una dirección completa que empiece con https://.',
         'sitio_error_largo' => 'El texto es demasiado largo.',
 
-        // Razón social, NIT y jurisdicción (ADR 0078): opcionales; vacíos, el sitio usa config/legal.php.
-        'campo_razon_social' => 'Razón social',
-        'campo_razon_social_ayuda' => 'Opcional. Se muestra en el pie del sitio y en los documentos legales.',
-        'campo_nit' => 'NIT',
-        'campo_nit_ayuda' => 'Opcional. Se muestra junto a la razón social.',
-        'campo_jurisdiccion' => 'Jurisdicción',
-        'campo_jurisdiccion_ayuda' => 'Opcional. Ciudad cuyos tribunales son competentes; sin valor, los textos legales omiten esa cláusula.',
-
         // "Datos de empresa"/"Datos de contacto" (salvo el logo): REALES desde el
         // 11/9/2026, ver OrganizacionController::actualizarEmpresa().
         'seccion_datos_empresa' => 'Datos de empresa',
@@ -487,10 +491,6 @@ return [
         'error_logo_subida' => 'No se pudo subir el archivo. Vuelve a intentarlo con una imagen más liviana.',
         'error_nombre_requerido' => 'Ingresa el nombre de la empresa.',
         'error_rubro_requerido' => 'Ingresa el rubro de la empresa.',
-        'error_razon_social_fiscal_requerida' => 'Ingresa la razón social fiscal.',
-        'error_nit_requerido' => 'Ingresa el NIT.',
-        'error_domicilio_fiscal_requerido' => 'Ingresa el domicilio fiscal.',
-        'error_actividad_economica_requerida' => 'Ingresa la actividad económica.',
 
         'seccion_contacto' => 'Datos de contacto',
         'campo_email' => 'Correo electrónico',
@@ -505,8 +505,6 @@ return [
         'aside_progreso_item_email' => 'Correo',
         'aside_progreso_item_telefono' => 'Teléfono',
         'aside_progreso_item_direccion' => 'Dirección',
-        'aside_progreso_item_razon_social' => 'Razón social',
-        'aside_progreso_item_nit' => 'NIT',
     ],
 
     // Perfil propio (tarea 66): autoservicio de nombre/correo/contraseña,
@@ -691,6 +689,7 @@ return [
             'sec_tokens_dispositivo' => 'Dispositivos con sesión',
             'sec_usuario_preferencias' => 'Preferencias de usuario',
             'sol_cliente_contactos' => 'Contactos de cliente',
+            'sec_contactos_referencia' => 'Contactos de referencia',
             'sol_cliente_cambios_estado' => 'Historial de estados del cliente',
             'sol_clientes' => 'Clientes',
             'sol_departamentos' => 'Departamentos',

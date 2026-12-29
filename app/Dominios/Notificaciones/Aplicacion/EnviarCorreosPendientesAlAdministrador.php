@@ -9,6 +9,7 @@ use App\Dominios\Notificaciones\Infraestructura\Correo\AvisoAlAdministrador;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\CorreoPendiente;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Soporte\Contratos\LecturaTicketsDeLaWeb;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +26,7 @@ final class EnviarCorreosPendientesAlAdministrador
         private readonly LecturaCuentas $cuentas,
         private readonly ConfiguracionDeCorreo $correo,
         private readonly CorreoAlAdministrador $avisos,
+        private readonly LecturaTicketsDeLaWeb $ticketsWeb,
     ) {}
 
     public function ejecutar(string $grupo): void
@@ -50,6 +52,18 @@ final class EnviarCorreosPendientesAlAdministrador
         }
 
         $filas->each(static fn (CorreoPendiente $fila) => $fila->update(['enviado_en' => now()]));
+    }
+
+    /**
+     * El nombre de un ticket web lo escribe cualquiera y va al principio de una línea que se lee como Markdown: solo letras,
+     * números y puntuación simple; sin marcas de lista al inicio y sin nada que el lector de correo convierta en enlace.
+     */
+    private static function nombreInofensivo(string $nombre): string
+    {
+        $limpio = preg_replace('/[^\p{L}\p{M}\p{N}\s\'’.,-]+/u', ' ', $nombre) ?? '';
+        $limpio = preg_replace(['/\.(?=\S)/u', '/\s+/u', '/^[^\p{L}]+/u'], ['. ', ' ', ''], $limpio) ?? '';
+
+        return trim($limpio);
     }
 
     /**
@@ -90,6 +104,15 @@ final class EnviarCorreosPendientesAlAdministrador
             $quien = __("correo_administrador.{$tipo->value}.que", $datos);
             $accion = __("correo_administrador.{$tipo->value}.accion");
             $enlace = $this->enlace($tipo, RecursoNotificable::from($ultima->recurso_tipo), $ultima->recurso_id);
+
+            // Un ticket del formulario público no tiene cuenta detrás, aunque quien lo envió tuviera una sesión abierta.
+            if ($tipo === TipoNotificacion::TicketCreado && ($web = $this->ticketsWeb->nombre($ultima->recurso_id)) !== null) {
+                $web = self::nombreInofensivo($web);
+                $quien = $web === ''
+                    ? __('correo_administrador.ticket_creado.que_web_sin_nombre')
+                    : __('correo_administrador.ticket_creado.que_web', ['nombre' => $web]);
+                $cuenta = null;
+            }
         }
 
         return new AvisoAlAdministrador(

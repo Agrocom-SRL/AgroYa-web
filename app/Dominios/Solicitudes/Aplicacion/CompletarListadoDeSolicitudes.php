@@ -6,6 +6,7 @@ use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
 /**
@@ -21,6 +22,8 @@ final class CompletarListadoDeSolicitudes
         private readonly OfertasVigentesPorSolicitud $ofertas,
         private readonly PuntajesDelClienteEnSolicitudes $puntajes,
         private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones,
+        private readonly LecturaContactosDeReferencia $contactos,
+        private readonly VisibilidadDeContactosDeReferencia $visibilidad,
     ) {}
 
     /**
@@ -53,6 +56,12 @@ final class CompletarListadoDeSolicitudes
             }
         }
 
+        // Los contactos de todos los titulares, en una sola consulta para toda la página.
+        $titulares = array_values(array_unique(array_filter(array_map(fn ($proveedor): ?int => $proveedor?->usuarioTitularId, $proveedores))));
+        $contactos = $titulares === [] ? [] : $this->contactos->deCuentas($titulares);
+
+        $vencidas = $contactos === [] ? [] : $this->visibilidad->vencidas(array_filter($lista, fn (SolicitudServicio $s): bool => $s->oferta_adjudicada_id !== null));
+
         foreach ($lista as $solicitud) {
             $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : ($proveedores[$solicitud->proveedor_id] ?? null);
 
@@ -62,6 +71,7 @@ final class CompletarListadoDeSolicitudes
                 'proveedor_nombre' => $proveedor->razonSocial,
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
+            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, in_array($solicitud->id, $vencidas, true) ? [] : $contactos);
             $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
             $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
@@ -79,6 +89,27 @@ final class CompletarListadoDeSolicitudes
 
         foreach ($solicitudes as $solicitud) {
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
+        }
+    }
+
+    /** Los contactos del operador viajan solo con la solicitud adjudicada (ADR 0109). */
+    public function soloContactos(SolicitudServicio $solicitud): void
+    {
+        $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : $this->proveedores->proveedor($solicitud->proveedor_id);
+
+        $usuarioId = $proveedor?->usuarioTitularId;
+
+        $contactos = $solicitud->oferta_adjudicada_id === null || $usuarioId === null ? [] : $this->contactos->deCuentas([$usuarioId]);
+        $vencida = $contactos !== [] && $this->visibilidad->vencidas([$solicitud]) !== [];
+
+        $this->adjuntarContactos($solicitud, $usuarioId, $vencida ? [] : $contactos);
+    }
+
+    /** @param  array<int, list<array{nombre: string, telefono: string}>>  $contactos  por cuenta. */
+    private function adjuntarContactos(SolicitudServicio $solicitud, ?int $usuarioId, array $contactos): void
+    {
+        if ($solicitud->oferta_adjudicada_id !== null && $usuarioId !== null) {
+            $solicitud->setAttribute('contactos_del_operador', $contactos[$usuarioId] ?? []);
         }
     }
 

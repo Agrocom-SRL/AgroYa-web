@@ -6,7 +6,7 @@
     en un modal), KPIs, los datos de la cuenta y sus últimas solicitudes.
 
     Datos esperados (ver ClientesController::show()): la cáscara de CascaraPanel,
-    más $cliente, $cuenta (?DatosCuenta), $contactos (Collection<ClienteContacto>), $solicitudes (Collection<SolicitudServicio>),
+    más $cliente, $cuenta (?DatosCuenta), $solicitudes (Collection<SolicitudServicio>),
     $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar, $puedeVerSolicitudes y $puedeVerPropiedades
     (ADR 0096 F7: el KPI de propiedades enlaza a Cuentas › Propiedades filtrado por este cliente), más su
     verificación de identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
@@ -201,39 +201,7 @@
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
-                <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">
-                    <div class="ag-form-section__field--full">
-                        @if ($contactos->isEmpty())
-                            <x-molecules.empty-state icon="contacts" :title="__('solicitudes.clientes.contactos_vacio_titulo')" :detail="__('solicitudes.clientes.contactos_vacio_detalle')" />
-                        @else
-                            <div class="ag-tablero__scroll">
-                                <table class="ag-tablero__tabla">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_nombre') }}</th>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_cargo') }}</th>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_telefono') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($contactos as $contacto)
-                                            <tr>
-                                                <th scope="row">
-                                                    {{ $contacto->nombre }}
-                                                    @if ($contacto->es_principal)
-                                                        <x-atoms.badge variant="info">{{ __('solicitudes.clientes.contacto_principal') }}</x-atoms.badge>
-                                                    @endif
-                                                </th>
-                                                <td>{{ $contacto->cargo ?? '—' }}</td>
-                                                <td>{{ $contacto->telefono }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @endif
-                    </div>
-                </x-molecules.form-section>
+                <x-molecules.contactos-referencia :contactos="$contactosDeReferencia" />
 
                 @include('solicitudes::pages.clientes._propiedades')
 
