@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
@@ -42,6 +43,7 @@ final class RepublicarSolicitud
      * @throws EstadoNoPermiteAccion `estado_no_permite_republicar` si no está cancelada.
      * @throws CuentaEnEspera si se pide publicar y un administrador puso la cuenta «en espera».
      * @throws CuentaNoAprobada si se pide publicar y la cuenta no está aprobada (la copia queda en borrador).
+     * @throws CuentaRestringida `403 cuenta_restringida` con una restricción vigente (ADR 0058).
      * @throws TransicionSolicitudNoPermitida
      */
     public function ejecutar(int $usuarioId, int $solicitudId, bool $publicar = true): array

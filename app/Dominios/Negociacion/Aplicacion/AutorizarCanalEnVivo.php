@@ -13,6 +13,7 @@ use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
  * base en cada suscripción, sin caché; ante la duda responde `false` y nunca lanza.
  *
  * - `usuario.{id}`: solo la propia cuenta.
+ * - Con una restricción vigente (ADR 0058) se conservan la propia cuenta y los trabajos ya adjudicados; el mercado, no.
  * - `solicitud.{id}`: el cliente dueño y el proveedor (titular u operador) con oferta vigente o adjudicado.
  * - `conversacion.{solicitudId}.{proveedorId}`: el chat del servicio, con la misma regla que `GET /api/solicitudes/{id}/mensajes`
  *   ({@see Participantes::lado()}): el cliente dueño y las cuentas del proveedor adjudicado.
@@ -29,18 +30,15 @@ final class AutorizarCanalEnVivo
 
     public function usuario(int $usuarioId, int $canalUsuarioId): bool
     {
-        return $usuarioId === $canalUsuarioId && ! $this->restringida($usuarioId);
+        return $usuarioId === $canalUsuarioId;
     }
 
     public function solicitud(int $usuarioId, int $solicitudId): bool
     {
-        if ($this->restringida($usuarioId)) {
-            return false;
-        }
-
         $solicitud = $this->solicitudes->datos($solicitudId);
 
-        if ($solicitud === null) {
+        // Sin adjudicar es mercado: la cuenta restringida no entra.
+        if ($solicitud === null || ($solicitud->proveedorId === null && $this->restringida($usuarioId))) {
             return false;
         }
 
@@ -54,15 +52,12 @@ final class AutorizarCanalEnVivo
             return false;
         }
 
-        return $solicitud->proveedorId === $proveedor->id || $this->ofertas->existe($solicitudId, $proveedor->id);
+        return $solicitud->proveedorId === $proveedor->id
+            || (! $this->restringida($usuarioId) && $this->ofertas->existe($solicitudId, $proveedor->id));
     }
 
     public function conversacion(int $usuarioId, int $solicitudId, int $proveedorId): bool
     {
-        if ($this->restringida($usuarioId)) {
-            return false;
-        }
-
         try {
             [$solicitud] = $this->participantes->lado($usuarioId, $solicitudId);
         } catch (NegociacionInvalida) {
