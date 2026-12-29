@@ -105,6 +105,6 @@ final class UnTrabajoALaVez implements TrabajoEnMarcha
             static fn (array $trabajo): bool => $trabajo['solicitud_id'] !== $exceptoSolicitudId,
         );
 
-        return array_values(array_column($trabajos, 'inicio'));
+        return array_column($trabajos, 'inicio');
     }
 }
