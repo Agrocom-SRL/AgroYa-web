@@ -98,10 +98,8 @@ final class AccionesDeCuentaController
         $this->exigir($request, 'seguridad.cuenta.eliminar');
         $nombre = $this->ficha($sujeto)['nombre'];
         $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255'], 'nombre' => ['required', 'string', Rule::in([$nombre])]]);
-        $nivel = (string) ($this->indicadores->deFicha($usuario)['nivel'] ?? '');
-
         try {
-            $this->acciones->eliminar($sujeto, $nivel, $datos['motivo'], $this->actor());
+            $this->acciones->eliminar($sujeto, $datos['motivo'], $this->actor());
         } catch (AccionRechazada $rechazo) {
             return $this->volver($usuario)->withErrors(['estado' => $rechazo->getMessage()]);
         }

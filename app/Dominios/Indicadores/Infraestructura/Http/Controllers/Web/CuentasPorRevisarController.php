@@ -123,7 +123,7 @@ final class CuentasPorRevisarController
             }
         }
 
-        $impedimentos = $this->acciones->impedimentosParaEliminar($sujeto, $indicador['nivel']);
+        $impedimentos = $this->acciones->impedimentosParaEliminar($sujeto);
         $registro = Accion::query()->where('usuario_id', $usuario)->orderByDesc('id')->limit(20)->get();
         $actores = $this->personas->porIds(array_values(array_filter($registro->pluck('actor_usuario_id')->all())));
         $calificaciones = $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null;

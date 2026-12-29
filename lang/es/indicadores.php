@@ -129,7 +129,7 @@ return [
         'reclamo_propio_abierto' => 'Tiene un reclamo abierto.',
         'reclamo_de_contraparte_abierto' => 'Tiene un reclamo abierto de la otra parte.',
         'eliminacion_fallida' => 'No se pudo eliminar la cuenta y quedó como estaba. Vuelve a intentarlo; si se repite, avisa a soporte técnico.',
-        'no_esta_inactiva' => 'Solo se eliminan cuentas inactivas.',
+        'falta_plazo' => 'Solo se elimina una cuenta tras un año sin actividad. Días que faltan: :cual.',
         'penalizacion_por_decidir' => 'Tiene una penalización por decidir.',
         'cuenta_propia' => 'No puedes actuar sobre tu propia cuenta ni sobre una cuenta del panel.',
     ],

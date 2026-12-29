@@ -23,7 +23,7 @@ final class AccionesSobreCuenta
 
     private const TRABAJO = 'servicio_en_curso';
 
-    public const INACTIVAS = ['poco_uso', 'uso_escaso', 'sin_actividad'];
+    public const FALTA_PLAZO = 'falta_plazo';
 
     /** @param  iterable<CambioDeEstadoDeCuenta>  $estados */
     public function __construct(
@@ -129,11 +129,12 @@ final class AccionesSobreCuenta
     }
 
     /** @return list<string> por qué no se puede eliminar hoy. */
-    public function impedimentosParaEliminar(SujetoDelIndicador $sujeto, string $nivel): array
+    public function impedimentosParaEliminar(SujetoDelIndicador $sujeto): array
     {
         $motivos = $this->eliminacion->impedimentos($sujeto->usuarioId);
-        if (! in_array($nivel, self::INACTIVAS, true)) {
-            $motivos[] = 'no_esta_inactiva';
+        $faltan = $this->diasParaPoderEliminar($sujeto);
+        if ($faltan > 0) {
+            $motivos[] = self::FALTA_PLAZO.':'.$faltan;
         }
         if (in_array('provisional', array_column($this->historial->penalizaciones($sujeto), 'estado'), true)) {
             $motivos[] = 'penalizacion_por_decidir';
@@ -142,13 +143,13 @@ final class AccionesSobreCuenta
         return $motivos;
     }
 
-    public function eliminar(SujetoDelIndicador $sujeto, string $nivel, string $motivo, int $actor): void
+    public function eliminar(SujetoDelIndicador $sujeto, string $motivo, int $actor): void
     {
         $this->exigirAjena($sujeto->usuarioId, $actor);
         try {
-            DB::transaction(function () use ($sujeto, $nivel, $motivo, $actor): void {
+            DB::transaction(function () use ($sujeto, $motivo, $actor): void {
                 $this->eliminacion->bloquear($sujeto->usuarioId);
-                $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
+                $motivos = $this->impedimentosParaEliminar($sujeto);
                 if ($motivos !== []) {
                     throw new AccionRechazada(implode(' ', array_map(self::explicar(...), $motivos)));
                 }
@@ -167,6 +168,22 @@ final class AccionesSobreCuenta
 
             throw new AccionRechazada(__('indicadores.rechazo.eliminacion_fallida'));
         }
+    }
+
+    /** Días de calendario de La Paz que faltan para el plazo sin actividad; 0 si ya se cumplió. */
+    private function diasParaPoderEliminar(SujetoDelIndicador $sujeto): int
+    {
+        $plazo = (int) config('indicadores.dias_para_eliminar');
+        $ultima = $this->indicadores->ultimaActividad($sujeto);
+
+        if ($ultima === null) {
+            return $plazo;
+        }
+
+        $dia = Carbon::instance($ultima)->setTimezone('America/La_Paz')->toDateString();
+        $hoy = Carbon::now('America/La_Paz')->toDateString();
+
+        return max(0, $plazo - (int) Carbon::parse($dia)->diffInDays(Carbon::parse($hoy)));
     }
 
     /** Un impedimento es `clave` o `clave:cuál`. */
