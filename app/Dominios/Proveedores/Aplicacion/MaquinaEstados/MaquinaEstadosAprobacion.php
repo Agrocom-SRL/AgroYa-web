@@ -40,6 +40,23 @@ final class MaquinaEstadosAprobacion
     }
 
     /**
+     * El proveedor propio de un operador que se separa de la cuenta interna (ADR 0119): nace con la decisión de aprobación que
+     * el operador ya tenía, porque son la misma persona.
+     *
+     * @param  array<string, mixed>  $atributos  sin `estado`: lo copia del operador.
+     */
+    public function registrarProveedorDeOperador(Operador $operador, array $atributos): Proveedor
+    {
+        return Proveedor::query()->create([
+            ...$atributos,
+            'estado' => $operador->estado,
+            'motivo_estado' => $operador->motivo_estado,
+            'aprobado_por' => $operador->aprobado_por,
+            'aprobado_en' => $operador->aprobado_en,
+        ]);
+    }
+
+    /**
      * Estado al que llevaría la acción, sin escribir nada.
      *
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.

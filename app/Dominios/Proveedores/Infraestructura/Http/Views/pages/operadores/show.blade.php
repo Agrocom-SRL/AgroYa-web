@@ -12,7 +12,7 @@
     los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas,
     $motivosDeNoAptitud (códigos), $drones (list<DatosDronDeCuenta>|null sin permiso) y $aprobarTodo (?ResumenDeAprobacionTotal, ADR 0103).
     F6 (ADR 0096): $puedeVerSesiones, $sesionesVivas, $sesionesRevocadas, $puedeCerrarSesion,
-    $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador.
+    $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador; $esDeAgrocom y $marcaAgrocom (ADR 0119).
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
@@ -61,6 +61,9 @@
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
+                    @if ($esDeAgrocom)
+                        <x-atoms.badge variant="primary-2">{{ __('proveedores.agrocom.equipo') }}</x-atoms.badge>
+                    @endif
                     @if ($preferenciaOperador && $preferenciaOperador['nuevas_solicitudes'] !== null)
                         <x-atoms.badge :variant="$preferenciaOperador['nuevas_solicitudes'] ? 'success' : 'neutral'">{{ $preferenciaOperador['nuevas_solicitudes'] ? __('solicitudes.cuentas.operador_disponible') : __('solicitudes.cuentas.operador_no_disponible') }}</x-atoms.badge>
                     @endif
@@ -263,11 +266,15 @@
                          para cuando haya cobro/suscripción, no una cuenta gratuita. El organism y su backend
                          siguen vivos (otro PR los retoma); acá simplemente no se muestra ni cuenta. --}}
                     @php
-                        $accionesCount = collect([$celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
+                        $accionesCount = collect([$marcaAgrocom, $celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
                     @endphp
                     @if ($accionesCount > 0)
                         <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) $accionesCount">
                             <div class="ag-form-section__field--full" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                @isset($marcaAgrocom)
+                                    <x-organisms.cuentas.equipo-agrocom :marca="$marcaAgrocom" :nombre="$nombreOperador" />
+                                @endisset
+
                                 @isset($celular)
                                     <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset

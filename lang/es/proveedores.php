@@ -345,6 +345,20 @@ return [
     ],
 
     // Cambiar el correo de una cuenta desde su ficha (acompaña al ADR 0089: el acceso a las apps es solo con el código por correo).
+    'agrocom' => [
+        'equipo' => 'Equipo Agrocom',
+        'campo' => 'Es del equipo Agrocom',
+        'filtro' => 'Equipo',
+        'filtro_otros' => 'Fuera del equipo',
+        'marcar' => 'Sumar al equipo Agrocom',
+        'quitar' => 'Quitar del equipo Agrocom',
+        'marcar_titulo' => 'Sumar a :nombre al equipo Agrocom',
+        'quitar_titulo' => 'Quitar a :nombre del equipo Agrocom',
+        'marcar_mensaje' => 'El operador recibirá primero los avisos de nuevas solicitudes y aparecerá primero en el orden recomendado. Las apps no muestran esta marca.',
+        'quitar_mensaje' => 'Dejará de tener prioridad en los avisos y en el orden recomendado. La cuenta y los trabajos no cambian.',
+        'marcado' => 'El operador quedó en el equipo Agrocom.',
+        'quitado' => 'El operador ya no está en el equipo Agrocom.',
+    ],
     'correo' => [
         'boton' => 'Cambiar correo',
         'titulo' => 'Cambiar el correo de :nombre',
