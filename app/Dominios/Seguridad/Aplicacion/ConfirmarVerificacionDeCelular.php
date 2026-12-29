@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * Confirma el código de 6 dígitos enviado por correo (ADR 0089) y entrega el token de verificación. El celular
  * ya no se verifica: queda como dato de contacto, y el código de acceso va siempre por correo, nunca por SMS.
  *
- * Un solo uso, 5 intentos por verificación, vigente según `vence_en` (20 minutos desde el envío). Cualquier fallo (id
+ * Un solo uso, 5 intentos por verificación, vigente según `vence_en` (10 minutos desde el envío). Cualquier fallo (id
  * inexistente, código errado, vencida, gastada o sin intentos) lanza la misma {@see CodigoInvalido}: no se distingue el
  * motivo hacia fuera. El código y el token no se escriben en logs ni en mensajes. El token (40 caracteres, un solo uso,
  * 30 minutos) se guarda solo con hash y queda atado al teléfono y a la app de la verificación; se canjea con
