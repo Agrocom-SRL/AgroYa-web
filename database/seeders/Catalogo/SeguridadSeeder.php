@@ -98,6 +98,7 @@ class SeguridadSeeder extends Seeder
         'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.marcar_agrocom' => 'Marcar o quitar a un operador del equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'verificacion.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
         'verificacion.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',

@@ -35,6 +35,7 @@ return [
         // El dron con el que oferta (ADR 0105).
         'dron_principal_cambiado' => 'Tu dron principal ahora es «:nuevo», porque «:anterior» ya no está aprobado. Puedes elegir otro en tus drones.',
         'oferta_no_adjudicada' => ':Referencia se adjudicó a otro operador. Tu oferta quedó cerrada.',
+        'operador_no_disponible' => 'El operador ya no está disponible para tu solicitud. Puedes elegir otra oferta o esperar nuevas.',
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en :referencia. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de :referencia a :precio por hectárea. Tu oferta vigente no cambia.',
@@ -101,6 +102,7 @@ return [
         'oferta_retirada_por_autor' => 'La otra parte retiró su oferta en la solicitud #:solicitud.',
         'solicitud_cancelada' => 'Se canceló la solicitud #:solicitud. Tu negociación quedó cerrada.',
         'oferta_no_adjudicada' => 'La solicitud #:solicitud se adjudicó a otro operador. Tu oferta quedó cerrada.',
+        'operador_no_disponible' => 'El operador ya no está disponible para tu solicitud. Puedes elegir otra oferta o esperar nuevas.',
         'oferta_retirada' => 'Se cerró la negociación de la solicitud #:solicitud. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en la solicitud #:solicitud. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de la solicitud #:solicitud a :precio por hectárea. Tu oferta vigente no cambia.',

@@ -68,6 +68,7 @@ return [
         'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.marcar_agrocom' => 'Marcar o quitar a un operador del equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'flota.dron.ver' => 'Ver el listado y la ficha de drones del mercado',
         'flota.dron.aprobar' => 'Aprobar o rechazar un dron y rehabilitar a uno suspendido',
@@ -202,6 +203,7 @@ return [
         'proveedores.proveedor.dar_baja' => 'Eliminar',
         'proveedores.operador.aprobar' => 'Aprobar',
         'proveedores.operador.suspender' => 'Suspender',
+        'proveedores.operador.marcar_agrocom' => 'Equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar',
         'proveedores.documento.cargar' => 'Cargar',
 

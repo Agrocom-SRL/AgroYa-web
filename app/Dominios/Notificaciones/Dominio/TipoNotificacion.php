@@ -80,6 +80,8 @@ enum TipoNotificacion: string
     case OfertaRetiradaPorAutor = 'oferta_retirada_por_autor';
     case SolicitudCancelada = 'solicitud_cancelada';
     case OfertaNoAdjudicada = 'oferta_no_adjudicada';
+    /** Al cliente: una oferta se retiró sola y no se dice por qué (ADR 0118). */
+    case OperadorNoDisponible = 'operador_no_disponible';
     case CuentaEnEspera = 'cuenta_en_espera';
     case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
     case DocumentosPendientes = 'documentos_pendientes';
@@ -155,6 +157,7 @@ enum TipoNotificacion: string
             self::RestriccionLevantada => 'lock_open',
             self::VerificacionRechazada => 'no_photography',
             self::OfertaRechazada, self::OfertaRetiradaPorAutor, self::OfertaNoAdjudicada => 'timer_off',
+            self::OperadorNoDisponible => 'person_off',
             self::SolicitudCancelada => 'event_busy',
             self::CuentaEnEspera => 'pause_circle',
             self::CuentaFueraDeEspera => 'play_circle',

@@ -14,6 +14,7 @@ use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
+use App\Dominios\Proveedores\Aplicacion\MarcarEquipoAgrocom;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
@@ -60,6 +61,8 @@ final class OperadoresController
     /** Lectura de sesiones, términos aceptados y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
     private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
 
+    private const PERMISO_MARCAR_AGROCOM = 'proveedores.operador.marcar_agrocom';
+
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
     public function index(Request $request, LecturaCuentas $cuentas): View
@@ -70,6 +73,7 @@ final class OperadoresController
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
         $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos'], true) ? TextoDeFiltro::de($request, 'orden') : null;
+        $equipo = in_array(TextoDeFiltro::de($request, 'equipo'), ['agrocom', 'otros'], true) ? TextoDeFiltro::de($request, 'equipo') : null;
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;
@@ -78,6 +82,8 @@ final class OperadoresController
         $operadores = Operador::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($proveedorId !== null, fn ($consulta) => $consulta->where('proveedor_id', $proveedorId))
+            ->when($equipo === 'agrocom', fn ($consulta) => $consulta->whereIn('proveedor_id', $this->idsDeProveedorDeAgrocom()))
+            ->when($equipo === 'otros', fn ($consulta) => $consulta->whereNotIn('proveedor_id', $this->idsDeProveedorDeAgrocom()))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
                 $interna->whereIn('usuario_id', $this->idsDeCuentaPorNombre($busqueda));
@@ -103,7 +109,7 @@ final class OperadoresController
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => $proveedores->pluck('nombre', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId, 'orden' => $orden],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId, 'orden' => $orden, 'equipo' => $equipo],
             'proveedorFiltrado' => $proveedorFiltrado,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
@@ -197,6 +203,10 @@ final class OperadoresController
             'urlCalificacion' => app(EnlaceACalificacion::class)->para($request, 'operador', [$operador->usuario_id], $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id]->nombre ?? __('proveedores.operadores.titulo'))[$operador->usuario_id] ?? null,
             'operador' => $operador,
             'proveedor' => $proveedor,
+            'esDeAgrocom' => $proveedor->es_de_agrocom || $proveedor->tipo === TipoProveedor::Propio,
+            'marcaAgrocom' => $esIndependiente && $this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM)
+                ? ['marcado' => (bool) $proveedor->es_de_agrocom, 'url' => route('panel.cuentas.operadores.agrocom', $operador)]
+                : null,
             'esIndependiente' => $esIndependiente,
             'cuenta' => $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id] ?? null,
             'documentos' => $documentos,
@@ -246,6 +256,20 @@ final class OperadoresController
             'preferenciaAvisos' => $preferenciasAvisos->delUsuario($operador->usuario_id, 'operador'),
             'preferenciaOperador' => $preferenciasOperador->delUsuario($operador->usuario_id),
         ]);
+    }
+
+    /**
+     * `POST /panel/cuentas/operadores/{operador}/agrocom`: marca o quita la cuenta del equipo Agrocom (ADR 0119).
+     */
+    public function marcarAgrocom(Request $request, Operador $operador, MarcarEquipoAgrocom $marcar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM), 403);
+
+        $marca = (bool) $request->validate(['marcado' => ['required', 'boolean']])['marcado'];
+        abort_unless($marcar->ejecutar($operador->proveedor_id, $marca), 404);
+
+        return redirect()->route('panel.cuentas.operadores.show', $operador)
+            ->with('estado', __($marca ? 'proveedores.agrocom.marcado' : 'proveedores.agrocom.quitado'));
     }
 
     /**
@@ -315,6 +339,20 @@ final class OperadoresController
         $sesiones->revocar($tokenId, $usuarioId, (int) Auth::guard('interno')->id());
 
         return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('seguridad.sesion.cerrada'));
+    }
+
+    /**
+     * Ids de proveedor del equipo Agrocom: el `propio` y las cuentas marcadas.
+     *
+     * @return list<int>
+     */
+    private function idsDeProveedorDeAgrocom(): array
+    {
+        return Proveedor::query()
+            ->where('es_de_agrocom', true)
+            ->orWhere('tipo', TipoProveedor::Propio->value)
+            ->pluck('id')
+            ->all();
     }
 
     /**

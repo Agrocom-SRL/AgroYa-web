@@ -32,6 +32,7 @@ use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
+use App\Dominios\Solicitudes\Contratos\TrabajosAbiertosDeEquipos;
 use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
@@ -61,6 +62,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeMotivosDeRescision::class, 'eliminacion.participantes');
 
         $this->app->bind(TrabajosParaPanel::class, TrabajosParaPanelEloquent::class);
+        $this->app->bind(TrabajosAbiertosDeEquipos::class, TrabajosAbiertosDeEquiposEloquent::class);
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
         $this->app->bind(LecturaCultivos::class, LecturaCultivosEloquent::class);
         $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);

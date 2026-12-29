@@ -27,6 +27,7 @@ use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
+use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
@@ -115,7 +116,7 @@ function negMundo(): void
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
         'crea_sec_contactos_referencia',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
@@ -146,6 +147,12 @@ function negMundo(): void
         'geometria' => json_encode(['type' => 'Polygon', 'coordinates' => [[[-60.8, -17.8], [-60.7, -17.8], [-60.7, -17.9], [-60.8, -17.9], [-60.8, -17.8]]]]),
         'created_at' => now(), 'updated_at' => now(),
     ]);
+
+    // Los equipos que citan las ofertas: de ellos sale qué trabajos tiene en marcha cada operador (ADR 0118).
+    DB::table('flo_equipos')->delete();
+    foreach ([7 => 70, 8 => 80] as $proveedor => $equipo) {
+        DB::table('flo_equipos')->insert(['id' => $equipo, 'proveedor_id' => $proveedor, 'operador_id' => $equipo + 1, 'dron_id' => $proveedor * 100, 'vigente_desde' => '2026-01-01', 'created_at' => now(), 'updated_at' => now()]);
+    }
 
     // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
     app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
@@ -475,16 +482,113 @@ test('el proveedor acepta la contraoferta del cliente y esa oferta adjudica', fu
         ->and(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('precio_ha_acordado'))->toEqual('112.5000');
 });
 
-test('el mismo equipo no se adjudica a dos solicitudes con fechas que se cruzan', function () {
-    negMundo();
-    negAdjudicada();
-    $segunda = negAbierta();
-    $oferta = negOfertar(NEG_TITULAR_7, $segunda);
+/** Adjudica al proveedor 7 un trabajo que empieza el 20 de enero. */
+function negTrabajoDelVeinte(?string $inicio = '2027-01-20'): int
+{
+    [$solicitud] = negAdjudicada();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['inicio_desde' => $inicio]);
 
-    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('equipo_no_disponible:409')
-        ->and($oferta->refresh()->estado->value)->toBe('vigente')
-        ->and(negEstado($segunda))->toBe('con_ofertas');
+    return $solicitud;
+}
+
+function negConFin(?string $fin): int
+{
+    $solicitud = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['ventana_desde' => $fin === null ? null : '2027-01-02', 'ventana_hasta' => $fin]);
+
+    return $solicitud;
+}
+
+test('con un trabajo en marcha solo se toma otro que termine más de 3 días antes de su inicio', function (?string $inicio, ?string $fin, bool $admite) {
+    negMundo();
+    negTrabajoDelVeinte($inicio);
+    $otra = negConFin($fin);
+
+    expect(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe($admite ? 'sin_error' : 'operador_con_trabajo:409')
+        // Otro operador no tiene esa limitación.
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $otra)))->toBe('sin_error');
+})->with([
+    'termina el 16' => ['2027-01-20', '2027-01-16', true],
+    'termina el 17' => ['2027-01-20', '2027-01-17', false],
+    'termina el 18' => ['2027-01-20', '2027-01-18', false],
+    'en marzo' => ['2027-01-20', '2027-03-10', false],
+    'el nuevo sin fecha' => ['2027-01-20', null, false],
+    'el primero sin fecha' => [null, '2027-01-02', false],
+]);
+
+test('terminar o rescindir libera al operador, y un reclamo posterior no lo ocupa', function (string $estado) {
+    negMundo();
+    $primera = negTrabajoDelVeinte();
+    $otra = negConFin('2027-03-10');
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->not->toBeNull(); // La cuenta 711 es el operador 71.
+
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['estado' => $estado]);
+
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->toBeNull()
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe('sin_error');
+})->with(['finalizada', 'cancelada', 'en_reclamo', 'calificada']);
+
+test('el trabajo en marcha y hasta cuándo se puede ofertar, con el inicio más próximo', function () {
+    negMundo();
+    $primera = negTrabajoDelVeinte();
+
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->toBe(['solicitud_id' => $primera, 'inicio' => '2027-01-20', 'puede_ofertar_hasta' => '2027-01-16']);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['inicio_desde' => '2026-12-11']);
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7)['puede_ofertar_hasta'])->toBeNull()
+        ->and(app(MercadoDeSolicitudes::class)->detalle(NEG_OPERADOR_7, negConFin('2027-03-10'))['puede_ofertar'])->toBeFalse()
+        ->and(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, negConFin('2027-03-10'))['puede_ofertar'])->toBeTrue();
 });
+
+test('cerrar un trato retira las demás ofertas del operador sin decirle al cliente por qué', function (string $quienCierra) {
+    negMundo();
+    $primera = negAbierta();
+    $segunda = negConFin('2027-03-10');
+    $ganadora = negOfertar(NEG_TITULAR_7, $primera, 'contraoferta', '118');
+    $otra = negOfertar(NEG_TITULAR_7, $segunda);
+    $ajena = negOfertar(NEG_TITULAR_8, $primera);
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['ventana_desde' => '2027-01-20', 'ventana_hasta' => '2027-01-25']);
+
+    if ($quienCierra === 'cliente') {
+        app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $ganadora->id);
+    } else {
+        [$respuesta] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $ganadora->id, '110', null, null);
+        app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $respuesta->id);
+    }
+
+    expect($otra->refresh()->estado->value)->toBe('retirada')
+        ->and($otra->no_disponible)->toBeTrue()
+        ->and($otra->motivo)->toBeNull()
+        ->and($ajena->refresh()->estado->value)->toBe('cerrada')
+        ->and($ajena->no_disponible)->toBeFalse()
+        ->and(negEstado($segunda))->toBe('abierta')
+        ->and(DB::table('cal_penalizaciones')->count())->toBe(0)
+        ->and(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id, '90', null, null)))->toBe('otra_parte_no_disponible:409');
+
+    $avisos = [];
+    Event::assertDispatched(AvisoDeNegociacion::class, function (AvisoDeNegociacion $aviso) use ($segunda, &$avisos): bool {
+        if ($aviso->solicitudId === $segunda && $aviso->tipo !== 'oferta_recibida') {
+            $avisos[] = $aviso;
+        }
+
+        return true;
+    });
+    expect($avisos)->toHaveCount(1)
+        ->and($avisos[0]->tipo)->toBe('operador_no_disponible')
+        ->and($avisos[0]->usuarios)->toBe([NEG_CLIENTE])
+        ->and(array_keys($avisos[0]->parametros))->toBe(['solicitud']);
+
+    // Lo que el cliente recibe de esa oferta no nombra el otro trabajo.
+    $visto = app(ConsultarOfertas::class)->una(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id);
+    expect($visto['no_disponible'])->toBeTrue()
+        ->and(array_column($visto, 'solicitud_id'))->not->toContain($primera)
+        ->and(json_encode($visto))->not->toContain('operador_con_trabajo')->not->toContain('en_marcha')->not->toContain('2027-01-2');
+
+    // Liberado, puede volver a ofertar sobre la misma solicitud.
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['estado' => 'finalizada']);
+    expect(negOfertar(NEG_TITULAR_7, $segunda)->estado->value)->toBe('vigente');
+})->with(['cliente', 'proveedor']);
 
 test('rechazar la última oferta reabre la solicitud y el proveedor no vuelve a ofertar; retirar sí lo permite', function () {
     negMundo();
@@ -1125,6 +1229,25 @@ test('la justificación del precio tiene un máximo de 500 caracteres en todas l
         expect(Validator::make(['justificacion_precio' => str_repeat('a', 500)], ['justificacion_precio' => $reglas['justificacion_precio']])->passes())->toBeTrue()
             ->and(Validator::make(['justificacion_precio' => str_repeat('a', 501)], ['justificacion_precio' => $reglas['justificacion_precio']])->fails())->toBeTrue();
     }
+});
+
+test('el comparador pone primero al equipo Agrocom sin decirlo (ADR 0119)', function () {
+    negMundo();
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'independiente', 'Proveedor Ocho', 'aprobado', esDeAgrocom: true),
+        ],
+        [],
+    ));
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '110');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '118');
+
+    $filas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+
+    expect(array_column($filas, 'proveedor_id'))->toBe([8, 7])
+        ->and(strtolower(json_encode($filas, JSON_THROW_ON_ERROR)))->not->toContain('agrocom');
 });
 
 test('el comparador ordena y filtra en el servidor sin exponer contacto', function () {

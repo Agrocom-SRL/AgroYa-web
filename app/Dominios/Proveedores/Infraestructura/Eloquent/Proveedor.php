@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $usuario_titular_id
  * @property TipoProveedor $tipo
  * @property string $nombre
+ * @property bool $es_de_agrocom Del equipo Agrocom (ADR 0119): prioridad de avisos y de orden; solo sobre un `independiente`.
  * @property string|null $telefono
  * @property EstadoAprobacion $estado
  * @property string|null $motivo_estado
@@ -45,6 +46,7 @@ class Proveedor extends ModeloDominio
     protected $fillable = [
         'usuario_titular_id',
         'tipo',
+        'es_de_agrocom',
         'nombre',
         'telefono',
         'nombres',
@@ -64,6 +66,7 @@ class Proveedor extends ModeloDominio
     {
         return [
             'tipo' => TipoProveedor::class,
+            'es_de_agrocom' => 'boolean',
             'estado' => EstadoAprobacion::class,
             'usuario_titular_id' => 'integer',
             'aprobado_por' => 'integer',

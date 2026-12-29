@@ -10,6 +10,8 @@
     y el código de un solo uso (ADR 0086).
 --}}
 
+@php $puedeMarcarAgrocom ??= false; @endphp
+
 <form method="POST" action="{{ route('panel.cuentas.operadores.store') }}" class="ag-proveedores" novalidate>
     @csrf
 
@@ -51,9 +53,12 @@
         <x-molecules.form-section
             accent="info"
             :title="__('proveedores.alta_manual.seccion_cuenta')"
-            :count="trans_choice('proveedores.campos_contador', 1, ['cantidad' => 1])"
+            :count="trans_choice('proveedores.campos_contador', $puedeMarcarAgrocom ? 2 : 1, ['cantidad' => $puedeMarcarAgrocom ? 2 : 1])"
         >
             <x-atoms.checkbox name="mayor_de_edad" :label="__('proveedores.alta_manual.campo_mayor_de_edad')" :checked="old('mayor_de_edad') !== null" :error="$errors->first('mayor_de_edad')" required />
+            @if ($puedeMarcarAgrocom)
+                <x-atoms.checkbox name="es_de_agrocom" :label="__('proveedores.agrocom.campo')" :checked="old('es_de_agrocom') !== null" :error="$errors->first('es_de_agrocom')" />
+            @endif
         </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">

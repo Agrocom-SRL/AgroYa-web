@@ -47,7 +47,7 @@ final class RegistrarProveedor
      * {@see RegistrarProveedorPorCelular::ejecutar()} con el registro de la app. Así el FormRequest y el
      * controlador del panel no arman nada — la regla vive una sola vez.
      *
-     * @param  array{tipo: string, nombre?: ?string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre?: ?string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, es_de_agrocom?: mixed, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -95,6 +95,7 @@ final class RegistrarProveedor
             $proveedor = $this->estados->registrarProveedor([
                 'usuario_titular_id' => $usuarioId,
                 'tipo' => $tipo,
+                ...(empty($datos['es_de_agrocom']) || $tipo !== TipoProveedor::Independiente ? [] : ['es_de_agrocom' => true]),
                 'nombre' => $nombre,
                 'telefono' => $telefono ?? ($datos['telefono'] ?? null),
                 'nombres' => $datos['nombres'] ?? null,

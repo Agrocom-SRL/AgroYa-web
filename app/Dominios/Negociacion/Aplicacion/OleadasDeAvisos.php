@@ -36,6 +36,7 @@ final class OleadasDeAvisos
         private readonly LecturaConfiguracion $configuracion,
         private readonly PreferenciasDeCategorias $preferencias,
         private readonly LecturaProveedores $proveedores,
+        private readonly UnTrabajoALaVez $unTrabajo,
     ) {}
 
     /** La solicitud se abrió: ciclo nuevo y aviso al anillo 1. */
@@ -124,7 +125,8 @@ final class OleadasDeAvisos
     {
         $pendientes = array_values(array_filter(
             $this->destinatarios->ordenados($solicitud, $clienteUsuarioId, $excluido),
-            static fn (int $usuario): bool => ! in_array($usuario, $yaAvisados, true),
+            // Tampoco a quien tiene un trabajo en marcha que no le deja tomarla (ADR 0118).
+            fn (int $usuario): bool => ! in_array($usuario, $yaAvisados, true) && $this->unTrabajo->cuentaAdmiteSolicitud($usuario, $solicitudId),
         ));
 
         $usuarios = array_slice($pendientes, 0, $this->tamanoDelAnillo());

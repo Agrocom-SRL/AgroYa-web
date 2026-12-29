@@ -125,7 +125,15 @@ final class ConsultarOfertas
         $precio = fn (array $f): BigDecimal => BigDecimal::of((string) $f['precio_ha']);
         $vigente = fn (array $f): int => $f['estado'] === 'vigente' ? 0 : 1;
 
-        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente): int {
+        // La prioridad se pregunta a `Proveedores` (ADR 0119): la tarjeta que ve el cliente no la lleva.
+        $prioridades = [];
+        $prioridad = function (array $f) use (&$prioridades): bool {
+            $id = (int) ($f['proveedor']['id'] ?? 0);
+
+            return $prioridades[$id] ??= $this->proveedores->proveedor($id)?->tienePrioridad() ?? false;
+        };
+
+        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente, $prioridad): int {
             $porCalificacion = fn (): int => ($cuenta($b) <=> $cuenta($a)) ?: $calificacion($b)->compareTo($calificacion($a));
 
             $clave = match ($orden) {
@@ -133,7 +141,7 @@ final class ConsultarOfertas
                 'calificacion' => $porCalificacion() ?: $precio($a)->compareTo($precio($b)),
                 'reciente' => $b['id'] <=> $a['id'],
                 // Los propios primero; el cumplimiento bajo no cambia el orden (ADR 0113).
-                default => ((($b['proveedor']['tipo'] ?? null) === 'propio') <=> (($a['proveedor']['tipo'] ?? null) === 'propio'))
+                default => ($prioridad($b) <=> $prioridad($a))
                     ?: $porCalificacion()
                     ?: $precio($a)->compareTo($precio($b)),
             };

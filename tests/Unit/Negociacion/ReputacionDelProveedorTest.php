@@ -17,7 +17,7 @@ uses(TestCase::class);
 
 function repTasa(): void
 {
-    Esquema::migrar(['create_sol_solicitudes_servicio_table', 'create_neg_cancelaciones_table', 'create_neg_ofertas_table', ...Esquema::PENALIZACIONES]);
+    Esquema::migrar(['create_sol_solicitudes_servicio_table', 'create_neg_cancelaciones_table', 'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas', ...Esquema::PENALIZACIONES]);
     foreach (['neg_cancelaciones', 'neg_ofertas', 'cal_penalizaciones'] as $tabla) {
         DB::table($tabla)->delete();
     }

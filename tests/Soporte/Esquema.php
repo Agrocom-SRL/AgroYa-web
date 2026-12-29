@@ -69,7 +69,7 @@ final class Esquema
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // La empresa de referencia opcional (ADR 0096, punto 3): el registro por celular la escribe siempre, declarada o no.
                 'create_sol_clientes_table' => [$nombre, 'create_ntf_notificaciones_table', 'agrega_empresa_a_sol_clientes'],
-                'create_prv_proveedores_table' => [$nombre, 'create_ntf_notificaciones_table', 'agrega_empresa_a_prv_proveedores'],
+                'create_prv_proveedores_table' => [$nombre, 'create_ntf_notificaciones_table', 'agrega_empresa_a_prv_proveedores', 'agrega_es_de_agrocom_a_prv_proveedores'],
                 // La aceptación referencia la versión de `leg_versiones` que se aceptó (ADR 0099 punto 7): toda
                 // prueba que crea una cuenta o acepta documentos legales necesita la columna, aunque no conozca el
                 // módulo Legal (el contrato ya cae a `null`/config si `leg_versiones` no está migrada).

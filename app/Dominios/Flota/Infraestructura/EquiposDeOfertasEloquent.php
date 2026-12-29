@@ -42,19 +42,9 @@ final class EquiposDeOfertasEloquent implements EquiposDeOfertas
         return new DatosEquipoApto($equipo->id, $equipo->proveedor_id, $equipo->operador_id, $equipo->dron_id, $dron->capacidad_tanque_l);
     }
 
-    public function conLosMismosIntegrantes(int $equipoId): array
+    public function delOperador(array $operadorIds): array
     {
-        $equipo = Equipo::withTrashed()->find($equipoId);
-
-        if ($equipo === null) {
-            return [$equipoId];
-        }
-
-        return array_values(array_map('intval', Equipo::withTrashed()
-            ->where(static fn (Builder $consulta) => $consulta->where('operador_id', $equipo->operador_id)->orWhere('dron_id', $equipo->dron_id))
-            ->orderBy('id')
-            ->pluck('id')
-            ->all()));
+        return array_values(array_map('intval', Equipo::withTrashed()->whereIn('operador_id', $operadorIds)->orderBy('id')->pluck('id')->all()));
     }
 
     private function loVuelaOtro(Equipo $equipo): bool

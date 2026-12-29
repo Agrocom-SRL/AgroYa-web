@@ -50,8 +50,8 @@ interface LecturaProveedores
     public function operadoresDe(int $proveedorId): array;
 
     /**
-     * Proveedores aprobados de un grupo: `propio` (Agrocom) o `tercero`
-     * (independientes y terceros). Lo usa `Negociacion` para avisar de una
+     * Proveedores aprobados de un grupo: `propio` (Agrocom: el proveedor `propio` y las cuentas del equipo, ADR 0119) o
+     * `tercero` (todos los demás). Cada proveedor está en un solo grupo. Lo usa `Negociacion` para avisar de una
      * solicitud nueva; filtrar por equipo apto le toca a `Flota`.
      *
      * @return list<DatosProveedor>

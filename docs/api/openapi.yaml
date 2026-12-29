@@ -2216,6 +2216,10 @@ paths:
                 equipo_id:
                   type: integer
                   nullable: true
+                dron_id:
+                  type: integer
+                  description: 'Opcional: un dron propio y aprobado. Pasa a ser el principal en la misma transacción; las ofertas anteriores conservan el suyo. Sin él se usa el principal (ADR 0118).'
+                  nullable: true
                 nota:
                   type: string
                   nullable: true
@@ -2261,9 +2265,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '404':
-          description: 'La solicitud no existe o la cuenta no es de un proveedor.'
+          description: 'La solicitud no existe, la cuenta no es de un proveedor o el `dron_id` no es suyo.'
         '409':
-          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible.'
+          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible. `operador_con_trabajo`: tiene un trabajo en marcha y este no termina más de 3 días antes de que empiece, o falta una fecha (ADR 0118). `dron_no_aprobado`, `dron_en_otro_equipo` u `operador_no_disponible`: el `dron_id` no se puede usar.'
           content:
             application/json:
               schema:
@@ -2580,7 +2584,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte.'
+          description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte. `operador_con_trabajo` (solo al operador): su trabajo en marcha no le deja tomar este (ADR 0118).'
           content:
             application/json:
               schema:
@@ -2599,7 +2603,7 @@ paths:
       tags:
         - Ofertas
       summary: 'Aceptar una oferta'
-      description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes y abre el contacto y el chat. Dos aceptaciones simultáneas de ofertas distintas dejan una `aceptada` y la otra con 409 `solicitud_ya_adjudicada`. Aceptar dos veces la misma oferta devuelve la misma oferta.'
+      description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes de la solicitud, retira las otras ofertas vigentes del operador (`no_disponible`) y abre el contacto y el chat. Dos aceptaciones simultáneas de ofertas distintas dejan una `aceptada` y la otra con 409 `solicitud_ya_adjudicada`. Aceptar dos veces la misma oferta devuelve la misma oferta.'
       operationId: aceptarOferta
       parameters:
         -
@@ -2631,7 +2635,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta` u `otra_parte_no_disponible`.'
+          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta`, `otra_parte_no_disponible` u `operador_con_trabajo` (solo al operador, ADR 0118).'
           content:
             application/json:
               schema:
@@ -3285,6 +3289,24 @@ paths:
                   apto_para_ofertas:
                     type: boolean
                     example: false
+                  trabajo_en_marcha:
+                    type: object
+                    description: 'El trabajo que limita lo que la cuenta puede tomar (ADR 0118), o `null`. `inicio` es su fecha de inicio (`null` sin fecha) y `puede_ofertar_hasta` la última fecha de fin que puede tener otro trabajo (inicio menos 4 días), o `null` si ninguna.'
+                    nullable: true
+                    properties:
+                      solicitud_id:
+                        type: integer
+                        example: 41
+                      inicio:
+                        type: string
+                        format: date
+                        nullable: true
+                        example: '2027-01-20'
+                      puede_ofertar_hasta:
+                        type: string
+                        format: date
+                        nullable: true
+                        example: '2027-01-16'
                   disponibilidad:
                     $ref: '#/components/schemas/Disponibilidad'
                   disponibilidad_proveedor:
@@ -9520,6 +9542,9 @@ components:
           type: string
           description: 'Solo en el detalle.'
           nullable: true
+        puede_ofertar:
+          type: boolean
+          description: 'Solo en el detalle: `false` si tu trabajo en marcha no te deja tomar esta solicitud (un trabajo a la vez, ADR 0118). No considera otras condiciones para ofertar.'
         justificacion_precio:
           type: string
           description: 'Solo en el detalle: texto del cliente (hasta 500 caracteres) que explica el precio que propone; nulo si no escribió nada.'
@@ -9663,6 +9688,9 @@ components:
         es_definitiva:
           type: boolean
           description: 'La última de la negociación: solo se acepta o se rechaza.'
+        no_disponible:
+          type: boolean
+          description: '`true` si la oferta se retiró sola porque el operador ya no está disponible (su `estado` es `retirada`). El operador puede volver a ofertar más adelante (ADR 0118).'
         nota:
           type: string
           nullable: true

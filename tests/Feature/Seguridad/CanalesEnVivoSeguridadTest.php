@@ -49,7 +49,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();

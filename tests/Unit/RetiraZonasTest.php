@@ -28,7 +28,7 @@ function zonasRetiradas(): void
         'create_prv_proveedores_table',
         'create_sol_departamentos_table',
         'create_sol_provincias_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',

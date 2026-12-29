@@ -94,8 +94,8 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             ->where('estado', EstadoAprobacion::Aprobado->value)
             ->when(
                 $grupo === 'propio',
-                fn ($consulta) => $consulta->where('tipo', TipoProveedor::Propio->value),
-                fn ($consulta) => $consulta->where('tipo', '!=', TipoProveedor::Propio->value),
+                fn ($consulta) => $consulta->where(fn ($interna) => $interna->where('tipo', TipoProveedor::Propio->value)->orWhere('es_de_agrocom', true)),
+                fn ($consulta) => $consulta->where('tipo', '!=', TipoProveedor::Propio->value)->where('es_de_agrocom', false),
             )
             ->orderBy('id')
             ->get();
@@ -199,6 +199,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             (string) $proveedor->tasa_cancelacion,
             ($proveedor->disponibilidad ?? Disponibilidad::Disponible)->value,
             $proveedor->telefono,
+            (bool) $proveedor->es_de_agrocom,
         );
     }
 
