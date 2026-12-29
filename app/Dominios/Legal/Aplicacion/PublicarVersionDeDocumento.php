@@ -25,8 +25,11 @@ final class PublicarVersionDeDocumento
      */
     public function ejecutar(int $versionId, int $autorId, ?string $vigenteDesde = null, ?string $huella = null): LegVersion
     {
-        return DB::transaction(function () use ($versionId, $autorId, $vigenteDesde, $huella): LegVersion {
-            $documentoId = LegVersion::query()->findOrFail($versionId)->documento_id;
+        // Fuera de la transacción: con REPEATABLE-READ, una lectura sin bloqueo antes de bloquear el documento
+        // fijaría la foto y la huella se compararía contra un borrador viejo.
+        $documentoId = LegVersion::query()->findOrFail($versionId)->documento_id;
+
+        return DB::transaction(function () use ($documentoId, $versionId, $autorId, $vigenteDesde, $huella): LegVersion {
             $documento = LegDocumento::query()->lockForUpdate()->findOrFail($documentoId);
             $version = LegVersion::query()->lockForUpdate()->findOrFail($versionId);
 
@@ -34,7 +37,7 @@ final class PublicarVersionDeDocumento
                 throw new VersionYaPublicada;
             }
 
-            if ($huella !== null && ! hash_equals(HuellaDelBorrador::de($documento), $huella)) {
+            if ($huella !== null && ! hash_equals(HuellaDelBorrador::de($documento, bloqueando: true), $huella)) {
                 throw new BorradorCambiado;
             }
 

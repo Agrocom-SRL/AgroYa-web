@@ -189,12 +189,42 @@ final class FormularioLegal
         $agregadas = [];
         $modificadas = [];
 
+        // Renombradas: la sección libre de texto más parecido (aunque se hayan quitado otras).
+        $cuerpo = function (array $seccion): string {
+            unset($seccion['titulo']);
+            ksort($seccion);
+
+            return $seccion === [] ? '' : (string) json_encode($seccion, JSON_UNESCAPED_UNICODE);
+        };
+
         foreach ($ahora as $i => $seccion) {
-            if (! isset($pares[$i]) && isset($libres[$i])) {
-                $pares[$i] = $i;
-                unset($libres[$i]);
+            if (isset($pares[$i])) {
+                continue;
             }
 
+            $mejor = null;
+            $parecido = 50.0;
+
+            foreach ($libres as $j => $previa) {
+                similar_text($cuerpo($previa), $cuerpo($seccion), $porcentaje);
+
+                if ($cuerpo($seccion) === '' && $cuerpo($previa) === '' && $i === $j) {
+                    $porcentaje = 100.0;
+                }
+
+                if ($porcentaje > $parecido) {
+                    $mejor = $j;
+                    $parecido = $porcentaje;
+                }
+            }
+
+            if ($mejor !== null) {
+                $pares[$i] = $mejor;
+                unset($libres[$mejor]);
+            }
+        }
+
+        foreach ($ahora as $i => $seccion) {
             if (! isset($pares[$i])) {
                 $agregadas[] = (string) ($seccion['titulo'] ?? '');
             } elseif (! $igual($antes[$pares[$i]], $seccion)) {

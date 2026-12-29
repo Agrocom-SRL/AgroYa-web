@@ -94,3 +94,19 @@ it('lista lo que cambia respecto de la versión vigente y los marcadores que fal
         ->and($cambios['cabecera'])->toBeFalse()
         ->and($cambios['marcadores'])->toBe([':titular' => 1]);
 });
+
+it('una sección renombrada sale como modificada aunque se haya quitado otra', function () {
+    $anterior = ['titulo' => 'T', 'secciones' => [
+        ['titulo' => 'A', 'parrafos' => ['texto que se va']],
+        ['titulo' => 'B', 'parrafos' => ['el cliente publica una solicitud con su precio']],
+    ]];
+    $nuevo = ['titulo' => 'T', 'secciones' => [
+        ['titulo' => 'B nueva', 'parrafos' => ['el cliente publica una solicitud con su precio']],
+    ]];
+
+    $cambios = FormularioLegal::cambios($anterior, $nuevo, [':titular']);
+
+    expect($cambios['modificadas'])->toBe(['B nueva'])
+        ->and($cambios['quitadas'])->toBe(['A'])
+        ->and($cambios['agregadas'])->toBe([]);
+});

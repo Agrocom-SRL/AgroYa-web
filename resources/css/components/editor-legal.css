@@ -88,8 +88,9 @@
     color: var(--ag-color-text);
     line-height: 1.6;
 }
-.ag-legal--visual .ag-editor-legal__seccion { border-color: transparent; border-block-start-color: var(--ag-color-border-card); border-radius: 0; padding: var(--ag-space-3) 0; }
-.ag-legal--visual .ag-editor-legal__seccion:focus-within { border-color: var(--ag-color-border-card); border-radius: var(--ag-radius-lg); padding-inline: var(--ag-space-3); }
+/* El foco solo cambia el color: ningún estado cambia medidas. */
+.ag-legal--visual .ag-editor-legal__seccion { border-color: transparent; border-block-start-color: var(--ag-color-border-card); border-radius: var(--ag-radius-lg); padding: var(--ag-space-3); margin-inline: calc(-1 * var(--ag-space-3)); }
+.ag-legal--visual .ag-editor-legal__seccion:focus-within { border-color: var(--ag-color-border-card); }
 .ag-editor-legal__hoja h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; }
 .ag-editor-legal__hoja h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
 .ag-editor-legal__hoja p { margin: 0; }
@@ -192,3 +193,6 @@
 .ag-legal__cambios h3 { margin: 0 0 var(--ag-space-2); font-size: 1rem; }
 .ag-legal__cambios ul { margin: 0; padding-inline-start: 1.25rem; }
 .ag-legal__dialogo { max-block-size: calc(100dvh - 2rem); }
+.ag-legal__barra .ag-button { padding-inline: var(--ag-space-3); }
+.ag-legal__barra [data-editor-legal-atras],
+.ag-legal__barra [data-editor-legal-adelante] { flex: 0 0 2.75rem; justify-content: center; min-inline-size: 0; padding-inline: 0; }

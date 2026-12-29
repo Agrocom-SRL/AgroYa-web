@@ -24,7 +24,12 @@ function iniciar(formulario) {
     let enviando = false;
     const FORMATO = 'application/x-ag-legal';
     let siguiente = Date.now();
-    const pila = [];
+    const pasado = [];
+    const futuro = [];
+    let grupo = null;
+    let momento = 0;
+    let previoSnap = null;
+    let porPuntero = false;
     const barra = raiz.querySelector('[data-editor-legal-barra]');
 
     const el = (etiqueta, clase, texto) => {
@@ -77,54 +82,50 @@ function iniciar(formulario) {
         nodo.dataset.vacio = nombre;
         pintar(nodo, texto);
         let previo = leer(nodo);
-        let alEnfocar = previo;
-        const volverA = (valor) => () => {
-            pintar(nodo, valor);
-            previo = valor;
-            alCambiar();
-            marcarSucio();
-            nodo.focus();
-        };
         nodo.releer = () => { previo = leer(nodo); };
-        nodo.addEventListener('focus', () => { alEnfocar = leer(nodo); });
-        nodo.addEventListener('input', () => {
+
+        // Escribir se agrupa por pausa o cambio de bloque; vaciar o borrar un dato automático es su propio paso.
+        const cambiado = (propio) => {
             const ahora = leer(nodo);
-            // Vaciar un texto o borrar un dato automático se avisa, con vuelta atrás.
-            if (!ahora.trim() && previo.trim()) {
-                avisar(t.vaciado.replace(':que', nombre), volverA(alEnfocar.trim() ? alEnfocar : previo));
-            } else if (contarMarcas(ahora) < contarMarcas(previo)) {
-                avisar(t.sin_marca, volverA(previo));
+            const vaciado = !ahora.trim() && previo.trim();
+            const sinMarca = contarMarcas(ahora) < contarMarcas(previo);
+            if (propio || vaciado || sinMarca || grupo !== nodo || Date.now() - momento > 700) {
+                apilar(previoSnap);
             }
+            grupo = propio || vaciado || sinMarca ? null : nodo;
+            momento = Date.now();
             previo = ahora;
             alCambiar();
             marcarSucio();
-        });
+            if (vaciado) avisar(t.vaciado.replace(':que', nombre));
+            else if (sinMarca) avisar(t.sin_marca);
+            else ocultarAviso();
+        };
+
         // Solo texto: ni saltos, ni formato, ni HTML pegado o soltado.
         nodo.addEventListener('beforeinput', (e) => {
             if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
                 e.preventDefault();
                 partirEn.enter?.(nodo);
+            } else if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+                e.preventDefault();
+                (e.inputType === 'historyUndo' ? deshacer : rehacer)();
             } else if (e.inputType.startsWith('format')) {
                 e.preventDefault();
+            } else {
+                previoSnap = tomar(nodo);
             }
         });
+        nodo.addEventListener('input', () => cambiado(false));
         nodo.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace' && partirEn.unir && alInicio(nodo) && partirEn.unir(nodo)) e.preventDefault();
         });
-        nodo.addEventListener('paste', (e) => {
-            e.preventDefault();
-            const propio = e.clipboardData.getData(FORMATO);
-            const plano = e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t/g, ' ');
-            nodo.focus();
-            if (!propio) {
-                document.execCommand('insertText', false, plano);
-                return;
-            }
-            // Lo copiado dentro del editor vuelve con sus datos automáticos.
+        // Cambia el texto de la selección y deja el cursor después.
+        const reemplazar = (rango, nuevo) => {
+            previoSnap = tomar(nodo);
             const molde = el('span');
-            pintar(molde, propio);
+            pintar(molde, nuevo);
             const ultimo = molde.lastChild;
-            const rango = getSelection().getRangeAt(0);
             rango.deleteContents();
             const trozo = document.createDocumentFragment();
             trozo.append(...molde.childNodes);
@@ -133,7 +134,16 @@ function iniciar(formulario) {
             rango.collapse(true);
             getSelection().removeAllRanges();
             getSelection().addRange(rango);
-            nodo.dispatchEvent(new Event('input', { bubbles: true }));
+            cambiado(true);
+        };
+        nodo.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const propio = e.clipboardData.getData(FORMATO);
+            const plano = e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t/g, ' ');
+            nodo.focus();
+            const pegado = propio || plano;
+            if (!pegado || !getSelection().rangeCount) return;
+            reemplazar(getSelection().getRangeAt(0), pegado);
         });
         nodo.addEventListener('drop', (e) => e.preventDefault());
         const copiar = (e) => {
@@ -147,12 +157,7 @@ function iniciar(formulario) {
             e.preventDefault();
             e.clipboardData.setData('text/plain', trozo.textContent);
             e.clipboardData.setData(FORMATO, leer(trozo));
-            if (e.type === 'cut') {
-                seleccion.removeAllRanges();
-                seleccion.addRange(rango);
-                rango.deleteContents();
-                nodo.dispatchEvent(new Event('input', { bubbles: true }));
-            }
+            if (e.type === 'cut') reemplazar(rango, '');
         };
         nodo.addEventListener('copy', copiar);
         nodo.addEventListener('cut', copiar);
@@ -179,17 +184,173 @@ function iniciar(formulario) {
         getSelection().addRange(rango);
     }
 
-    // ---------- Deshacer, varios niveles ----------
-    function mostrarDeshacer() {
-        cajaDeshacer.hidden = pila.length === 0;
-        cajaDeshacer.querySelector('span').textContent = pila.at(-1)?.mensaje ?? '';
+    // ---------- Un solo historial: fotos del documento completo antes de cada operación ----------
+    const editables = () => [...formulario.querySelectorAll('.ag-editor-legal__hoja [contenteditable=true]')];
+    const CAMPOS = ['parrafos', 'items', 'preguntas', 'parrafos_finales'];
+
+    function fotoCampo(envoltura) {
+        const campo = envoltura.querySelector('input, textarea');
+        const caja = envoltura.nextElementSibling;
+        const elementos = [...caja.querySelectorAll('.ag-editor-legal__elemento')].map((e) => {
+            const textos = [...e.querySelectorAll('[contenteditable=true]')];
+            return { t: textos.map(leer), p: textos[0].dataset.pegado ?? '' };
+        });
+        const titular = caja.matches('.ag-editor-legal__encabezado') ? leer(caja.querySelector('[contenteditable]')) : null;
+        return { v: campo.value, e: elementos, h: titular, err: envoltura.dataset.error ?? '' };
     }
 
-    function avisar(mensaje, deshacer) {
-        pila.push({ mensaje, deshacer });
-        mostrarDeshacer();
+    // `afectado` es el bloque donde queda el cursor al volver a esta foto.
+    function tomar(afectado = document.activeElement) {
+        const nodos = editables();
+        const nodo = afectado?.matches?.('[contenteditable=true]') ? afectado : afectado?.querySelector?.('[contenteditable=true]');
+        const indice = nodos.indexOf(nodo);
+        let cursor = null;
+        const seleccion = getSelection();
+        if (indice >= 0 && seleccion.rangeCount && nodo.contains(seleccion.anchorNode)) {
+            const rango = document.createRange();
+            rango.selectNodeContents(nodo);
+            rango.setEnd(seleccion.anchorNode, seleccion.anchorOffset);
+            cursor = leer(rango.cloneContents()).length;
+        }
+        const documento = JSON.stringify({
+            titulo: fotoCampo(campoDe(hoja, 'titulo')),
+            introduccion: fotoCampo(campoDe(hoja, 'introduccion')),
+            pestana: formulario.querySelector('[name="titulo_pestana"]').value,
+            secciones: [...lista.querySelectorAll(':scope > [data-editor-legal-seccion]')].map((s) => ({
+                k: s.dataset.clave,
+                c: s.querySelector('[data-condicionales]').value,
+                titulo: fotoCampo(campoDe(s, 'titulo')),
+                ...Object.fromEntries(CAMPOS.map((n) => [n, fotoCampo(campoDe(s, n))])),
+            })),
+        });
+        return { documento, indice, cursor };
+    }
+
+    const botonAtras = raiz.querySelector('[data-editor-legal-atras]');
+    const botonAdelante = raiz.querySelector('[data-editor-legal-adelante]');
+    const botones = () => {
+        botonAtras.disabled = pasado.length === 0;
+        botonAdelante.disabled = futuro.length === 0;
+    };
+
+    function apilar(foto) {
+        if (!foto) return;
+        pasado.push(foto);
+        futuro.length = 0;
+        botones();
+    }
+
+    // Antes de una operación que no es escribir.
+    function antes(afectado) {
+        grupo = null;
+        ocultarAviso();
+        apilar(tomar(afectado));
+    }
+
+    function ocultarAviso() {
+        cajaDeshacer.hidden = true;
+    }
+
+    function avisar(mensaje) {
+        cajaDeshacer.querySelector('span').textContent = mensaje;
+        cajaDeshacer.hidden = false;
         anunciar(mensaje);
     }
+
+    function restaurar(foto) {
+        const d = JSON.parse(foto.documento);
+        const contenedor = raiz.closest('.ag-panel__content') ?? document.scrollingElement;
+        const arriba = contenedor.scrollTop;
+        const poner = (envoltura, dato, tipo) => {
+            envoltura.querySelector('input, textarea').value = dato.v;
+            envoltura.dataset.error = dato.err;
+            const caja = envoltura.nextElementSibling;
+            if (caja.matches('.ag-editor-legal__encabezado')) {
+                const nodo = caja.querySelector('[contenteditable]');
+                pintar(nodo, dato.h);
+                nodo.releer();
+            } else if (tipo) {
+                caja.rellenar(dato.e);
+            }
+        };
+        poner(campoDe(hoja, 'titulo'), d.titulo);
+        poner(campoDe(hoja, 'introduccion'), d.introduccion, true);
+        formulario.querySelector('[name="titulo_pestana"]').value = d.pestana;
+
+        const actuales = new Map([...lista.querySelectorAll(':scope > [data-editor-legal-seccion]')].map((s) => [s.dataset.clave, s]));
+        lista.replaceChildren(...d.secciones.map((s) => {
+            let seccion = actuales.get(s.k);
+            if (!seccion) {
+                seccion = moldeDeSeccion(s.k);
+                lista.append(seccion);
+                prepararSeccion(seccion);
+            }
+            seccion.querySelector('[data-condicionales]').value = s.c;
+            poner(campoDe(seccion, 'titulo'), s.titulo);
+            CAMPOS.forEach((n) => poner(campoDe(seccion, n), s[n], true));
+            return seccion;
+        }));
+
+        contenedor.scrollTop = arriba;
+        const nodo = editables()[foto.indice];
+        if (nodo) {
+            nodo.focus({ preventScroll: true });
+            ponerEn(nodo, foto.cursor);
+            nodo.scrollIntoView({ block: 'nearest' });
+        }
+        grupo = null;
+        ocultarAviso();
+        marcarSucio();
+    }
+
+    // Cursor a `posicionTexto` caracteres del texto guardado (una etiqueta cuenta lo que mide su marcador).
+    function ponerEn(nodo, posicionTexto) {
+        const rango = document.createRange();
+        rango.selectNodeContents(nodo);
+        rango.collapse(false);
+        if (posicionTexto !== null) {
+            let resta = posicionTexto;
+            for (const hijo of nodo.childNodes) {
+                const largo = hijo.dataset?.marca?.length ?? hijo.textContent.length;
+                if (resta <= largo) {
+                    if (hijo.nodeType === Node.TEXT_NODE) rango.setStart(hijo, resta);
+                    else if (resta === 0) rango.setStartBefore(hijo);
+                    else rango.setStartAfter(hijo);
+                    rango.collapse(true);
+                    break;
+                }
+                resta -= largo;
+            }
+        }
+        getSelection().removeAllRanges();
+        getSelection().addRange(rango);
+    }
+
+    function viajar(desde, hacia, mensaje) {
+        const actual = tomar();
+        let foto = desde.pop();
+        // Un paso que no cambió nada se salta.
+        while (foto && foto.documento === actual.documento) foto = desde.pop();
+        botones();
+        if (!foto) return;
+        hacia.push({ documento: actual.documento, indice: foto.indice, cursor: foto.cursor });
+        restaurar(foto);
+        botones();
+        anunciar(mensaje);
+    }
+
+    const deshacer = () => viajar(pasado, futuro, t.restaurado);
+    const rehacer = () => viajar(futuro, pasado, t.rehecho);
+
+    botonAtras.addEventListener('click', deshacer);
+    botonAdelante.addEventListener('click', rehacer);
+    cajaDeshacer.querySelector('button').addEventListener('click', deshacer);
+    document.addEventListener('keydown', (e) => {
+        const tecla = e.key.toLowerCase();
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || (tecla !== 'z' && tecla !== 'y') || raiz.querySelector('dialog[open]')) return;
+        e.preventDefault();
+        (tecla === 'y' || e.shiftKey ? rehacer : deshacer)();
+    });
 
     // ---------- Botones, mover, quitar ----------
     function boton(icono, nombre, clase = '') {
@@ -212,6 +373,7 @@ function iniciar(formulario) {
         const otro = sentido < 0 ? nodo.previousElementSibling : nodo.nextElementSibling;
         if (!otro) return;
         const foco = document.activeElement;
+        antes(nodo);
         nodo.parentElement.insertBefore(nodo, sentido < 0 ? otro : otro.nextElementSibling);
         foco?.focus();
         posicion(nodo, que);
@@ -220,25 +382,13 @@ function iniciar(formulario) {
     }
 
     function quitar(nodo, que, cambio) {
-        const padre = nodo.parentElement;
-        const despues = nodo.nextElementSibling;
+        antes(nodo);
         nodo.remove();
         cambio();
         marcarSucio();
-        avisar(t.quitado.replace(':que', que), () => {
-            padre.insertBefore(nodo, despues?.parentElement === padre ? despues : null);
-            cambio();
-            marcarSucio();
-            nodo.querySelector('[contenteditable=true]')?.focus();
-        });
+        avisar(t.quitado.replace(':que', que));
         cajaDeshacer.querySelector('button').focus({ preventScroll: true });
     }
-
-    cajaDeshacer.querySelector('button').addEventListener('click', () => {
-        pila.pop()?.deshacer();
-        mostrarDeshacer();
-        anunciar(t.restaurado);
-    });
 
     // Arrastre con ratón, dedo o lápiz (Pointer Events), y flechas sobre el asa.
     function arrastrable(asa, nodo, que, cambio) {
@@ -267,7 +417,9 @@ function iniciar(formulario) {
                 if (nodo.nextElementSibling !== destino) padre.insertBefore(nodo, destino);
             };
             // Recién al mover se pliegan las secciones, sin que el asa se vaya de debajo del puntero.
+            let fotoPrevia = null;
             const empezar = () => {
+                fotoPrevia = tomar(nodo);
                 nodo.classList.add('ag-editor-legal--arrastrando');
                 if (nodo.matches('[data-editor-legal-seccion]')) {
                     const arriba = asa.getBoundingClientRect().top;
@@ -308,6 +460,9 @@ function iniciar(formulario) {
                 contenedor.scrollTop += asa.getBoundingClientRect().top - arriba;
                 asa.focus({ preventScroll: true });
                 if ([...padre.children].indexOf(nodo) !== antes) {
+                    grupo = null;
+                    ocultarAviso();
+                    apilar(fotoPrevia);
                     posicion(nodo, que);
                     cambio();
                     marcarSucio();
@@ -390,18 +545,24 @@ function iniciar(formulario) {
                 const seleccion = getSelection();
                 if (!seleccion.rangeCount) return;
                 const rango = seleccion.getRangeAt(0);
+                const conSeleccion = !rango.collapsed;
+                antes(nodo);
                 rango.deleteContents();
                 rango.setEnd(nodo, nodo.childNodes.length);
                 const cola = leer(rango.extractContents());
                 const elemento = nodo.closest('.ag-editor-legal__elemento');
                 const nuevo = crear(cola);
                 elemento.after(nuevo);
-                // Si el corte fue dentro de una palabra, al unir no se agrega espacio.
-                if (!/\s$/.test(leer(nodo)) && !/^\s/.test(cola)) texto(nuevo).dataset.pegado = '1';
+                // Si el corte fue dentro de una palabra, al unir sin haber tocado nada no se agrega espacio.
+                const cabeza = leer(nodo);
+                if (/\p{L}|\p{N}/u.test(cabeza.slice(-1)) && /\p{L}|\p{N}/u.test(cola.charAt(0)) && !conSeleccion) {
+                    texto(nuevo).dataset.pegado = `${cabeza}\u0001${cola}`;
+                }
                 nodo.releer();
                 cambio();
                 marcarSucio();
                 ponerCursor(texto(nuevo));
+                if (conSeleccion) avisar(t.seleccion_quitada);
             },
             unir(nodo) {
                 const elemento = nodo.closest('.ag-editor-legal__elemento');
@@ -410,7 +571,8 @@ function iniciar(formulario) {
                 const destino = texto(anterior);
                 const a = leer(destino);
                 const b = leer(nodo);
-                const espacio = a && b && !/\s$/.test(a) && !/^\s/.test(b) && !nodo.dataset.pegado ? ' ' : '';
+                antes(nodo);
+                const espacio = a && b && !/\s$/.test(a) && !/^(\s|[,.;!?)\]»])/.test(b) && nodo.dataset.pegado !== `${a}\u0001${b}` ? ' ' : '';
                 pintar(destino, a);
                 const corte = destino.lastChild;
                 const cola = el('span');
@@ -430,9 +592,22 @@ function iniciar(formulario) {
             return elemento;
         };
         def.partir(campo.value).forEach((dato) => elementos.append(crear(dato)));
+        caja.rellenar = (fotos) => {
+            elementos.replaceChildren(...fotos.map((f) => {
+                const dato = tipo === 'preguntas' ? { pregunta: f.t[0], respuesta: f.t[1], enlace: f.t.length > 2 ? f.t[2] : null } : f.t[0];
+                const elemento = crear(dato);
+                // Un enlace que se dejó vacío conserva su casilla.
+                if (f.t.length > 2 && !f.t[2]) {
+                    texto(elemento).parentElement.append(editable('p', '', t.enlace, cambio));
+                }
+                if (f.p) texto(elemento).dataset.pegado = f.p;
+                return elemento;
+            }));
+        };
         const agregar = el('button', 'ag-editor-legal__agregar', `+ ${textoBoton}`);
         agregar.type = 'button';
         agregar.addEventListener('click', () => {
+            antes(elementos.lastElementChild);
             const nuevo = crear();
             elementos.append(nuevo);
             nuevo.querySelector('[contenteditable=true]').focus();
@@ -463,10 +638,15 @@ function iniciar(formulario) {
 
     const campoDe = (nodo, nombre) => nodo.querySelector(`:scope > [data-campo="${nombre}"]`);
 
-    function insertarSeccion(antesDe) {
+    function moldeDeSeccion(clave) {
         const molde = el('div');
-        molde.innerHTML = plantilla.innerHTML.replaceAll('__INDICE__', `n${siguiente++}`);
-        const seccion = molde.querySelector('[data-editor-legal-seccion]');
+        molde.innerHTML = plantilla.innerHTML.replaceAll('__INDICE__', clave);
+        return molde.querySelector('[data-editor-legal-seccion]');
+    }
+
+    function insertarSeccion(antesDe) {
+        antes(antesDe);
+        const seccion = moldeDeSeccion(`n${siguiente++}`);
         lista.insertBefore(seccion, antesDe);
         prepararSeccion(seccion);
         seccion.querySelector('[contenteditable=true]').focus();
@@ -475,6 +655,7 @@ function iniciar(formulario) {
     }
 
     function prepararSeccion(seccion) {
+        seccion.dataset.clave = seccion.querySelector('[data-condicionales]').name.match(/secciones\[([^\]]*)\]/)[1];
         const cabecera = seccion.querySelector('.ag-editor-legal__seccion-cabecera');
         cabecera.querySelector('.ag-editor-legal__seccion-acciones').replaceWith(herramientas(seccion, t.seccion, () => {}));
         titulo(campoDe(seccion, 'titulo'), 'h2', t.titulo_seccion);
@@ -517,40 +698,68 @@ function iniciar(formulario) {
     zona(campoDe(hoja, 'introduccion'), 'parrafos', t.agregar_parrafo);
     lista.querySelectorAll(':scope > [data-editor-legal-seccion]').forEach(prepararSeccion);
     formulario.querySelector('[data-editor-legal-accion="agregar"]').addEventListener('click', () => insertarSeccion(null));
-    formulario.querySelector('[name="titulo_pestana"]').addEventListener('input', marcarSucio);
+    const pestana = formulario.querySelector('[name="titulo_pestana"]');
+    pestana.addEventListener('beforeinput', () => { previoSnap = tomar(); });
+    pestana.addEventListener('input', () => {
+        if (grupo !== pestana || Date.now() - momento > 700) apilar(previoSnap);
+        grupo = pestana;
+        momento = Date.now();
+        ocultarAviso();
+        marcarSucio();
+    });
     if (formulario.dataset.sinGuardar === '1') marcarSucio();
 
     // Antes de salir de la página se comprueba la sesión: si venció, no se envía y no se pierde nada.
     const avisoSesion = raiz.querySelector('[data-editor-legal-sesion]');
+    const textoSesion = avisoSesion.querySelector('[data-sesion-texto]');
+    const textoVencida = textoSesion.textContent;
     async function sesionViva() {
+        let sinPermiso = false;
         try {
             const r = await fetch(formulario.dataset.urlSesion, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            sinPermiso = r.status === 403;
             const { token } = await r.json();
             if (!r.ok || !token) throw new Error();
             raiz.querySelectorAll('input[name="_token"]').forEach((i) => { i.value = token; });
             avisoSesion.hidden = true;
             return true;
         } catch {
+            textoSesion.textContent = sinPermiso ? t.sin_permiso : textoVencida;
+            avisoSesion.querySelector('a').hidden = sinPermiso;
             avisoSesion.hidden = false;
             avisoSesion.scrollIntoView({ block: 'center' });
             return false;
         }
     }
+    // Un envío a la vez: el doble clic no manda dos.
+    const envios = () => raiz.querySelectorAll('button[form="ag-editor-legal-form"], [data-publicar-confirmar]');
     const enviarConSesion = (f) => f.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (enviando) return;
+        enviando = true;
+        envios().forEach((b) => { b.disabled = true; });
         if (!(await sesionViva())) {
+            enviando = false;
+            envios().forEach((b) => { b.disabled = false; });
             f.closest('dialog')?.close();
             return;
         }
-        enviando = true;
         f.submit();
     });
     enviarConSesion(formulario);
     raiz.querySelectorAll('[data-editor-legal-dialogo-publicar] form').forEach(enviarConSesion);
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        enviando = false;
+        envios().forEach((b) => { b.disabled = false; });
+    });
 
     // El foco nunca queda debajo de la barra fija.
+    // Con puntero no se desplaza: movería lo que se está por tocar.
+    window.addEventListener('pointerdown', () => { porPuntero = true; }, true);
+    ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, () => setTimeout(() => { porPuntero = false; }), true));
     raiz.addEventListener('focusin', (e) => {
-        if (barra.contains(e.target) || e.target.closest('dialog') || raiz.querySelector('.ag-editor-legal--arrastrando')) return;
+        if (porPuntero || barra.contains(e.target) || e.target.closest('dialog') || raiz.querySelector('.ag-editor-legal--arrastrando')) return;
         requestAnimationFrame(() => {
             const tapado = barra.getBoundingClientRect().bottom + 8 - e.target.getBoundingClientRect().top;
             const contenedor = raiz.closest('.ag-panel__content');

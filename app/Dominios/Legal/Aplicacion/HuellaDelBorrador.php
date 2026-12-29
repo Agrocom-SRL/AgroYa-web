@@ -10,10 +10,11 @@ use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
  */
 final class HuellaDelBorrador
 {
-    public static function de(LegDocumento $documento): string
+    /** `$bloqueando` dentro de la transacción: lee lo último confirmado, no la foto de la transacción. */
+    public static function de(LegDocumento $documento, bool $bloqueando = false): string
     {
-        $version = $documento->versiones()->borradores()->latest('id')->first()
-            ?? $documento->versiones()->publicadas()->latest('publicada_en')->latest('id')->first();
+        $version = $documento->versiones()->borradores()->latest('id')->when($bloqueando, fn ($q) => $q->lockForUpdate())->first()
+            ?? $documento->versiones()->publicadas()->latest('publicada_en')->latest('id')->when($bloqueando, fn ($q) => $q->lockForUpdate())->first();
 
         return hash('sha256', (string) json_encode(
             $version === null ? null : [$version->id, $version->publicada_en === null, $version->contenido],

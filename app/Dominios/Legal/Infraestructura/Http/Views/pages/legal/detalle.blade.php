@@ -98,6 +98,8 @@
                         <div class="ag-legal__barra" data-editor-legal-barra>
                             <p class="ag-legal__estado" data-editor-legal-estado role="status">{{ $borrador ? __('legal.panel.visual.borrador_guardado_en', ['version' => $borrador->version]) : __('legal.panel.visual.sin_borrador') }}</p>
                             <div class="ag-legal__botones">
+                                <x-atoms.button variant="neutral-outline" icon="undo" class="ag-legal__solo-js" data-editor-legal-atras disabled :aria-label="__('legal.panel.visual.deshacer')" :title="__('legal.panel.visual.deshacer')" />
+                                <x-atoms.button variant="neutral-outline" icon="redo" class="ag-legal__solo-js" data-editor-legal-adelante disabled :aria-label="__('legal.panel.visual.rehacer')" :title="__('legal.panel.visual.rehacer')" />
                                 <x-atoms.button type="submit" variant="primary" icon="save" form="ag-editor-legal-form">{{ __('legal.panel.guardar_borrador') }}</x-atoms.button>
                                 <x-atoms.button variant="outline" icon="visibility" class="ag-legal__solo-js" data-editor-legal-previa>{{ __('legal.panel.visual.vista_previa') }}</x-atoms.button>
                                 @if ($borrador)
@@ -110,7 +112,7 @@
                             </div>
                         </div>
                         <p class="ag-editor-legal__nota ag-editor-legal__nota--error" data-editor-legal-sesion role="alert" hidden>
-                            {{ __('legal.panel.visual.sesion_vencida') }}
+                            <span data-sesion-texto>{{ __('legal.panel.visual.sesion_vencida') }}</span>
                             <a href="{{ route('login.form') }}" target="_blank" rel="noopener">{{ __('legal.panel.visual.ingresar') }}</a>
                         </p>
                         <p class="ag-visualmente-oculto" aria-live="polite" data-editor-legal-anuncio></p>

@@ -28,7 +28,7 @@ final class GuardarBorradorDeDocumento
         return DB::transaction(function () use ($documentoClave, $contenido, $huella): LegVersion {
             $documento = LegDocumento::query()->where('clave', $documentoClave)->lockForUpdate()->firstOrFail();
 
-            if ($huella !== null && ! hash_equals(HuellaDelBorrador::de($documento), $huella)) {
+            if ($huella !== null && ! hash_equals(HuellaDelBorrador::de($documento, bloqueando: true), $huella)) {
                 throw new BorradorCambiado;
             }
 
@@ -39,7 +39,7 @@ final class GuardarBorradorDeDocumento
     /** @param  array<string, mixed>  $contenido */
     private function escribir(LegDocumento $documento, array $contenido): LegVersion
     {
-        $borrador = $documento->versiones()->borradores()->latest('id')->first();
+        $borrador = $documento->versiones()->borradores()->latest('id')->lockForUpdate()->first();
 
         if ($borrador !== null) {
             $borrador->update(['contenido' => $contenido]);
@@ -79,6 +79,7 @@ final class GuardarBorradorDeDocumento
         $anio = (int) Carbon::now()->format('Y');
 
         $numero = $documento->versiones()
+            ->lockForUpdate()
             ->get()
             ->filter(fn (LegVersion $version): bool => str_starts_with($version->version, "{$anio}-"))
             ->map(fn (LegVersion $version): int => (int) (explode('-', $version->version)[1] ?? 0))
