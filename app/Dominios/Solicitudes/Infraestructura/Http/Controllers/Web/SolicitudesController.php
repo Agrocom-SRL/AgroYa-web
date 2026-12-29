@@ -6,9 +6,11 @@ use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Flota\Contratos\RelacionesDeFlota;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarTrabajo;
@@ -116,7 +118,7 @@ final class SolicitudesController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
-        $solicitud->load(['terreno', 'cliente', 'historial']);
+        $solicitud->load(['terreno.fotos', 'cliente', 'historial']);
         $cascara = $this->autorizacion->cascara($request);
         $puedeVerSeguimiento = $this->autorizacion->tienePermiso($request, self::PERMISO_SEGUIMIENTO);
 
@@ -142,7 +144,33 @@ final class SolicitudesController
             'lineaDeTiempo' => $this->lineaDeTiempo($solicitud, $cuentas, $cascara['zonaHoraria'] ?? null),
             'contexto' => $contexto->porIds([$solicitud->id])[$solicitud->id] ?? null,
             'ubicacion' => $this->ubicacion($solicitud, $ubicaciones),
+            'relaciones' => $this->relaciones($request, $solicitud, $proveedores),
         ]);
+    }
+
+    /**
+     * Las tarjetas «Quiénes y qué»: cada destino con su permiso; sin él, la tarjeta no salta ni trae su foto.
+     *
+     * @return array<string, mixed>
+     */
+    private function relaciones(Request $request, SolicitudServicio $solicitud, LecturaProveedores $proveedores): array
+    {
+        $puede = fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso);
+        $fotos = app(FotosDePerfil::class);
+        $equipo = $solicitud->equipo_id === null ? null : (app(RelacionesDeFlota::class)->equipos([$solicitud->equipo_id])[$solicitud->equipo_id] ?? null);
+        $operador = $equipo === null ? null : $proveedores->operador($equipo->operadorId);
+
+        return [
+            'verCliente' => $puede('solicitudes.cliente.ver'),
+            'verOperador' => $puede('proveedores.operador.ver'),
+            'verProveedor' => $puede('proveedores.proveedor.ver'),
+            'verPropiedad' => $puede('solicitudes.propiedad.ver'),
+            'verDron' => $puede('flota.dron.ver'),
+            'fotoCliente' => $puede('solicitudes.cliente.ver') ? $fotos->urlDe($solicitud->cliente->usuario_id) : null,
+            'fotoOperador' => $operador !== null && $puede('proveedores.operador.ver') ? $fotos->urlDe($operador->usuarioId) : null,
+            'operador' => $operador,
+            'equipo' => $equipo,
+        ];
     }
 
     public function cancelar(CancelarSolicitudRequest $request, SolicitudServicio $solicitud, CancelarSolicitud $cancelar): RedirectResponse

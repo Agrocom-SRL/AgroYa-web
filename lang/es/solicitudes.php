@@ -644,4 +644,24 @@ return [
         'eliminacion_ejecutada' => 'Ejecutada',
         'eliminacion_ejecutar_desde' => 'Se ejecutará desde',
     ],
+
+    // Tarjetas de relación entre fichas.
+    'relaciones' => [
+        'titulo' => 'Quiénes y qué',
+        'cliente' => 'Cliente',
+        'operador' => 'Operador',
+        'propiedad' => 'Propiedad',
+        'dron' => 'Dron',
+        'solicitud' => 'Solicitud',
+        'trabajo' => 'Trabajo',
+        'sin_operador' => 'Sin operador todavía',
+        'sin_dron' => 'Aún no hay dron',
+        'tanque' => 'Tanque de :litros L',
+        'fotos_propiedad' => 'Fotos de la propiedad',
+        'fotos_dron' => 'Fotos del dron',
+        'propiedades' => 'Propiedades',
+        'propiedades_vacio' => 'Todavía no registró propiedades.',
+        'trabajos' => 'Trabajos',
+        'trabajos_vacio' => 'Todavía no hay trabajos.',
+    ],
 ];

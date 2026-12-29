@@ -46,6 +46,7 @@ beforeEach(function () {
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
         'create_sec_usuario_preferencias_table',
+        'create_sol_terreno_fotos_table',
         'create_sol_clientes_table',
         'create_prv_proveedores_table',
         'create_neg_ofertas_table',
@@ -139,7 +140,7 @@ test('la disposición de los lotes es un campo con etiqueta y valor, y «—» s
     $sinDato = detalleRenderizar($id);
 
     expect($sinDato)->toContain('Disposición de los lotes')
-        ->and($sinDato)->toContain('9 campos');
+        ->and($sinDato)->toContain('7 campos');
 
     DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['disposicion_lotes' => 'separados']);
     $html = detalleRenderizar($id);

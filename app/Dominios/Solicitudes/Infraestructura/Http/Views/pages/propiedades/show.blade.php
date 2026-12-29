@@ -27,6 +27,8 @@
         :vista-actual="$terreno->nombre"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="$terreno->nombre"
                 :subtitle="__('solicitudes.propiedades.detalle_subtitulo', ['cliente' => $terreno->cliente->razon_social ?? '—'])"
@@ -43,7 +45,23 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.propiedades.seccion_terreno')" :count="trans_choice('solicitudes.panel.campos_contador', 8, ['cantidad' => 8])">
+                @if ($terreno->cliente)
+                    <x-molecules.form-section accent="primary-2" :title="__('solicitudes.relaciones.cliente')">
+                        <div class="ag-form-section__field--full ag-relaciones">
+                            <x-molecules.tarjeta-relacion
+                                :tipo="__('solicitudes.relaciones.cliente')"
+                                :nombre="$terreno->cliente->razon_social"
+                                :detalle="$terreno->cliente->telefono"
+                                :foto="$fotoCliente ? url($fotoCliente) : null"
+                                icono="person"
+                                :href="$puedeVerCliente ? route('panel.cuentas.clientes.show', $terreno->cliente) : null"
+                                :origen="$terreno->nombre"
+                            />
+                        </div>
+                    </x-molecules.form-section>
+                @endif
+
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.propiedades.seccion_terreno')" :count="trans_choice('solicitudes.panel.campos_contador', 7, ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.propiedades.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $terreno->nombre }}</p>
@@ -51,16 +69,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.propiedades.campo_cultivo') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $terreno->cultivo ?? '—' }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.propiedades.campo_cliente') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            @if ($puedeVerCliente && $terreno->cliente)
-                                <a href="{{ route('panel.cuentas.clientes.show', $terreno->cliente) }}" class="ag-detalle__link">{{ $terreno->cliente->razon_social }}</a>
-                            @else
-                                {{ $terreno->cliente->razon_social ?? '—' }}
-                            @endif
-                        </p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_municipio') }}</p>
@@ -114,18 +122,20 @@
                         @if ($solicitudes->isEmpty())
                             <p class="ag-detalle__campo-valor">{{ __('solicitudes.propiedades.solicitudes_vacio') }}</p>
                         @else
-                            <ul class="ag-detalle__lista">
+                            <div class="ag-relaciones">
                                 @foreach ($solicitudes as $solicitud)
-                                    <li>
-                                        @if ($puedeVerSolicitudes)
-                                            <a href="{{ route('panel.solicitudes.show', $solicitud) }}">{{ __('solicitudes.panel.detalle_titulo', ['id' => $solicitud->id]) }}</a>
-                                        @else
-                                            {{ __('solicitudes.panel.detalle_titulo', ['id' => $solicitud->id]) }}
-                                        @endif
-                                        · <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
-                                    </li>
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.solicitud')"
+                                        :nombre="__('solicitudes.panel.detalle_titulo', ['id' => $solicitud->id])"
+                                        :detalle="number_format((float) $solicitud->hectareas_solicitadas, 2, ',', '.').' ha'"
+                                        icono="request_quote"
+                                        :estado="__('solicitudes.estado.'.$solicitud->estado->value)"
+                                        :tono="$solicitud->estado->tono()"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.show', $solicitud) : null"
+                                        :origen="$terreno->nombre"
+                                    />
                                 @endforeach
-                            </ul>
+                            </div>
                         @endif
                     </div>
                 </x-molecules.form-section>

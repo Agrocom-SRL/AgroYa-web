@@ -16,6 +16,7 @@ use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
 use App\Dominios\Flota\Aplicacion\ItemsDeRevisionDeFotos;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
+use App\Dominios\Flota\Contratos\RelacionesDeFlota;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
@@ -23,7 +24,9 @@ use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequ
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -150,7 +153,7 @@ final class DronesController
         return redirect()->route('panel.cuentas.drones.show', $dron)->with('estado', __('flota.alta_manual.registrado'));
     }
 
-    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $fotosObligatorias): View
+    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $fotosObligatorias, RelacionesDeFlota $relaciones, TrabajosParaPanel $trabajosParaPanel, FotosDePerfil $fotosDePerfil): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -167,12 +170,24 @@ final class DronesController
 
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
 
+        $equipos = $relaciones->delDron($dron->id);
+        $operadorId = $equipos === [] ? null : $equipos[array_key_first($equipos)]->operadorId;
+        $deLaCuenta = $this->proveedores->operadoresDe($dron->operador_proveedor_id);
+        $persona = $operadorId !== null ? $this->proveedores->operador($operadorId) : (count($deLaCuenta) === 1 ? $deLaCuenta[0] : null);
+        $puedeVerOperador = $this->autorizacion->tienePermiso($request, 'proveedores.operador.ver');
+
         return view('flota::pages.drones.show', [
             ...$cascara,
             'dron' => $dron,
             'dueno' => $this->proveedores->proveedor($dron->dueno_proveedor_id),
             'operador' => $this->proveedores->proveedor($dron->operador_proveedor_id),
             'acciones' => $acciones,
+            'persona' => $persona,
+            'fotoPersona' => $persona !== null && $puedeVerOperador ? $fotosDePerfil->urlDe($persona->usuarioId) : null,
+            'puedeVerOperador' => $puedeVerOperador,
+            'equipos' => $equipos,
+            'trabajos' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver') ? $trabajosParaPanel->deEquipos(array_keys($equipos)) : null,
+            'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
                 DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'estado', 'motivo', 'archivo', 'created_at'])->all(),
                 $puedeRevisarFotos,
