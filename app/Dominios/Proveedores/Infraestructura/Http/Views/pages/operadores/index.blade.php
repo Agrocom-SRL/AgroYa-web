@@ -62,7 +62,7 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado'])
+                $filtrosPanelActivos = collect(['estado', 'nivel', 'orden'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
@@ -86,6 +86,7 @@
                             :value="$filtros['estado']"
                             :placeholder="__('proveedores.filtro_todos')"
                         />
+                        <x-organisms.semaforo-filtros :niveles="$nivelesIndicador" :nivel="$filtros['nivel']" :orden="$filtros['orden']" />
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
@@ -113,11 +114,12 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 1fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
+                        <span role="columnheader">{{ __('indicadores.columna') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
@@ -135,6 +137,7 @@
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
                             </span>
+                            <span role="cell"><x-atoms.semaforo-punto :nivel="$indicadores[$fila->usuario_id]['nivel'] ?? null" /></span>
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions-aprobacion
                                     :acciones="$accionesPorEstado[$fila->estado->value] ?? []"

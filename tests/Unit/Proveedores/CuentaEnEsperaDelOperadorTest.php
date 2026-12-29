@@ -4,6 +4,7 @@ use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Notificaciones\Infraestructura\Broadcast\CuentaActualizada;
 use App\Dominios\Notificaciones\Infraestructura\EmitirCuentaActualizada;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
@@ -183,7 +184,7 @@ test('el listado de operadores filtra a los que están en espera', function () {
     $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
 
     $listado = fn (array $query): array => app(OperadoresController::class)
-        ->index(Request::create('/panel/cuentas/operadores', 'GET', $query), app(LecturaCuentas::class))
+        ->index(Request::create('/panel/cuentas/operadores', 'GET', $query), app(LecturaCuentas::class), app(IndicadoresDeCuentas::class))
         ->getData()['operadores']->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
     expect($listado(['en_espera' => '1']))->toBe([CE_OPERADOR_ID])

@@ -235,6 +235,7 @@
                     </x-templates.lienzo>
                 </div>
             </div>
+            <x-organisms.semaforo-resumen :resumen="$resumenIndicador" />
         </div>
     </x-templates.panel-layout>
 </x-templates.panel-shell>

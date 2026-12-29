@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.cuentas.clientes.index')"
-                        :active-count="$filtros['estado'] ? 1 : 0"
+                        :active-count="count(array_filter([$filtros['estado'], $filtros['nivel'], $filtros['orden']]))"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -69,6 +69,7 @@
                             :value="$filtros['estado']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
                         />
+                        <x-organisms.semaforo-filtros :niveles="$nivelesIndicador" :nivel="$filtros['nivel']" :orden="$filtros['orden']" />
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
@@ -95,13 +96,14 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_cliente') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_estado') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_calificacion') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_alta') }}</span>
+                        <span role="columnheader">{{ __('indicadores.columna') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
@@ -125,6 +127,7 @@
                                 @endif
                             </span>
                             <span role="cell">{{ $cliente->created_at->format('d/m/Y') }}</span>
+                            <span role="cell"><x-atoms.semaforo-punto :nivel="$indicadores[$cliente->usuario_id]['nivel'] ?? null" /></span>
                             <span role="cell" class="ag-index-table__acciones">
                                 @php
                                     $esPendiente = $cliente->estado->value === 'pendiente';

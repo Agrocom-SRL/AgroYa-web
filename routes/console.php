@@ -120,3 +120,9 @@ Schedule::command('cuentas:limpiar-verificaciones-telefono')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Indicador de color (ADR 0111): la inactividad avanza sola y los hechos salen de la ventana.
+Schedule::command('indicadores:recalcular')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();

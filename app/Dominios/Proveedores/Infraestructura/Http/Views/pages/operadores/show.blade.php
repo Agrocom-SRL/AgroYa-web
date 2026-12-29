@@ -109,6 +109,8 @@
                 </x-molecules.alert-strip>
             @endif
 
+            <x-organisms.semaforo-tarjeta :indicador="$indicador" />
+
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('proveedores.proveedores.kpi_calificacion')"

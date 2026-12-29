@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
@@ -58,8 +59,10 @@ final class OperadoresController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, LecturaCuentas $cuentas): View
+    public function index(Request $request, LecturaCuentas $cuentas, IndicadoresDeCuentas $semaforo): View
     {
+        $nivel = in_array($request->query('nivel'), $semaforo->niveles(), true) ? (string) $request->query('nivel') : null;
+        $orden = in_array($request->query('orden'), ['riesgo', 'inactividad'], true) ? (string) $request->query('orden') : null;
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
@@ -71,6 +74,7 @@ final class OperadoresController
         $empresaFiltrada = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
 
         $operadores = Operador::query()
+            ->tap(fn ($consulta) => $semaforo->aplicar($consulta, 'operador', 'usuario_id', $nivel, $orden))
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($proveedorId !== null, fn ($consulta) => $consulta->where('proveedor_id', $proveedorId))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
@@ -85,6 +89,7 @@ final class OperadoresController
             ->orderBy('created_at')
             ->paginate(15)
             ->withQueryString();
+        $indicadores = $semaforo->deListado($operadores->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());
 
         // F5: Absorber datos del proveedor (razón social, estado) en el listado de operadores.
         // Cargar proveedores y datos relacionados en una sola consulta.
@@ -97,7 +102,9 @@ final class OperadoresController
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => $proveedores->pluck('razon_social', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId],
+            'indicadores' => $indicadores,
+            'nivelesIndicador' => $semaforo->niveles(),
+            'filtros' => ['nivel' => $nivel, 'orden' => $orden, 'q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId],
             'empresaFiltrada' => $empresaFiltrada,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
@@ -124,6 +131,7 @@ final class OperadoresController
         LecturaEliminacionDeUsuario $eliminaciones,
         LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
         LecturaPreferenciasDelOperador $preferenciasOperador,
+        IndicadoresDeCuentas $semaforo,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -181,6 +189,7 @@ final class OperadoresController
 
         return view('proveedores::pages.operadores.show', [
             ...$cascara,
+            'indicador' => $semaforo->deFicha((int) $operador->usuario_id),
             'operador' => $operador,
             'proveedor' => $proveedor,
             'esIndependiente' => $esIndependiente,

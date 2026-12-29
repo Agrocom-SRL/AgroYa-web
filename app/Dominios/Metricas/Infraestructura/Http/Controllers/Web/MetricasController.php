@@ -3,6 +3,7 @@
 namespace App\Dominios\Metricas\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Metricas\Aplicacion\CalcularMetricas;
 use App\Dominios\Metricas\Dominio\PeriodoDeMetricas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -24,7 +25,7 @@ final class MetricasController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, CalcularMetricas $calcular): View
+    public function index(Request $request, CalcularMetricas $calcular, IndicadoresDeCuentas $semaforo): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -33,6 +34,7 @@ final class MetricasController
         return view('metricas::pages.metricas.index', [
             ...$this->autorizacion->cascara($request),
             'metricas' => $calcular->ejecutar($periodo),
+            'resumenIndicador' => $semaforo->resumen(),
             'diasValidos' => PeriodoDeMetricas::DIAS_VALIDOS,
         ]);
     }
