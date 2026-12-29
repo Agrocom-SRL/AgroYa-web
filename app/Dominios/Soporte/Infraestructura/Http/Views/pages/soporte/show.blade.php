@@ -109,8 +109,35 @@
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_autor') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $autor }} · {{ __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $autor }} · {{ $ticket->tipo_cuenta === null ? __('soporte.panel.autor_web') : __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</p>
                     </div>
+                    @if ($ticket->esDeLaWeb())
+                        <div class="ag-detalle__campo ag-form-section__field--full">
+                            <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_contacto') }}</p>
+                            @if ($ticket->datos_borrados_en !== null)
+                                <p class="ag-detalle__campo-valor">{{ __('soporte.panel.datos_borrados') }}</p>
+                            @endif
+                            @if ($ticket->contacto_correo !== null)
+                                <p class="ag-detalle__campo-valor">{{ $ticket->contacto_correo }}</p>
+                            @endif
+                            @if ($ticket->contacto_celular !== null)
+                                <p class="ag-detalle__campo-valor">
+                                    <span style="user-select: all">{{ $ticket->contacto_celular }}</span> ·
+                                    <a href="tel:{{ $ticket->contacto_celular }}">{{ __('soporte.panel.llamar') }}</a> ·
+                                    <a href="https://wa.me/{{ ltrim($ticket->contacto_celular, '+') }}" target="_blank" rel="noopener noreferrer">{{ __('soporte.panel.whatsapp') }}</a>
+                                </p>
+                            @endif
+                        </div>
+                        @if ($posibles !== [])
+                            <div class="ag-detalle__campo ag-form-section__field--full">
+                                <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_podria_ser') }}</p>
+                                @foreach ($posibles as $cuenta)
+                                    <p class="ag-detalle__campo-valor">{{ $cuenta->nombre }}</p>
+                                @endforeach
+                                <p class="ag-detalle__campo-valor">{{ __('soporte.panel.podria_ser_aviso') }}</p>
+                            </div>
+                        @endif
+                    @endif
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_app') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('soporte.panel.app_'.$ticket->app) }}</p>
@@ -163,6 +190,13 @@
                         @if ($puedeResponder)
                             <form id="ticket-mensaje-form" method="POST" action="{{ route('panel.soporte.mensaje', $ticket->id) }}" class="ag-form-section__field--full">
                                 @csrf
+                                @if ($ticket->esDeLaWeb())
+                                    <p class="ag-detalle__campo-valor">
+                                        {{ $ticket->contacto_correo !== null
+                                            ? __('soporte.panel.respuesta_por_correo', ['correo' => $ticket->contacto_correo])
+                                            : __('soporte.panel.respuesta_sin_correo', ['celular' => $ticket->contacto_celular]) }}
+                                    </p>
+                                @endif
                                 <x-atoms.textarea
                                     name="texto"
                                     id="ticket-mensaje-texto"

@@ -1281,6 +1281,10 @@ p {
     margin-bottom: 0.6rem;
 }
 
+.s-soporte__contacto h2 {
+    scroll-margin-top: calc(var(--s-header) + 1rem);
+}
+
 .s-soporte__contacto .s-datos {
     margin-top: 1.25rem;
 }
@@ -1315,6 +1319,101 @@ p {
 
 .s-soporte__enlaces a {
     font-weight: 600;
+}
+
+/* ---------- Formulario público de soporte (ADR 0112) ---------- */
+.s-formulario {
+    max-width: 44rem;
+    margin-bottom: 2.5rem;
+    scroll-margin-top: calc(var(--s-header) + 1rem);
+}
+
+.s-formulario h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.s-formulario__campos {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+@media (min-width: 640px) {
+    .s-formulario__campos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .s-campo--ancho {
+        grid-column: 1 / -1;
+    }
+}
+
+.s-formulario__campos p {
+    margin: 0;
+}
+
+.s-campo {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    font-weight: 600;
+}
+
+.s-campo input,
+.s-campo select,
+.s-campo textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.85rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--s-text);
+    background: var(--s-bg);
+    border: 1px solid var(--s-text2);
+    border-radius: var(--s-radius-sm);
+}
+
+.s-campo [aria-invalid='true'] {
+    border: 2px solid var(--s-peligro);
+}
+
+.s-formulario button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.s-formulario__ayuda {
+    font-size: 0.9rem;
+    color: var(--s-text2);
+}
+
+.s-formulario__errores,
+.s-formulario__confirmacion {
+    margin-top: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--s-radius-sm);
+    overflow-wrap: anywhere;
+}
+
+.s-formulario__errores {
+    background: var(--s-peligro-soft);
+    color: var(--s-peligro-texto);
+}
+
+.s-formulario__errores ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.s-formulario__confirmacion {
+    background: var(--s-primary-soft);
+    color: var(--s-primary-deep);
+}
+
+.s-formulario__trampa {
+    position: absolute;
+    left: -200vw;
 }
 
 /* ---------- Alerta de peligro (lo que no se deshace) ---------- */

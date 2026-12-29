@@ -326,6 +326,7 @@ $checksDelCodigo = [
     'sol_terrenos.limpieza' => $valoresDe(LimpiezaTerreno::class),
     'sol_solicitudes_servicio.limpieza' => $valoresDe(LimpiezaTerreno::class),
     'sol_solicitudes_servicio.disposicion_lotes' => $valoresDe(DisposicionLotes::class),
+    'sop_tickets.app' => ['cliente', 'operador', 'web'],
     'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
     'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
     'neg_solicitud_avisos.resultado' => $valoresDe(ResultadoDeAviso::class),
