@@ -7,6 +7,7 @@ use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use Database\Seeders\Catalogo\SeguridadSeeder;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\SesionDeApp;
 
@@ -65,6 +67,9 @@ beforeEach(function () {
     app()->instance(EnviadorDeCodigo::class, new CorreoDeEliminacionVigente);
     $this->artisan('migrate')->assertSuccessful();
     $this->seed(SeguridadSeeder::class);
+    // Sin un administrador que los reciba no se crean los avisos que nombran a quien se registra.
+    $admin = filaDeEliminacion('sec_usuarios', ['name' => 'Admin', 'username' => 'admin.prueba', 'password' => 'x', 'state' => true, 'type' => 'interno', 'tipo_cuenta' => 'panel']);
+    DB::table('sec_usuario_roles')->insert(['usuario_id' => $admin, 'rol_id' => DB::table('sec_roles')->where('name', 'administrador')->value('id')]);
 });
 
 /** Inserta una fila llenando solo lo obligatorio que no se indique. */
@@ -224,6 +229,13 @@ it('el código no nombra columnas que las migraciones retiraron de todas las tab
 /** Registro real por celular: token de verificación ya confirmado y el endpoint de la app. */
 function registrarYVerificarPorCelular(string $app, string $correo = 'zulema@correo.test'): SecUser
 {
+    pedirRegistroPorCelular($app, $correo)->assertStatus(201);
+
+    return SecUser::query()->where('email', $correo)->where('tipo_cuenta', $app)->firstOrFail();
+}
+
+function pedirRegistroPorCelular(string $app, string $correo = 'zulema@correo.test'): TestResponse
+{
     config(['verificacion.celular.activo' => true]);
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create([
@@ -233,15 +245,13 @@ function registrarYVerificarPorCelular(string $app, string $correo = 'zulema@cor
     ]);
     app('auth')->forgetGuards();
 
-    test()->postJson($app === 'cliente' ? '/api/clientes/registro-por-celular' : '/api/proveedores/registro-por-celular', [
+    return test()->postJson($app === 'cliente' ? '/api/clientes/registro-por-celular' : '/api/proveedores/registro-por-celular', [
         'token_de_verificacion' => $token, 'telefono' => '+59170012345', 'nombre' => 'Zulema', 'apellido' => 'Quiroga',
         'documento_identidad' => ['numero' => '9988776'], 'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
         'uuid_dispositivo' => (string) Str::uuid(),
-    ])->assertStatus(201);
-
-    return SecUser::query()->where('email', $correo)->where('tipo_cuenta', $app)->firstOrFail();
+    ]);
 }
 
 /** @return list<string> columnas donde sigue apareciendo algún dato de la persona */
@@ -282,7 +292,7 @@ function eliminarYVencer(SecUser ...$cuentas): void
 
 it('tras el registro real y la eliminación no queda ningún dato en ninguna tabla', function (string $app) {
     $cuenta = registrarYVerificarPorCelular($app);
-    expect(restosPersonales())->not->toBe([]);
+    expect(restosPersonales())->toContain('ntf_notificaciones.parametros');
 
     eliminarYVencer($cuenta);
 
@@ -319,3 +329,42 @@ it('la migración limpia lo que dejaron las eliminaciones ya ejecutadas y se pue
 
     expect(restosPersonales())->toBe([]);
 });
+
+it('al eliminar a un integrante de un tercero solo se redactan los avisos de sus ofertas', function (string $quien) {
+    $titular = registrarYVerificarPorCelular('proveedor');
+    $proveedor = (int) DB::table('prv_proveedores')->where('usuario_titular_id', $titular->id)->value('id');
+    DB::table('prv_proveedores')->where('id', $proveedor)->update(['tipo' => 'tercero']);
+    Schema::disableForeignKeyConstraints();
+    $integrante = filaDeEliminacion('sec_usuarios', ['name' => 'Matilde Rocha', 'username' => 'matilde', 'state' => true, 'type' => 'interno', 'tipo_cuenta' => 'proveedor']);
+    $operador = filaDeEliminacion('prv_operadores', ['proveedor_id' => $proveedor, 'usuario_id' => $integrante]);
+    $admin = (int) DB::table('sec_usuarios')->where('username', 'admin.prueba')->value('id');
+    $operadorTitular = (int) DB::table('prv_operadores')->where('usuario_id', $titular->id)->value('id');
+    $avisos = [];
+    $cliente = filaDeEliminacion('sol_clientes', ['usuario_id' => 999]);
+
+    foreach (['integrante' => $operador, 'titular' => $operadorTitular] as $de => $operadorId) {
+        $equipo = filaDeEliminacion('flo_equipos', ['proveedor_id' => $proveedor, 'operador_id' => $operadorId, 'dron_id' => filaDeEliminacion('flo_drones', ['dueno_proveedor_id' => $proveedor, 'origen' => 'externo'])]);
+        $solicitud = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => $cliente, 'estado' => 'finalizada']);
+        $oferta = filaDeEliminacion('neg_ofertas', ['proveedor_id' => $proveedor, 'solicitud_id' => $solicitud, 'equipo_id' => $equipo, 'estado' => 'aceptada']);
+
+        foreach (['oferta_recibida' => $oferta, 'solicitud_adjudicada' => $solicitud, 'calificacion_reportada' => $solicitud] as $tipo => $id) {
+            $avisos[$de][] = filaDeEliminacion('ntf_notificaciones', ['usuario_id' => $admin, 'tipo' => $tipo, 'clave_evento' => "{$tipo}:{$id}", 'parametros' => json_encode(['proveedor' => $de]), 'recurso_tipo' => 'solicitud', 'recurso_id' => $solicitud]);
+        }
+    }
+    Schema::enableForeignKeyConstraints();
+
+    DB::table('sec_eliminaciones')->insert(['usuario_id' => $integrante, 'tipo_cuenta' => 'proveedor', 'origen' => 'app', 'estado' => $quien === 'tarea' ? 'solicitada' : 'ejecutada', 'solicitada_en' => now()->subDays(9), 'ejecutar_desde' => now()->subDay(), 'created_at' => now(), 'updated_at' => now()]);
+
+    if ($quien === 'tarea') {
+        $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
+    } else {
+        (require database_path('migrations/2027_02_24_110100_borra_datos_personales_de_cuentas_eliminadas.php'))->up();
+    }
+
+    $nombres = static fn (array $ids): array => DB::table('ntf_notificaciones')->whereIn('id', $ids)->pluck('parametros')
+        ->map(static fn (string $p): string => json_decode($p, true)['proveedor'])->unique()->values()->all();
+
+    expect($nombres($avisos['integrante']))->toBe(['Cuenta eliminada'])
+        ->and($nombres($avisos['titular']))->toBe(['titular']);
+})->with(['tarea', 'migracion']);
+

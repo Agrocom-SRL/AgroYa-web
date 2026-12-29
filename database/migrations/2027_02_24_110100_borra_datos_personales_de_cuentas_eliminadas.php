@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
+use App\Dominios\Negociacion\Aplicacion\RedactarAvisosDelProveedor;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Collection;
@@ -34,9 +35,12 @@ return new class extends Migration
         $avisos->delRecurso('operador', $ids(DB::table('prv_operadores')->whereIn('usuario_id', $usuarios)->pluck('id')));
         $avisos->delRecurso('dron', $ids(DB::table('flo_drones')->whereIn('dueno_proveedor_id', $proveedores)->pluck('id')));
         $avisos->delRecurso('ticket', $ids(DB::table('sop_tickets')->whereIn('usuario_id', $usuarios)->pluck('id')));
-        $ofertas = DB::table('neg_ofertas')->whereIn('proveedor_id', $proveedores)->get(['id', 'solicitud_id', 'estado']);
-        $avisos->deOfertas($ids($ofertas->pluck('id')));
-        $avisos->delProveedorAdjudicado($ids($ofertas->where('estado', 'aceptada')->pluck('solicitud_id')));
+        // Por cuenta: un integrante de un `tercero` no es titular de ninguna ficha.
+        $redactarProveedor = app(RedactarAvisosDelProveedor::class);
+
+        foreach ($usuarios as $usuarioId) {
+            $redactarProveedor->ejecutar($usuarioId);
+        }
 
         $cambios = $ids(DB::table('sec_solicitudes_cambio_datos')->whereIn('usuario_id', $usuarios)->pluck('id'));
         DB::table('sec_solicitudes_cambio_datos')->whereIn('id', $cambios)->update(['datos_anteriores' => '[]', 'datos_propuestos' => '[]']);
