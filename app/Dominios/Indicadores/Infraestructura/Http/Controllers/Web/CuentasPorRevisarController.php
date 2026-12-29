@@ -8,6 +8,7 @@ use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,8 +43,8 @@ final class CuentasPorRevisarController
 
         $tipo = in_array($request->query('tipo'), $tipos, true) ? (string) $request->query('tipo') : null;
         $nivel = in_array($request->query('nivel'), $this->indicadores->niveles(), true) ? (string) $request->query('nivel') : null;
-        $todas = $request->query('ver') === 'todas';
-        $cerradas = $request->query('ver') === 'cerradas';
+        $ver = in_array($request->query('ver'), ['todas', 'cerradas'], true) ? (string) $request->query('ver') : null;
+        $orden = in_array($request->query('orden'), ['recientes', 'antiguos'], true) ? (string) $request->query('orden') : null;
         $busqueda = trim((string) $request->query('q'));
         $encontrados = null;
         if ($busqueda !== '') {
@@ -53,7 +54,7 @@ final class CuentasPorRevisarController
             }
         }
 
-        $cuentas = $this->indicadores->porRevisar($tipo === null ? $tipos : [$tipo], $nivel, $todas, $encontrados, cerradas: $cerradas);
+        $cuentas = $this->indicadores->porRevisar($tipo === null ? $tipos : [$tipo], $nivel, $ver === 'todas', $encontrados, cerradas: $ver === 'cerradas', orden: $orden);
 
         $fichas = [];
         foreach ($this->directorios as $directorio) {
@@ -68,7 +69,9 @@ final class CuentasPorRevisarController
             'cuentas' => $cuentas,
             'fichas' => $fichas,
             'puede' => fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso),
-            'filtros' => ['tipo' => $tipo, 'nivel' => $nivel, 'todas' => $todas, 'cerradas' => $cerradas, 'q' => $busqueda],
+            'filtros' => ['tipo' => $tipo, 'nivel' => $nivel, 'ver' => $ver, 'orden' => $orden, 'q' => $busqueda],
+            'opcionesNivel' => array_combine($this->indicadores->niveles(), array_map(fn (string $n): string => __('indicadores.nivel.'.$n), $this->indicadores->niveles())),
+            'opcionesTipo' => array_combine($tipos, array_map(fn (string $t): string => __('indicadores.tipo.'.$t), $tipos)),
         ]);
     }
 
@@ -88,15 +91,23 @@ final class CuentasPorRevisarController
 
         $ficha = $directorio->fichas([$usuario])[$usuario];
 
+        $calificaciones = $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null;
+
         return view('indicadores::pages.usuarios.show', [
             ...$this->autorizacion->cascara($request),
             'sujeto' => $sujeto,
             'ficha' => $ficha,
+            // Misma condición que la página: sin permiso de ver la cuenta no se llega aquí. Es la foto de perfil, nunca la selfie.
+            'fotoUrl' => app(FotosDePerfil::class)->urlDe($usuario),
             'indicador' => $indicador,
             'nivelDeUso' => $this->indicadores->nivelDeUso($indicador['ultima_actividad']),
-            'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
+            'calificaciones' => $calificaciones,
+            'ultimaFecha' => $indicador['ultima_actividad']?->format('d/m/Y') ?? '—',
+            'promedio' => $indicador['promedio']['valor'] ?? '—',
+            'cantidadDeCalificaciones' => $indicador['promedio']['cantidad'] ?? count($calificaciones ?? []),
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
+            'puedeReactivar' => $indicador['suspendida'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
             'puedeVerSolicitudes' => $puede('solicitudes.solicitud.ver'),
             'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);

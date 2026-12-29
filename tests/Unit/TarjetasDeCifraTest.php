@@ -4,7 +4,8 @@ use Tests\TestCase;
 
 /*
  * `molecules/stat-card` es una tarjeta de CIFRA: su valor es un número (conteo, monto, hectáreas,
- * calificación, fracción como `52 / 52`). Nunca un texto (estado, rol, «Sí/No»), una fecha ni un
+ * calificación, fracción como `52 / 52`) o una fecha ya formateada por quien llama (dueño, 2026-12-29).
+ * Nunca un texto (estado, rol, «Sí/No») ni un
  * nombre: eso va en la tarjeta de datos de la ficha o en el badge de la cabecera.
  */
 

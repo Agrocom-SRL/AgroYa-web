@@ -30,8 +30,6 @@
 .ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); }
 .ag-semaforo--observacion {
     --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro);
-    /* Un punto más oscuro de fondo: el blanco encima llega a contraste AA. */
-    --ag-semaforo-fondo: color-mix(in srgb, var(--ag-color-semaforo-naranja-oscuro) 88%, var(--ag-color-semaforo-negro));
     --ag-semaforo-sobre: var(--ag-color-semaforo-blanco);
 }
 .ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
@@ -96,11 +94,16 @@
     gap: var(--ag-space-3);
 }
 
+.ag-conducta__kpis .ag-stat-card__label {
+    min-width: 0;
+    white-space: normal;
+}
+
 .ag-conducta__partes {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: var(--ag-space-2);
+    column-gap: var(--ag-space-1);
 }
 
 .ag-conducta__partes a {
@@ -108,18 +111,13 @@
     align-items: center;
     min-height: 2.75rem;
     color: inherit;
-    text-decoration: underline;
 }
 
 .ag-conducta__partes a[aria-current] {
+    color: var(--ag-color-text);
     font-weight: var(--ag-font-weight-bold);
-    text-decoration-thickness: 3px;
 }
 
-.ag-conducta__ver-uso {
-    cursor: pointer;
-    color: var(--ag-color-primary-emphasis);
-}
 
 .ag-conducta__enlace,
 .ag-conducta__enlace:hover {
@@ -153,13 +151,7 @@
         font-size: 0.78125rem;
     }
 
-    .ag-conducta__ver-uso {
-        min-height: 2.75rem;
-    }
 
-    .ag-conducta__ver-uso {
-        padding-block: var(--ag-space-3);
-    }
 }
 
 /* En el teléfono la lista manda: tabla angosta, menos aire y la explicación al final. */
@@ -168,26 +160,9 @@
         gap: var(--ag-space-3);
     }
 
-    .ag-solicitudes.ag-conducta > .ag-conducta__explica {
-        order: 1;
-    }
-
     .ag-conducta__kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--ag-space-2);
-    }
-
-    .ag-conducta__kpis .ag-stat-card {
-        gap: 0;
-        padding: var(--ag-space-2) var(--ag-space-2) 0;
-    }
-
-    .ag-conducta__kpis .ag-stat-card__icon-box {
-        display: none;
-    }
-
-    .ag-conducta__kpis .ag-stat-card__value {
-        font-size: 1.25rem;
     }
 
     .ag-conducta__partes {
@@ -202,82 +177,35 @@
     }
 }
 
-/* Tarjeta de un dato en texto: franja e ícono del color del nivel sobre un tinte suave. */
-.ag-tarjeta-estado {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
-    gap: var(--ag-space-1) var(--ag-space-3);
+/* Foto de la cuenta en la cabecera, con sus iniciales debajo. */
+.ag-conducta__foto {
+    position: relative;
+    flex-shrink: 0;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--ag-color-primary);
+    color: var(--ag-color-primary-contrast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--ag-font-weight-bold);
+}
+
+.ag-conducta__foto .ag-image-modal-trigger {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    padding: var(--ag-space-4);
-    background: color-mix(in srgb, var(--ag-semaforo-color) 14%, var(--ag-color-surface-card));
-    border: 1px solid var(--ag-semaforo-borde, var(--ag-color-border-card));
-    border-inline-start: 4px solid var(--ag-semaforo-borde, var(--ag-semaforo-color));
-    border-radius: var(--ag-radius-md);
-    color: var(--ag-color-text);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: transparent;
 }
 
-.ag-tarjeta-estado__icono {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid var(--ag-semaforo-borde, transparent);
-    border-radius: var(--ag-radius-md);
-    background: var(--ag-semaforo-color);
-    color: var(--ag-semaforo-sobre);
-}
-
-.ag-tarjeta-estado__rotulo {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-}
-
-.ag-tarjeta-estado__valor {
-    grid-column: 1;
-    grid-row: 2;
-    font-size: 1.125rem;
-    overflow-wrap: anywhere;
-}
-
-/* El nombre del nivel va entero: salta de línea, no se recorta. */
-.ag-conducta__kpis .ag-stat-card__head {
-    align-items: flex-start;
-}
-
-.ag-conducta__kpis .ag-stat-card__label {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    line-height: 1.25;
-}
-
-.ag-conducta__ver-uso {
-    margin-top: var(--ag-space-2);
-}
-
-/* Con poco ancho de contenido las cinco no caben en fila sin apretarse. */
-@media (min-width: 768px) and (max-width: 1199.98px) {
-    .ag-conducta__kpis {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* Los filtros de la lista caben en una fila: el texto largo salta dentro de su botón. */
-@media (max-width: 767.98px) {
-    .ag-conducta .ag-tabs--segmented .ag-tabs__tab {
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 2.75rem;
-        padding-inline: var(--ag-space-1);
-        white-space: normal;
-        line-height: 1.2;
-        font-size: 0.75rem;
-        text-align: center;
-        justify-content: center;
-    }
+.ag-conducta__foto .ag-image-modal-trigger__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
