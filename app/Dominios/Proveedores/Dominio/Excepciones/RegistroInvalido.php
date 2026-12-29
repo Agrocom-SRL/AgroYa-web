@@ -23,11 +23,6 @@ final class RegistroInvalido extends RuntimeException
         return new self(Texto::de('proveedores.errores.sin_proveedor'));
     }
 
-    public static function proveedorNoAprobado(): self
-    {
-        return new self(Texto::de('proveedores.errores.proveedor_no_aprobado'));
-    }
-
     public static function proveedorSinOperadores(): self
     {
         return new self(Texto::de('proveedores.errores.titular_no_es_operador'));
@@ -36,10 +31,5 @@ final class RegistroInvalido extends RuntimeException
     public static function sujetoAjeno(): self
     {
         return new self(Texto::de('proveedores.errores.sujeto_ajeno'), true);
-    }
-
-    public static function tipoDeProveedorSinPersonal(): self
-    {
-        return new self(Texto::de('proveedores.errores.independiente_sin_operadores'));
     }
 }

@@ -6,7 +6,6 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\Penalizacio
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasAppsController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
-use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
 use App\Dominios\Legal\Infraestructura\Http\Controllers\Api\DocumentosLegalesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\AvisosDeSolicitudController;
@@ -21,7 +20,6 @@ use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\Dispositivo
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
@@ -246,17 +244,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
-    Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
-    // Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad, ya no nacen
-    // empresas con varios operadores por aquí. Sigue registrada para responder 410 `ruta_retirada` a una app vieja.
-    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->name('api.proveedores.operadores.store');
-    Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
-        ->whereNumber('id')
-        ->name('api.proveedores.operadores.disponibilidad');
-    Route::post('/proveedores/operadores/{id}/reenviar', [OperadoresController::class, 'reenviar'])
-        ->whereNumber('id')
-        ->name('api.proveedores.operadores.reenviar');
-
     // Adaptadores obsoletos (ADR 0100, puntos E.2/E.3 y fase F-D): delegan en los casos de uso de
     // `Verificacion` sin cambiar su forma de respuesta; `ruta.obsoleta` agrega `Deprecation`/`Link` hacia
     // `/api/verificacion`. Se retiran junto con `POST /api/proveedores/mi/reenviar` cuando la versión mínima
@@ -292,12 +279,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::get('/drones/fotos/{foto}/archivo', [FotosDeDronController::class, 'archivo'])
         ->whereNumber('foto')
         ->name('api.drones.fotos.archivo');
-
-    Route::get('/proveedores/equipos', [EquiposController::class, 'index'])->name('api.proveedores.equipos.index');
-    Route::post('/proveedores/equipos', [EquiposController::class, 'store'])->name('api.proveedores.equipos.store');
-    Route::put('/proveedores/equipos/{id}', [EquiposController::class, 'update'])
-        ->whereNumber('id')
-        ->name('api.proveedores.equipos.update');
 
     // Negociación oferta-demanda (`negociacion-contrato.md`): el operador ve el mapa de solicitudes
     // abiertas, ofrece su precio por hectárea y negocia por rondas con el cliente, que elige. Requieren

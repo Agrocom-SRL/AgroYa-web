@@ -50,12 +50,8 @@ return [
         'documentos_incompletos' => 'Faltan documentos obligatorios aprobados y vigentes: :documentos.',
         'sin_proveedor' => 'Tu cuenta no está vinculada a ningún operador.',
         'verificacion_ya_aprobada' => 'Esta foto ya fue aprobada: no hace falta subirla otra vez.',
-        'proveedor_no_aprobado' => 'Tu cuenta está rechazada, suspendida o eliminada: ya no puedes hacer nuevos registros.',
         'titular_no_es_operador' => 'Esta cuenta no es operador.',
-        'independiente_sin_operadores' => 'Un operador independiente trabaja solo: no suma otros operadores.',
         'sujeto_ajeno' => 'No encontramos ese operador o dron entre los tuyos.',
-        // ADR 0101 (decisión del dueño, 2026-12-21): el operador es siempre la unidad; ya no se suman operadores a una empresa por esta vía.
-        'ruta_retirada' => 'Esta ruta se retiró: ya no se registran operadores por aquí.',
         'documento_ya_revisado' => 'Este documento ya fue revisado.',
         'documento_vigente_de_sujeto_aprobado' => 'Este documento está aprobado y vigente, y su titular sigue aprobado: suspéndelo antes de eliminarlo o espera a que venza.',
         'documento_vencido' => 'El documento ya está vencido: sube uno vigente.',
