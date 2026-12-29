@@ -2,10 +2,10 @@
 
 namespace App\Dominios\Compartido\Aplicacion\Medios;
 
-use Closure;
 use App\Dominios\Compartido\Dominio\Excepciones\MedioNoGuardado;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Medios\GenerarDerivadosDeMedio;
+use Closure;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
