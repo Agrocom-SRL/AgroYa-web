@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\Excepciones\EdicionDeDatosNoPermitida;
@@ -9,6 +10,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use App\Dominios\Solicitudes\Contratos\EscrituraDeDatosPropiosDelCliente;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -70,8 +72,19 @@ final class EditarMisDatos
                 $cuenta->email_verificado_en = null;
                 $cuenta->correo_verificado_en = null;
                 $cuenta->updated_by = $cuenta->id;
-                $cuenta->save();
-                $cuenta->ocultarCorreoEnBitacora = false;
+
+                try {
+                    $cuenta->save();
+                } catch (QueryException $excepcion) {
+                    // Carrera con otra cuenta que tomó el mismo correo: el índice único es la última defensa.
+                    if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)) {
+                        throw new EdicionDeDatosNoPermitida('correo_respaldo', __('seguridad.validacion.usuario_email_unico'), 'correo_en_uso');
+                    }
+
+                    throw $excepcion;
+                } finally {
+                    $cuenta->ocultarCorreoEnBitacora = false;
+                }
             }
         });
 

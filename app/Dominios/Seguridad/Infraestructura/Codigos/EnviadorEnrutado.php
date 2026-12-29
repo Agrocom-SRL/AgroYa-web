@@ -30,7 +30,7 @@ final class EnviadorEnrutado implements EnviadorDeCodigo
         }
 
         Notification::route('mail', $destino->valor)->notify(
-            new CodigoDeVerificacion($destino->nombre, $codigo, $proposito, (int) config('verificacion.codigo.vigencia_minutos', 10)),
+            new CodigoDeVerificacion($destino->nombre, $codigo, $proposito, (int) config('verificacion.codigo.vigencia_minutos', 20)),
         );
     }
 

@@ -28,7 +28,7 @@ final class ContactoDeRecuperacionController
         operationId: 'pedirCodigoParaVerificarCorreo',
         description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese '
             .'correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. '
-            .'Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta '
+            .'Vence a los 20 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta '
             .'10 por hora en esta ruta y el cupo de códigos de la cuenta (3 por hora y 10 por día, 30 segundos entre envíos por correo).',
         summary: 'Pedir un código para verificar mi correo',
         security: [['tokenDispositivo' => []]],
