@@ -76,13 +76,14 @@
             @if ($cuentas->isEmpty())
                 <x-molecules.empty-state icon="task_alt" :title="__('indicadores.lista_vacia_titulo')" :detail="__('indicadores.lista_vacia_detalle')" />
             @else
-                <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.8fr) minmax(0, 0.8fr)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
+                        <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_cuenta') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_nivel') }}</span>
-                        <span role="columnheader">{{ __('indicadores.col_tipo') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_que_paso') }}</span>
                         <span role="columnheader">{{ __('indicadores.col_actividad') }}</span>
+                        <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
                     @foreach ($cuentas as $cuenta)
@@ -106,15 +107,25 @@
                             ])->value();
                         @endphp
                         <div class="ag-index-table__row" role="row">
-                            <span role="cell"><a class="ag-conducta__enlace" href="{{ $destino }}">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</a></span>
+                            <span role="cell" class="ag-index-table__indice">{{ ($cuentas->currentPage() - 1) * $cuentas->perPage() + $loop->iteration }}</span>
+                            <span role="cell">
+                                <span class="ag-solicitudes__nombre">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</span>
+                                <span class="ag-solicitudes__sub">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
+                            </span>
                             <span role="cell"><x-atoms.semaforo-punto :nivel="$cuenta->nivel" />
                                 @if ($cuenta->suspendida)
                                     <x-atoms.badge variant="neutral">{{ __('indicadores.suspendida') }}</x-atoms.badge>
                                 @endif
                             </span>
-                            <span role="cell">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
                             <span role="cell">{{ $partes->isEmpty() ? __('indicadores.sin_hechos_corto') : $partes->implode(' · ') }}</span>
                             <span role="cell">{{ $cuenta->ultima_actividad_en ? \Illuminate\Support\Carbon::parse($cuenta->ultima_actividad_en)->timezone('America/La_Paz')->format('d/m/Y') : __('indicadores.sin_ultima_actividad_corto') }}</span>
+                            <span role="cell" class="ag-index-table__acciones">
+                                <x-organisms.row-actions>
+                                    <x-slot:ver>
+                                        <x-molecules.row-action kind="ver" :href="$destino" icon="visibility" :label="__('indicadores.ver_cuenta')" />
+                                    </x-slot:ver>
+                                </x-organisms.row-actions>
+                            </span>
                         </div>
                     @endforeach
                 </x-molecules.index-table>

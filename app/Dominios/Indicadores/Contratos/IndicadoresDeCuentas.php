@@ -19,7 +19,7 @@ interface IndicadoresDeCuentas
      * en `ocultos`. Sin él no se muestra ninguno.
      *
      * @param  (\Closure(string): bool)|null  $puede
-     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, ocultos: int}|null
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, ocultos: int, suspendida: bool, puntos: int, cantidad_de_hechos: int}|null
      */
     public function deFicha(int $usuarioId, ?\Closure $puede = null): ?array;
 

@@ -8,6 +8,7 @@ use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -96,6 +97,8 @@ final class CuentasPorRevisarController
             ...$this->autorizacion->cascara($request),
             'sujeto' => $sujeto,
             'ficha' => $ficha,
+            // Misma condición que la página: sin permiso de ver la cuenta no se llega aquí. Es la foto de perfil, nunca la selfie.
+            'fotoUrl' => app(FotosDePerfil::class)->urlDe($usuario),
             'indicador' => $indicador,
             'nivelDeUso' => $this->indicadores->nivelDeUso($indicador['ultima_actividad']),
             'calificaciones' => $calificaciones,
@@ -104,6 +107,7 @@ final class CuentasPorRevisarController
             'cantidadDeCalificaciones' => $indicador['promedio']['cantidad'] ?? count($calificaciones ?? []),
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
+            'puedeReactivar' => $indicador['suspendida'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
             'puedeVerSolicitudes' => $puede('solicitudes.solicitud.ver'),
             'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);

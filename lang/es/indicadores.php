@@ -102,4 +102,9 @@ return [
     'orden_riesgo' => 'Mayor riesgo primero',
     'orden_recientes' => 'Actividad más reciente',
     'orden_antiguos' => 'Actividad más antigua',
+    'ver_cuenta' => 'Ver',
+    'reactivar' => 'Reactivar',
+    'foto_de' => 'Foto de :nombre',
+    'sin_calificaciones_titulo' => 'Sin calificaciones',
+    'sin_penalizaciones_titulo' => 'Sin penalizaciones',
 ];

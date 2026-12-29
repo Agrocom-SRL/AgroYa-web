@@ -216,7 +216,7 @@ final class Indicadores implements IndicadoresDeCuentas
 
     /**
      * @param  list<int>  $revision
-     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}}|null
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, suspendida: bool}|null
      */
     private function guardar(int $usuarioId, array $revision): ?array
     {

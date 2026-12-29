@@ -28,6 +28,15 @@
         @endphp
         <div class="ag-detalle">
             <x-organisms.page-header :title="$ficha['nombre']" :subtitle="__('indicadores.tipo.'.$sujeto->tipo)">
+                <x-slot:media>
+                    {{-- Las iniciales quedan debajo: sin foto, o si la foto no carga, se ven ellas. --}}
+                    <div class="ag-conducta__foto">
+                        <span aria-hidden="true">{{ mb_strtoupper(mb_substr($ficha['nombre'], 0, 1).mb_substr((string) \Illuminate\Support\Str::of($ficha['nombre'])->trim()->explode(' ')->skip(1)->first(), 0, 1)) }}</span>
+                        @if ($fotoUrl !== null)
+                            <x-atoms.image-modal :src="$fotoUrl" :label="__('indicadores.foto_de', ['nombre' => $ficha['nombre']])" />
+                        @endif
+                    </div>
+                </x-slot:media>
                 <x-slot:chip>
                     <x-atoms.semaforo-punto :nivel="$indicador['nivel']" />
                     @if ($indicador['suspendida'])
@@ -39,6 +48,9 @@
                     <x-atoms.button :href="$urlFicha" variant="info" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
                     @if ($puedeSuspender)
                         <x-atoms.button type="button" variant="neutral" icon="block" data-bs-toggle="modal" data-bs-target="#cuenta-suspender-modal">{{ __('indicadores.suspender') }}</x-atoms.button>
+                    @endif
+                    @if ($puedeReactivar)
+                        <x-atoms.button type="submit" variant="success" icon="lock_open" form="cuenta-reactivar-form">{{ __('indicadores.reactivar') }}</x-atoms.button>
                     @endif
                 </x-slot:actions>
             </x-organisms.page-header>
@@ -57,8 +69,18 @@
                 <x-molecules.stat-card :state="$nivelDeUso" :label="__('indicadores.col_actividad')" icon="schedule" :value="$ultimaFecha" />
             </div>
 
-            @if (! $suspendible)
+            @if (! $suspendible && ! $indicador['suspendida'])
                 <x-molecules.alert-strip variant="info" icon="info">{{ __('indicadores.no_suspendible') }}</x-molecules.alert-strip>
+            @endif
+
+            @if ($puedeReactivar)
+                <form id="cuenta-reactivar-form" method="POST" action="{{ route($esCliente ? 'panel.cuentas.clientes.reactivar' : 'panel.cuentas.operadores.resolver', $ficha['id']) }}" hidden>
+                    @csrf
+                    <input type="hidden" name="desde" value="listado">
+                    @unless ($esCliente)
+                        <input type="hidden" name="accion" value="rehabilitar">
+                    @endunless
+                </form>
             @endif
 
             @if ($puedeSuspender)
@@ -88,7 +110,7 @@
                 <section class="ag-card ag-card--padded">
                     <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.calificaciones_recibidas') }}</h2></header>
                     @if ($calificaciones === [])
-                        <p>{{ __('indicadores.sin_calificaciones') }}</p>
+                        <x-molecules.empty-state icon="star" :title="__('indicadores.sin_calificaciones_titulo')" :detail="__('indicadores.sin_calificaciones')" />
                     @else
                         <x-molecules.timeline :items="array_map(fn (array $c): array => [
                             'title' => $enlace($c['solicitud_id']),
@@ -102,7 +124,7 @@
                 <section class="ag-card ag-card--padded">
                     <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.penalizaciones') }}</h2></header>
                     @if ($penalizaciones === [])
-                        <p>{{ __('indicadores.sin_penalizaciones') }}</p>
+                        <x-molecules.empty-state icon="gavel" :title="__('indicadores.sin_penalizaciones_titulo')" :detail="__('indicadores.sin_penalizaciones')" />
                     @else
                         <x-molecules.timeline :items="array_map(fn (array $p): array => [
                             'title' => $enlace($p['solicitud_id']),
