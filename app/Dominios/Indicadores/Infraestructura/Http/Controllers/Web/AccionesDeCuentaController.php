@@ -3,7 +3,6 @@
 namespace App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
-use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Indicadores\Contratos\DirectorioDeSujetos;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\AccionRechazada;
@@ -27,7 +26,6 @@ final class AccionesDeCuentaController
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
         private readonly AccionesSobreCuenta $acciones,
-        private readonly Indicadores $indicadores,
         private readonly Pestanas $pestanas,
         private readonly VetosDeCuentas $vetos,
         private readonly iterable $directorios,
