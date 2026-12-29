@@ -5,9 +5,7 @@ namespace App\Dominios\Seguridad\Aplicacion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
-use App\Dominios\Seguridad\Contratos\RegistroNoDisponible;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
-use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use Illuminate\Database\QueryException;
@@ -45,11 +43,6 @@ final class CambiarCorreoDeCuenta implements CambioDeCorreo
         }
 
         $aviso = DB::transaction(function () use ($usuarioId, $tipoCuenta, $normalizado): ?array {
-            // Un identificador vetado (ADR 0116) tampoco se toma cambiando el de otra cuenta.
-            if (app(VetosDeCuentas::class)->estaVetado(null, $normalizado, null, null)) {
-                throw new RegistroNoDisponible;
-            }
-
             $cuenta = SecUser::query()->whereKey($usuarioId)->where('tipo_cuenta', $tipoCuenta->value)->lockForUpdate()->first()
                 ?? throw new InvalidArgumentException('La cuenta no existe o no es de ese tipo.');
 

@@ -48,6 +48,7 @@ return new class extends Migration
             $table->dateTime('cumplida_en')->nullable();
             // Si el veto fue quien suspendió la ficha.
             $table->boolean('suspendio')->default(false);
+            $table->string('marca', 255)->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();

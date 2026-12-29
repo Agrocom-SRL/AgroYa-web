@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 final class AccionesSobreCuenta
 {
     /** Impide vetar: hay alguien esperando ese trabajo. */
+    private const MENSAJES_POR_HORA = 5;
+
     private const TRABAJO = 'servicio_en_curso';
 
     public const INACTIVAS = ['poco_uso', 'uso_escaso', 'sin_actividad'];
@@ -34,9 +36,10 @@ final class AccionesSobreCuenta
     {
         $this->exigirAjena($sujeto->usuarioId, $actor);
         DB::transaction(function () use ($sujeto, $motivo, $hasta, $actor): void {
-            $this->estadoDe($sujeto->tipo)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
+            $estado = $this->estadoDe($sujeto->tipo);
+            $estado->suspender($this->idDeFicha($sujeto), $motivo, $actor);
             $this->cerrarProgramadas($sujeto->usuarioId);
-            $this->anotar($sujeto, 'suspender', $actor, $motivo, ['hasta' => $hasta]);
+            $this->anotar($sujeto, 'suspender', $actor, $motivo, ['hasta' => $hasta, 'marca' => $estado->marca($this->idDeFicha($sujeto))]);
         });
         $this->indicadores->refrescar($sujeto->usuarioId);
     }
@@ -50,18 +53,23 @@ final class AccionesSobreCuenta
     {
         foreach ($sujetos as $sujeto) {
             $this->exigirAjena($sujeto->usuarioId, $actor);
-            if (in_array(self::TRABAJO, $this->eliminacion->impedimentos($sujeto->usuarioId), true)) {
-                throw new AccionRechazada(__('indicadores.rechazo.trabajo_en_marcha'));
-            }
         }
 
         DB::transaction(function () use ($sujetos, $motivo, $actor): void {
+            foreach ($sujetos as $sujeto) {
+                $this->eliminacion->bloquear($sujeto->usuarioId);
+                if (in_array(self::TRABAJO, $this->eliminacion->impedimentos($sujeto->usuarioId), true)) {
+                    throw new AccionRechazada(__('indicadores.rechazo.trabajo_en_marcha'));
+                }
+            }
             foreach ($sujetos as $sujeto) {
                 if ($this->vetos->vigente($sujeto->usuarioId) !== null) {
                     continue;
                 }
                 $suspendio = $this->estadoDe($sujeto->tipo)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
                 $this->vetos->vetar($sujeto->usuarioId, $motivo, $actor);
+                // Un veto anula la reactivación que estuviera programada.
+                $this->cerrarProgramadas($sujeto->usuarioId);
                 $this->anotar($sujeto, 'vetar', $actor, $motivo, ['suspendio' => $suspendio]);
             }
         });
@@ -82,7 +90,7 @@ final class AccionesSobreCuenta
         DB::transaction(function () use ($usuarioId, $motivo, $actor, $veto): void {
             $this->vetos->quitar($usuarioId, $motivo, $actor);
             DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->update(['vetado_en' => null]);
-            if ($veto?->getAttribute('suspendio')) {
+            if ($veto?->getAttribute('suspendio') && ! $this->eliminacion->eliminada($usuarioId)) {
                 $this->estadoDe((string) $veto->getAttribute('sujeto_tipo'))->reactivar((int) $veto->getAttribute('sujeto_id'), $actor);
             }
             $this->anotarSobre($veto, $usuarioId, 'quitar_veto', $actor, $motivo);
@@ -132,11 +140,12 @@ final class AccionesSobreCuenta
     public function eliminar(SujetoDelIndicador $sujeto, string $nivel, string $motivo, int $actor): void
     {
         $this->exigirAjena($sujeto->usuarioId, $actor);
-        $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
-        if ($motivos !== []) {
-            throw new AccionRechazada(implode(' ', array_map(fn (string $m): string => __('indicadores.rechazo.'.$m), $motivos)));
-        }
-        DB::transaction(function () use ($sujeto, $motivo, $actor): void {
+        DB::transaction(function () use ($sujeto, $nivel, $motivo, $actor): void {
+            $this->eliminacion->bloquear($sujeto->usuarioId);
+            $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
+            if ($motivos !== []) {
+                throw new AccionRechazada(implode(' ', array_map(fn (string $m): string => __('indicadores.rechazo.'.$m), $motivos)));
+            }
             $this->anotar($sujeto, 'eliminar', $actor, $motivo);
             $this->eliminacion->eliminar($sujeto->usuarioId);
         });
@@ -149,6 +158,13 @@ final class AccionesSobreCuenta
         DB::transaction(function () use ($sujeto, $texto, $clave, $actor): void {
             if (Accion::query()->where('clave', $clave)->lockForUpdate()->exists()) {
                 return;
+            }
+            $this->eliminacion->bloquear($sujeto->usuarioId);
+            if ($this->vetos->vigente($sujeto->usuarioId) !== null) {
+                throw new AccionRechazada(__('indicadores.rechazo.cuenta_vetada'));
+            }
+            if (Accion::query()->where('usuario_id', $sujeto->usuarioId)->where('accion', 'escribir')->where('created_at', '>', now()->subHour())->count() >= self::MENSAJES_POR_HORA) {
+                throw new AccionRechazada(__('indicadores.rechazo.tope_de_mensajes'));
             }
             $accion = $this->anotar($sujeto, 'escribir', $actor, null, ['texto' => $texto, 'clave' => $clave]);
             event(new MensajeDelAdministradorEnviado($accion->id, $sujeto->usuarioId, $texto, $sujeto->tipo, $this->idDeFicha($sujeto)));
@@ -168,9 +184,14 @@ final class AccionesSobreCuenta
             }
             rescue(function () use ($accion, &$hechas): void {
                 DB::transaction(function () use ($accion, &$hechas): void {
-                    $this->estadoDe((string) $accion->getAttribute('sujeto_tipo'))->reactivar((int) $accion->getAttribute('sujeto_id'), null);
+                    $estado = $this->estadoDe((string) $accion->getAttribute('sujeto_tipo'));
+                    $id = (int) $accion->getAttribute('sujeto_id');
+                    // Solo se levanta la suspensión que se programó: cualquier cambio posterior la anula.
+                    if ($estado->sigueVigente($id, (string) $accion->getAttribute('marca'))) {
+                        $estado->reactivar($id, null);
+                        $hechas++;
+                    }
                     $accion->fill(['cumplida_en' => now()])->save();
-                    $hechas++;
                 });
                 $this->indicadores->refrescar((int) $accion->getAttribute('usuario_id'));
             });

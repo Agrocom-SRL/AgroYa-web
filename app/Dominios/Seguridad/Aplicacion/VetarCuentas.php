@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\RegistroNoDisponible;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
@@ -10,10 +11,18 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVeto;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 final class VetarCuentas implements VetosDeCuentas
 {
     private const ANIOS = 5;
+
+    private const INTENTOS_POR_CORREO = 3;
+
+    private const INTENTOS_POR_IP = 5;
+
+    /** Extensiones departamentales del carnet: no distinguen personas. El complemento (1A) sí. */
+    private const EXTENSIONES = 'SC|LP|CB|OR|PT|TJ|CH|BE|PD';
 
     public function __construct(private readonly RevocarTokensDeCuenta $revocar) {}
 
@@ -54,7 +63,10 @@ final class VetarCuentas implements VetosDeCuentas
 
             $veto->fill(['retirado_en' => now(), 'retirado_por' => $actorUsuarioId, 'motivo_retiro' => $motivo])->save();
             DB::table('sec_veto_identificadores')->where('veto_id', $veto->id)->delete();
-            DB::table('sec_usuarios')->where('id', $usuarioId)->where('username', 'not like', 'eliminada-%')->update(['state' => $veto->estaba_activa, 'updated_at' => now()]);
+            // A una cuenta ya eliminada solo se le liberan las huellas: su ficha no vuelve.
+            if (! DB::table('sec_eliminaciones')->where('usuario_id', $usuarioId)->where('estado', 'ejecutada')->exists()) {
+                DB::table('sec_usuarios')->where('id', $usuarioId)->update(['state' => $veto->estaba_activa, 'updated_at' => now()]);
+            }
         });
     }
 
@@ -85,6 +97,36 @@ final class VetarCuentas implements VetosDeCuentas
             ->where('sec_vetos.vence_en', '>', now())
             ->whereIn('sec_veto_identificadores.huella', $huellas)
             ->exists();
+    }
+
+    /**
+     * El único control por el que pasa todo celular, correo o documento que se vaya a escribir. A quien no es de la oficina,
+     * agotados unos pocos rechazos, se le responde igual sin mirar nada: así no sirve para averiguar quién está vetado.
+     */
+    public function exigirLibre(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero): void
+    {
+        if (! request()->is('api/*') && auth('interno')->check()) {
+            if ($this->estaVetado($telefono, $correo, $documentoTipo, $documentoNumero)) {
+                throw RegistroNoDisponible::paraLaOficina();
+            }
+
+            return;
+        }
+
+        // Con sesión manda el correo de la cuenta; en el registro, el correo verificado.
+        $quien = mb_strtolower(trim((string) (data_get(request()->user(), 'email') ?? $correo)));
+        $claves = ['veto|ip|'.request()->ip() => self::INTENTOS_POR_IP];
+        if ($quien !== '') {
+            $claves['veto|correo|'.hash('sha256', $quien)] = self::INTENTOS_POR_CORREO;
+        }
+        $agotado = false;
+        foreach ($claves as $clave => $tope) {
+            $agotado = $agotado || RateLimiter::tooManyAttempts($clave, $tope);
+        }
+
+        if ($agotado || $this->estaVetado($telefono, $correo, $documentoTipo, $documentoNumero)) {
+            throw new RegistroNoDisponible(array_keys($claves));
+        }
     }
 
     public function otraCuenta(int $usuarioId): ?int
@@ -149,10 +191,10 @@ final class VetarCuentas implements VetosDeCuentas
      */
     private function huellas(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero, string $clave): array
     {
-        $numero = TipoDocumento::normalizarNumero((string) $documentoNumero);
+        $numero = $this->numeroParaLaHuella((string) $documentoNumero);
         $valores = array_filter([
             'telefono' => $telefono === null ? '' : (NumeroDeTelefono::normalizar($telefono) ?? ''),
-            'correo' => mb_strtolower(trim((string) $correo)),
+            'correo' => $this->correoParaLaHuella((string) $correo),
             'documento' => $numero === '' ? '' : $documentoTipo.':'.$numero,
         ]);
         $huellas = [];
@@ -162,5 +204,28 @@ final class VetarCuentas implements VetosDeCuentas
         }
 
         return $huellas;
+    }
+
+    private function numeroParaLaHuella(string $numero): string
+    {
+        $partes = preg_split('/[^A-Z0-9]+/', mb_strtoupper(TipoDocumento::normalizarNumero($numero)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $partes = array_filter($partes, fn (string $parte, int $i): bool => $i === 0 || preg_match('/^('.self::EXTENSIONES.')$/', $parte) !== 1, ARRAY_FILTER_USE_BOTH);
+
+        return ltrim((string) preg_replace('/^(\d+)('.self::EXTENSIONES.')$/', '$1', implode('', $partes)), '0');
+    }
+
+    private function correoParaLaHuella(string $correo): string
+    {
+        $correo = mb_strtolower(trim($correo));
+        if (! str_contains($correo, '@')) {
+            return $correo;
+        }
+        [$usuario, $dominio] = explode('@', $correo, 2);
+        $usuario = explode('+', $usuario, 2)[0];
+        if (in_array($dominio, ['gmail.com', 'googlemail.com'], true)) {
+            [$usuario, $dominio] = [str_replace('.', '', $usuario), 'gmail.com'];
+        }
+
+        return $usuario.'@'.$dominio;
     }
 }

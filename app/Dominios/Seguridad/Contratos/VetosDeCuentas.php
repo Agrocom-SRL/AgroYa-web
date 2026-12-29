@@ -33,4 +33,7 @@ interface VetosDeCuentas
 
     /** Borra las huellas de los vetos cumplidos. @return int cuántos vetos terminaron. */
     public function purgar(): int;
+
+    /** @throws RegistroNoDisponible si alguno de los datos es de una cuenta vetada. */
+    public function exigirLibre(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero): void;
 }

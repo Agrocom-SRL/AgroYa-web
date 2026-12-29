@@ -12,4 +12,9 @@ interface EliminacionPorAdministrador
 
     /** Si el actor del panel y la cuenta son la misma persona, o la cuenta no es de las apps. */
     public function esPropiaODelPanel(int $usuarioId, int $actorUsuarioId): bool;
+
+    /** Bloquea la cuenta hasta el fin de la transacción: los impedimentos se miran con ella tomada. */
+    public function bloquear(int $usuarioId): void;
+
+    public function eliminada(int $usuarioId): bool;
 }

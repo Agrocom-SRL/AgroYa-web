@@ -9,7 +9,6 @@ use App\Dominios\Seguridad\Contratos\DatosCuenta;
 use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
-use App\Dominios\Seguridad\Contratos\RegistroNoDisponible;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
@@ -55,9 +54,7 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
         return DB::transaction(function () use ($nombre, $username, $email, $password, $tipoCuenta, $idsRol, $telefonoNormalizado, $persona): int {
             // Teléfono y documento: si ya hay una cuenta de este tipo, no se crea nada y no se dice más (punto 26).
             // Vetados (ADR 0116): no vuelven a entrar en ninguna de las dos apps; la respuesta no lo dice.
-            if (app(VetosDeCuentas::class)->estaVetado($telefonoNormalizado, $email, $persona?->documentoTipo, $persona?->documentoNumero)) {
-                throw new RegistroNoDisponible;
-            }
+            app(VetosDeCuentas::class)->exigirLibre($telefonoNormalizado, $email, $persona?->documentoTipo, $persona?->documentoNumero);
 
             if ($telefonoNormalizado !== null && $this->hayCuentaConTelefono($tipoCuenta, $telefonoNormalizado)) {
                 throw new CuentaYaRegistrada($tipoCuenta, 'telefono');

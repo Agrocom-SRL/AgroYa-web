@@ -112,6 +112,9 @@ return [
     'escribe_nombre' => 'Escribe «:nombre» para confirmar',
     'no_eliminable' => 'Todavía no se puede eliminar.',
     'rechazo' => [
+        'ticket_abierto' => 'Tiene un ticket de soporte abierto.',
+        'cuenta_vetada' => 'A una cuenta vetada no se le escribe.',
+        'tope_de_mensajes' => 'Ya le enviaste 5 mensajes en la última hora. Espera para escribirle otra vez.',
         'no_suspendible' => 'Esta cuenta no está aprobada: no hay nada que suspender.',
         'trabajo_en_marcha' => 'Tiene un trabajo en marcha: resuélvelo antes.',
         'servicio_en_curso' => 'Tiene un trabajo en marcha.',

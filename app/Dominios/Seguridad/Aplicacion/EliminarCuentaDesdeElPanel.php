@@ -4,6 +4,8 @@ namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
+use App\Dominios\Seguridad\Contratos\EliminacionRechazada;
+use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -20,6 +22,9 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
         $motivos = [];
         foreach ($this->participantes as $participante) {
             array_push($motivos, ...$participante->impedimentos($usuarioId));
+            if ($participante instanceof ImpideEliminacionPorOficina) {
+                array_push($motivos, ...$participante->impedimentosDeOficina($usuarioId));
+            }
         }
 
         return array_values(array_unique($motivos));
@@ -32,6 +37,11 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
 
             if (DB::table('sec_eliminaciones')->where('usuario_id', $usuarioId)->where('estado', 'ejecutada')->exists()) {
                 return;
+            }
+
+            $motivos = $this->impedimentos($usuarioId);
+            if ($motivos !== []) {
+                throw new EliminacionRechazada($motivos);
             }
 
             foreach ($this->participantes as $participante) {
@@ -50,6 +60,16 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
                 ]);
             $this->estados->ejecutar($pedido);
         });
+    }
+
+    public function bloquear(int $usuarioId): void
+    {
+        SecUser::query()->lockForUpdate()->find($usuarioId);
+    }
+
+    public function eliminada(int $usuarioId): bool
+    {
+        return DB::table('sec_eliminaciones')->where('usuario_id', $usuarioId)->where('estado', 'ejecutada')->exists();
     }
 
     public function esPropiaODelPanel(int $usuarioId, int $actorUsuarioId): bool

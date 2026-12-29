@@ -37,7 +37,7 @@ final class AccionesDeCuentaController
     {
         $sujeto = $this->sujeto($request, $usuario);
         $this->exigir($request, self::PERMISO_SUSPENDER[$sujeto->tipo]);
-        $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255'], 'hasta' => ['nullable', 'date', 'after:today']]);
+        $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255'], 'hasta' => ['nullable', 'date', 'after:'.Carbon::now('America/La_Paz')->toDateString()]]);
         $hasta = isset($datos['hasta']) ? Carbon::parse($datos['hasta'], 'America/La_Paz')->startOfDay()->utc() : null;
 
         if (! $this->ficha($sujeto)['suspendible']) {
@@ -115,7 +115,7 @@ final class AccionesDeCuentaController
         $this->exigir($request, 'seguridad.cuenta.escribir');
         $datos = $request->validate(['texto' => ['required', 'string', 'max:500'], 'clave' => ['required', 'uuid']]);
 
-        return $this->hacer($usuario, 'mensaje_enviado', fn () => $this->acciones->escribir($sujeto, trim(strip_tags($datos['texto'])), $datos['clave'], $this->actor()));
+        return $this->hacer($usuario, 'mensaje_enviado', fn () => $this->acciones->escribir($sujeto, $datos['texto'], $datos['clave'], $this->actor()));
     }
 
     private function hacer(int $usuario, string $aviso, \Closure $accion): RedirectResponse
