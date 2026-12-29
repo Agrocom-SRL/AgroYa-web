@@ -41,6 +41,7 @@ return [
     // Formulario público de `/soporte` y su respuesta por correo (ADR 0112).
     'web' => [
         'titulo' => 'Envíanos un mensaje',
+        'ir_al_formulario' => 'Envíanos un mensaje',
         'intro' => 'No necesitas una cuenta. La oficina lee tu mensaje y te responde por el contacto que dejes.',
         'etiquetas' => [
             'nombre' => 'Nombre',

@@ -1374,6 +1374,11 @@ p {
     border: 2px solid var(--s-peligro);
 }
 
+.s-formulario button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
 .s-formulario__ayuda {
     font-size: 0.9rem;
     color: var(--s-text2);
