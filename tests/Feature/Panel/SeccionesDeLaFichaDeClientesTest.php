@@ -69,7 +69,7 @@ beforeEach(function () {
         'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_sec_aceptaciones_table',
         'create_sol_clientes_table',
-        'create_sol_terrenos_table',
+        'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
         'crea_sec_contactos_referencia',
@@ -215,6 +215,13 @@ test('la ficha del cliente muestra sus contactos de referencia, sin términos ni
     app(GestionarContactosDeReferencia::class)->agregar(Cliente::query()->findOrFail($clienteId)->usuario_id, [
         'nombre' => 'Marta Villca', 'telefono' => '71112237',
     ]);
+    $ahora = ['created_at' => now(), 'updated_at' => now()];
+    $terreno = DB::table('sol_terrenos')->insertGetId(['cliente_id' => $clienteId, 'nombre' => 'La Esperanza', 'hectareas' => '100.0000', 'acceso_dificil' => false, ...$ahora]);
+    DB::table('sol_solicitudes_servicio')->insert([
+        'uuid_cliente' => (string) Str::uuid(), 'cliente_id' => $clienteId, 'terreno_id' => $terreno, 'tipo_aplicacion' => 'herbicida',
+        'hectareas_solicitadas' => '80.0000', 'producto_indicado' => 'Glifosato', 'aporta_producto' => 'cliente', 'tipo_insumo' => 'liquido',
+        'productos' => json_encode(['herbicida']), 'numero_aplicaciones' => 1, 'limpieza' => 'limpio', 'estado' => 'abierta', ...$ahora,
+    ]);
 
     slfPermisos([
         'solicitudes.cliente.ver',
@@ -227,6 +234,7 @@ test('la ficha del cliente muestra sus contactos de referencia, sin términos ni
     expect($contenido)
         ->toContain(__('seguridad.contactos_referencia.titulo'))
         ->toContain('Marta Villca')
+        ->toContain('ag-tarjeta-relacion')
         ->not->toContain(__('solicitudes.cuentas.seccion_terminos'))
         ->not->toContain(__('solicitudes.cuentas.seccion_notificaciones'))
         ->not->toContain(__('proveedores.aprobacion.espera.poner_boton'));
