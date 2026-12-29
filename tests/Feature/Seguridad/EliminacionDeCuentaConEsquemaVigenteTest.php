@@ -368,3 +368,17 @@ it('al eliminar a un integrante de un tercero solo se redactan los avisos de sus
         ->and($nombres($avisos['titular']))->toBe(['titular']);
 })->with(['tarea', 'migracion']);
 
+it('dos registros a la vez con el mismo documento responden como cuenta ya registrada, sin tapar otros errores', function (string $choque, int $estado) {
+    SecPersona::creating(function () use ($choque): void {
+        // Lo que ve el que pierde la carrera: el índice rechaza y la persona del otro todavía no le aparece.
+        throw new QueryException('sqlite', 'insert into sec_personas', [], new PDOException("UNIQUE constraint failed: {$choque}"));
+    });
+
+    $respuesta = pedirRegistroPorCelular('cliente');
+
+    expect($respuesta->getStatusCode())->toBe($estado);
+    $estado === 409 && $respuesta->assertJsonPath('codigo', 'cuenta_ya_registrada');
+})->with([
+    'índice del documento' => ['sec_personas.documento_tipo_activo, sec_personas.documento_numero_activo', 409],
+    'otro índice' => ['sec_personas.otro', 500],
+]);
