@@ -32,7 +32,7 @@ final class VerificacionDeCelularController
     #[OA\Post(
         path: '/api/verificacion-celular/iniciar',
         operationId: 'iniciarVerificacionDeCelular',
-        description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 20 minutos y hay un solo código vigente por correo y app. '
+        description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. '
             .'Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. '
             .'Responde igual para cualquier correo, tenga o no cuenta. '
             .'Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. '
@@ -63,7 +63,7 @@ final class VerificacionDeCelularController
                 ], type: 'object'),
             ),
             new OA\Response(response: 422, description: 'Datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
-            new OA\Response(response: 429, description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
+            new OA\Response(response: 429, description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 60 segundos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 60))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]

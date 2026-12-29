@@ -1,10 +1,13 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
+use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +145,7 @@ it('con la sesión iniciada, el cupo agotado de códigos responde 429 con Retry-
     registrarCliente();
     $token = entrarComo('luis.antelo', 'abcd');
 
-    foreach (range(1, 3) as $_) {
+    foreach (range(1, 5) as $_) {
         comoDispositivo($token)->postJson($ruta, ['canal' => 'correo'])->assertStatus(202);
         $this->travel(1)->minutes();
     }
@@ -150,10 +153,11 @@ it('con la sesión iniciada, el cupo agotado de códigos responde 429 con Retry-
     $respuesta = comoDispositivo($token)->postJson($ruta, ['canal' => 'correo'])->assertStatus(429)->assertJsonPath('codigo', 'demasiados_codigos');
     $espera = segundosDeEspera($respuesta);
 
-    // El primer código se pidió hace 3 minutos: el cupo vuelve a la hora de ese primero.
-    expect($espera)->toBeGreaterThan(3300)->toBeLessThanOrEqual(3420);
+    // El primer código se pidió hace 5 minutos: el cupo vuelve a la hora de ese primero.
+    expect($espera)->toBeGreaterThan(3240)->toBeLessThanOrEqual(3300);
 
-    $this->travel($espera + 1)->seconds();
+    // Reintentar justo al cumplirse `Retry-After` ya funciona.
+    $this->travel($espera)->seconds();
     comoDispositivo($token)->postJson($ruta, ['canal' => 'correo'])->assertStatus(202);
 })->with(['/api/cuenta/eliminacion/codigo']);
 
@@ -173,9 +177,9 @@ it('el cupo por día agota el Retry-After hasta que sale el código más viejo d
     expect(segundosDeEspera($respuesta))->toBeLessThanOrEqual(86400);
 });
 
-it('entre dos códigos pasan 30 segundos: antes responde 429 con Retry-After', function () {
+it('entre dos códigos pasan 60 segundos: antes responde 429 con Retry-After', function () {
     registrarCliente();
-    config(['verificacion.codigo.intervalo_reenvio_segundos' => 30]);
+    config(['verificacion.codigo.intervalo_reenvio_segundos' => 60]);
     $token = entrarComo('luis.antelo', 'abcd');
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])->assertStatus(202);
@@ -183,8 +187,39 @@ it('entre dos códigos pasan 30 segundos: antes responde 429 con Retry-After', f
 
     $respuesta = comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])
         ->assertStatus(429)->assertJsonPath('codigo', 'reenvio_demasiado_pronto');
-    expect(segundosDeEspera($respuesta))->toBeGreaterThanOrEqual(19)->toBeLessThanOrEqual(20);
+    expect(segundosDeEspera($respuesta))->toBeGreaterThanOrEqual(49)->toBeLessThanOrEqual(51);
 
-    $this->travel(21)->seconds();
+    $this->travel(51)->seconds();
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])->assertStatus(202);
+});
+
+it('con los cupos por hora y por día agotados el Retry-After es el del día', function () {
+    registrarCliente();
+    config(['verificacion.codigo.envios_por_hora' => 2, 'verificacion.codigo.envios_por_dia' => 2]);
+    $token = entrarComo('luis.antelo', 'abcd');
+
+    foreach (range(1, 2) as $_) {
+        comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])->assertStatus(202);
+    }
+
+    $respuesta = comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])->assertStatus(429);
+
+    expect(segundosDeEspera($respuesta))->toBeGreaterThan(86000);
+});
+
+it('pedir otro código anula el anterior de la cuenta', function () {
+    registrarCliente();
+    app()->instance(EnviadorDeCodigo::class, new EnviadorDePrueba);
+    $codigos = app(CodigosDeVerificacion::class);
+    $usuario = SecUser::query()->where('username', 'luis.antelo')->firstOrFail();
+
+    foreach (range(1, 3) as $_) {
+        $codigos->emitir($usuario, PropositoDeCodigo::EliminarCuenta, CanalDeCodigo::Correo);
+    }
+    [$primero, $segundo, $ultimo] = array_column(EnviadorDePrueba::$enviados, 'codigo');
+
+    foreach ([$primero, $segundo] as $viejo) {
+        expect(fn () => $codigos->confirmar($usuario, PropositoDeCodigo::EliminarCuenta, $viejo))->toThrow(CodigoInvalido::class);
+    }
+    expect($codigos->confirmar($usuario, PropositoDeCodigo::EliminarCuenta, $ultimo))->toBe(CanalDeCodigo::Correo);
 });
