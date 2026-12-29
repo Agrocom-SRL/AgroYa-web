@@ -65,3 +65,7 @@ Ese síntoma puntual (equipo faltante) fue la última pieza de un problema más 
 ## Nota (2026-12-28, ADR 0103)
 
 La cascada aprueba también los drones sin fotos, y si el equipo vigente usa un dron sin aprobar, pasa al aprobado. Detalle en el [ADR 0103](0103-el-administrador-aprueba-todo-sin-restricciones.md).
+
+## Nota (2026-12-29, ADR 0117)
+
+`/api/proveedores/operadores` (con su respuesta `410`) y `/api/proveedores/equipos` se retiran. Detalle en el [ADR 0117](0117-solo-cuentas-de-cliente-y-de-operador.md).
