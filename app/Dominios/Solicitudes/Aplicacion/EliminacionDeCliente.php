@@ -117,7 +117,15 @@ final class EliminacionDeCliente implements ImpideEliminacionPorOficina, Partici
             'nombre' => __('seguridad.eliminacion.nombre_anonimo'),
             'telefono' => null,
             'verificada_por_oficina_motivo' => null,
+            'motivo_estado' => null,
+            'en_espera_motivo' => null,
         ]);
+
+        // Los motivos de suspender, rechazar o poner en espera los escribe la oficina y pueden nombrar a la persona.
+        $historial = DB::table('sol_cliente_cambios_estado')->whereIn('cliente_id', $clientes)->whereNotNull('motivo')->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        DB::table('sol_cliente_cambios_estado')->whereIn('id', $historial)->update(['motivo' => __('seguridad.eliminacion.motivo_borrado')]);
+        $this->bitacora->registros('sol_cliente_cambios_estado', $historial, ['motivo']);
+        $this->bitacora->registros('sol_clientes', $clientes, ['motivo_estado', 'en_espera_motivo']);
 
         $this->avisos->delRecurso('cliente', $clientes);
 
