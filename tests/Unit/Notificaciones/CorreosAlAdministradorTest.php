@@ -17,6 +17,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
 use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
 use App\Dominios\Soporte\Contratos\Eventos\TicketCreado;
+use App\Dominios\Soporte\Contratos\Eventos\TicketReabierto;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Auth;
@@ -272,4 +273,28 @@ test('la tarea programada retoma lo que el correo caído no envió, sin duplicar
     app()->call([new EnviarCorreoAlAdministrador($grupo), 'handle']);
 
     expect(correosEnviados())->toHaveCount(1);
+});
+
+test('cada reapertura de un ticket manda su correo y repetir el mismo hecho no', function () {
+    correoEntregar(new TicketReabierto(7, 11, $this->persona->id));
+    correoEntregar(new TicketReabierto(7, 11, $this->persona->id));
+    correoEntregar(new TicketReabierto(7, 12, $this->persona->id));
+
+    $enviados = correosEnviados();
+
+    expect($enviados)->toHaveCount(2)
+        ->and($enviados[0]['aviso']->asunto)->toBe('Ticket reabierto #7')
+        ->and($enviados[0]['aviso']->quien)->toBe('Ana Prueba reabrió su ticket de soporte.')
+        ->and($enviados[0]['aviso']->accion)->toBe('Atiende el ticket.')
+        ->and($enviados[0]['aviso']->enlace)->toBe(route('panel.soporte.show', 7))
+        ->and(Notificacion::query()->count())->toBe(2);
+});
+
+test('con los avisos desactivados la reapertura solo queda en la campana', function () {
+    app(GuardarConfiguracion::class)->ejecutar('correo', ['correo.avisos_activos' => '0']);
+
+    correoEntregar(new TicketReabierto(7, 11, $this->persona->id));
+
+    Notification::assertNothingSent();
+    expect(Notificacion::query()->count())->toBe(1);
 });
