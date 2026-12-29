@@ -45,7 +45,11 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran la ubicación de la propiedad, las fotos del terreno, los accesos, las observaciones y el municipio |
 | Tickets de soporte (ADR 0057) | Se borran las capturas y tu texto (asunto, detalle y mensajes) se reemplaza por el aviso de borrado; se conservan la categoría, los estados, las fechas y las respuestas de soporte |
 | Selfie y documento de identidad | Se borran, con sus archivos, al ejecutar la eliminación |
-| Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
+| Tu persona: documento, nombres y apellidos | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa; la cuenta eliminada se desliga de ella y puedes volver a registrarte en esa app |
+| Nota libre de una oferta | No se borra: queda en el historial de la negociación, que forma parte del registro del resultado. No escribas ahí datos personales |
+| Ticket enviado desde la página web (sin sesión), aunque use el mismo correo | No pertenece a la cuenta y no se borra con ella: su nombre, correo y celular se borran a los 12 meses de cerrado |
+| Avisos que ya recibieron otras personas o los administradores | Tu nombre se reemplaza por «Cuenta eliminada», también en su copia de la bitácora |
+| Verificaciones de celular o correo | Se borran el correo y el celular |
 | Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
 | Aceptación de términos y privacidad (versión, fecha y app) | Se borra con la cuenta (ADR 0108) |

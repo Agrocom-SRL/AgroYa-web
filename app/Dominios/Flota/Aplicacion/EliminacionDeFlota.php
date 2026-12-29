@@ -3,6 +3,7 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeFlota implements ParticipanteDeEliminacion
 {
-    public function __construct(
+    public function __construct(private readonly RedaccionDeAvisos $avisos,
         private readonly LecturaProveedores $proveedores,
         private readonly AlmacenDeMedios $almacen,
     ) {}
@@ -37,6 +38,7 @@ final class EliminacionDeFlota implements ParticipanteDeEliminacion
         }
 
         $drones = DB::table('flo_drones')->where('dueno_proveedor_id', $proveedor->id)->pluck('id');
+        $this->avisos->delRecurso('dron', $drones->map(static fn ($id): int => (int) $id)->all());
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
         foreach (DB::table('ver_documentos')->where('sujeto_tipo', 'dron')->whereIn('sujeto_id', $drones)->get(['id', 'archivo_ref']) as $documento) {

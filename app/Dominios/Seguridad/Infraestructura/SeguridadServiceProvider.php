@@ -48,6 +48,7 @@ use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
+use App\Dominios\Seguridad\Infraestructura\Console\ContarEliminacionesAtrasadasCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
@@ -194,7 +195,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class]);
+            $this->commands([ContarEliminacionesAtrasadasCommand::class, EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();
