@@ -9,6 +9,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContras
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -287,15 +288,43 @@ test('las fotos y adjuntos del panel no escriben la sesión y las páginas sí',
     expect(session()->getId())->toBe($id)->and($guardada())->toContain('nueva')->not->toContain('vieja');
 });
 
-test('la foto de una propiedad sigue negada sin sesión y sin permiso', function () {
+test('una foto del panel sigue negada sin sesión y sin permiso', function (string $url) {
     saltoEsquema();
+    // El documento se resuelve por el modelo de la ruta: sin su tabla, el permiso se mira igual.
+    Route::bind('documento', fn () => new Documento);
 
-    $this->get('/panel/cuentas/propiedades/fotos/31/archivo')->assertRedirect(route('login.form'));
+    $this->get($url)->assertRedirect(route('login.form'));
 
     saltoPermisos([]);
     $this->withoutMiddleware([ExigirCambioDeContrasena::class, ResolverRolActivo::class])
         ->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno')
-        ->get('/panel/cuentas/propiedades/fotos/31/archivo')->assertForbidden();
+        ->get($url)->assertForbidden();
+})->with([
+    '/panel/cuentas/propiedades/fotos/31/archivo', '/panel/cuentas/drones/fotos/41/archivo', '/panel/reportes-chat/1/fotos/1',
+    '/panel/solicitudes/avances/1/archivo', '/panel/soporte/adjuntos/1/archivo', '/panel/verificacion/documentos/1/archivo',
+]);
+
+test('una ruta de solo lectura no reenvía la cookie de sesión salvo que el id cambie', function () {
+    Route::middleware(['web', 'sesion.solo-lectura'])->get('/panel/_foto', fn () => 'ok');
+    Route::middleware(['web', 'sesion.solo-lectura'])->get('/panel/_foto-que-ingresa', function () {
+        session()->migrate(true);
+
+        return 'ok';
+    });
+    Route::middleware('web')->get('/panel/_pagina', fn () => 'ok');
+    $cookie = session()->getName();
+
+    $this->get('/panel/_pagina')->assertCookie($cookie);
+    $id = session()->getId();
+
+    $this->withCookie($cookie, $id)->get('/panel/_foto')->assertOk()->assertCookieMissing($cookie);
+    $this->withCookie($cookie, $id)->get('/panel/_foto-que-ingresa')->assertOk()->assertCookie($cookie);
+});
+
+test('una ruta con block() resuelve su candado de sesión', function () {
+    Route::middleware('web')->get('/panel/_bloqueada', fn () => 'ok')->block();
+
+    $this->get('/panel/_bloqueada')->assertOk();
 });
 
 test('«Inicio» reinicia la pila como un listado', function () {

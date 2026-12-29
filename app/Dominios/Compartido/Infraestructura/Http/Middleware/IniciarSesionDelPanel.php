@@ -2,14 +2,18 @@
 
 namespace App\Dominios\Compartido\Infraestructura\Http\Middleware;
 
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * La sesión de siempre, salvo en las rutas marcadas con {@see SesionDeSoloLectura} (las fotos y adjuntos del panel): ahí
  * se lee pero no se guarda. Una pantalla pide muchas a la vez y cada una escribiría la sesión entera tal como la leyó al
  * empezar, borrando los pasos de «Volver» que se apilaron entretanto. Si el id cambió (ingreso con «Recordarme», cierre
  * o regeneración) sí se guarda.
+ *
+ * Con el mismo id tampoco se envía la cookie de sesión: una foto que responde después del cierre devolvería la vieja.
  */
 final class IniciarSesionDelPanel extends StartSession
 {
@@ -17,6 +21,13 @@ final class IniciarSesionDelPanel extends StartSession
     {
         if (! $this->soloLectura($request)) {
             parent::storeCurrentUrl($request, $session);
+        }
+    }
+
+    protected function addCookieToResponse(Response $response, Session $session)
+    {
+        if (! $this->soloLectura(request())) {
+            parent::addCookieToResponse($response, $session);
         }
     }
 

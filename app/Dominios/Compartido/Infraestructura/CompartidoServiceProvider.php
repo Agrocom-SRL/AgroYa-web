@@ -5,6 +5,9 @@ namespace App\Dominios\Compartido\Infraestructura;
 use App\Dominios\Compartido\Aplicacion\ConfiguracionDeCorreo;
 use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Compartido\Infraestructura\Console\RegenerarDerivadosDeMediosCommand;
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\IniciarSesionDelPanel;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -20,6 +23,12 @@ final class CompartidoServiceProvider extends ServiceProvider
         // regla 2): un consumidor pide una clave de configuración sin conocer
         // `Configuracion` ni el cifrado que hay detrás.
         $this->app->bind(LecturaConfiguracion::class, ResolutorConfiguracion::class);
+
+        // Igual que el framework con `StartSession`: necesita el resolvedor de caché para las rutas con `block()`.
+        $this->app->singleton(IniciarSesionDelPanel::class, fn ($app): IniciarSesionDelPanel => new IniciarSesionDelPanel(
+            $app->make(SessionManager::class),
+            fn () => $app->make(CacheFactory::class),
+        ));
     }
 
     public function boot(): void

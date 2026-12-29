@@ -108,4 +108,11 @@
         align-items: center;
         min-height: 2.75rem;
     }
+
+    /* El área que se toca es el enlace, no solo su línea. */
+    .ag-alert-strip--filtro .ag-alert-strip__action a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
 }
