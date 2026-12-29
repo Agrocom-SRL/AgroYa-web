@@ -56,7 +56,7 @@ final class Esquema
             fn (string $nombre): array => match ($nombre) {
                 'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
                 // La factory de cuentas llena `contrasena_cambiada_en` (ADR 0083): toda prueba con cuentas la necesita.
-                'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios', 'crea_sec_contactos_referencia'],
+                'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios', 'crea_sec_contactos_referencia', 'create_sec_verificaciones_telefono_table', 'agrega_columnas_de_codigo_a_sec_verificaciones_telefono', 'agrega_correo_a_sec_verificaciones_telefono', 'create_sec_solicitudes_cambio_datos_table'],
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table', 'agrega_silencio_a_ntf_preferencias_avisos'],
                 'create_ntf_preferencias_avisos_table' => [$nombre, 'agrega_silencio_a_ntf_preferencias_avisos'],
@@ -67,8 +67,8 @@ final class Esquema
                 // Cada archivo de `ver_documentos` (antes `prv_documentos`) es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // La empresa de referencia opcional (ADR 0096, punto 3): el registro por celular la escribe siempre, declarada o no.
-                'create_sol_clientes_table' => [$nombre, 'agrega_empresa_a_sol_clientes'],
-                'create_prv_proveedores_table' => [$nombre, 'agrega_empresa_a_prv_proveedores'],
+                'create_sol_clientes_table' => [$nombre, 'create_ntf_notificaciones_table', 'agrega_empresa_a_sol_clientes'],
+                'create_prv_proveedores_table' => [$nombre, 'create_ntf_notificaciones_table', 'agrega_empresa_a_prv_proveedores'],
                 // La aceptación referencia la versión de `leg_versiones` que se aceptó (ADR 0099 punto 7): toda
                 // prueba que crea una cuenta o acepta documentos legales necesita la columna, aunque no conozca el
                 // módulo Legal (el contrato ya cae a `null`/config si `leg_versiones` no está migrada).

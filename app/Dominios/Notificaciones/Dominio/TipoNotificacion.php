@@ -95,6 +95,8 @@ enum TipoNotificacion: string
     case ReclamoConRespuesta = 'reclamo_con_respuesta';
     case ReporteDelChatAbierto = 'reporte_del_chat_abierto';
     case TicketReabierto = 'ticket_reabierto';
+    /** Aviso de operación: una eliminación de cuenta vencida no se pudo ejecutar. */
+    case EliminacionFallida = 'eliminacion_fallida';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -165,6 +167,7 @@ enum TipoNotificacion: string
             self::ReclamoConRespuesta => 'report',
             self::ReporteDelChatAbierto => 'flag',
             self::TicketReabierto => 'support_agent',
+            self::EliminacionFallida => 'error',
         };
     }
 

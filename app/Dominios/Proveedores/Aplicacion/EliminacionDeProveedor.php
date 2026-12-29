@@ -3,6 +3,7 @@
 namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -14,12 +15,12 @@ use Illuminate\Support\Facades\DB;
  * Lo que Proveedores aporta a la eliminación de una cuenta de proveedor o operador (ADR 0047, puntos 3 y 6): los operadores
  * vinculados activos de la empresa de la que la cuenta es titular la impiden (hay que liberarlos); al ejecutarla se borran los
  * documentos (con sus archivos, por {@see RetiroDeDocumentos}: desde la F-A del ADR 0100 `ver_documentos` es de `Verificacion`,
- * nunca de este módulo) y los datos personales de la ficha: razón social, documento fiscal, teléfono y licencia. La
+ * nunca de este módulo) y los datos personales de la ficha: razón social, documentos de identidad y fiscal, teléfono y licencia. La
  * ficha y su historial de estados se conservan porque los servicios y las calificaciones la referencian.
  */
 final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly RetiroDeDocumentos $documentos, private readonly RedactarBitacora $bitacora) {}
+    public function __construct(private readonly RedaccionDeAvisos $avisos, private readonly RetiroDeDocumentos $documentos, private readonly RedactarBitacora $bitacora) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -46,8 +47,14 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 
         DB::table('prv_proveedores')->whereIn('id', $proveedores)->update([
             'nombre' => __('seguridad.eliminacion.nombre_anonimo'),
+            'documento_identidad' => null,
+            'nombres' => null,
+            'apellidos' => null,
             'telefono' => null,
         ]);
+
+        $this->avisos->delRecurso('proveedor', $proveedores);
+        $this->avisos->delRecurso('operador', $operadores);
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('prv_proveedores', $proveedores);
