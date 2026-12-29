@@ -3,6 +3,7 @@
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Aplicacion\ResolverSolicitudDeCambioDeDatos;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -279,4 +280,19 @@ it('cada cuenta ve solo su solicitud', function () {
 
     app('auth')->forgetGuards();
     $this->withToken($ana)->getJson('/api/cuenta/datos')->assertJsonPath('solicitud', null);
+});
+
+it('si otra cuenta toma el celular justo antes de guardar, responde 422 telefono_en_uso y no 500', function () {
+    sesionParaDatosPersonales('ana', '5550001');
+    $sesion = sesionParaDatosPersonales('rosa', '7654321');
+
+    // La carrera: la otra cuenta queda con el número después de la comprobación y antes del guardado.
+    SecUser::updating(function (SecUser $cuenta): void {
+        if ($cuenta->username === 'rosa' && $cuenta->isDirty('telefono')) {
+            DB::table('sec_usuarios')->where('username', 'ana')->update(['telefono' => $cuenta->telefono]);
+        }
+    });
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['telefono' => '70055544'])
+        ->assertStatus(422)->assertJsonPath('codigo', 'telefono_en_uso')->assertJsonValidationErrors('telefono');
 });

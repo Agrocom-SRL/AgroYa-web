@@ -26,6 +26,15 @@ final class EditarMisDatosRequest extends FormRequest
         'nombre_completo' => 'no_editable',
     ];
 
+    protected function prepareForValidation(): void
+    {
+        $correo = $this->input('correo_respaldo');
+
+        if (is_string($correo)) {
+            $this->merge(['correo_respaldo' => mb_strtolower(trim($correo))]);
+        }
+    }
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {

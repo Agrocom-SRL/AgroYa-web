@@ -29,7 +29,7 @@ final class ContactoDeRecuperacionController
         description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese '
             .'correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. '
             .'Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta '
-            .'10 por hora en esta ruta y el cupo de códigos de la cuenta (3 por hora y 10 por día, 30 segundos entre envíos por correo).',
+            .'10 por hora en esta ruta y el cupo de códigos de la cuenta (5 por hora y 10 por día, 60 segundos entre envíos por correo).',
         summary: 'Pedir un código para verificar mi correo',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
@@ -57,7 +57,7 @@ final class ContactoDeRecuperacionController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 409, description: '`correo_ya_verificado` (ese correo ya es el verificado de la cuenta) o `correo_en_uso` (lo tiene otra cuenta del mismo tipo; no se dice cuál).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(response: 422, description: 'Correo inválido.'),
-            new OA\Response(response: 429, description: '`demasiados_codigos` o `reenvio_demasiado_pronto`. Trae `Retry-After`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo'), headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
+            new OA\Response(response: 429, description: '`demasiados_codigos` o `reenvio_demasiado_pronto`. Trae `Retry-After`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo'), headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 60))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`: el correo no está configurado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]

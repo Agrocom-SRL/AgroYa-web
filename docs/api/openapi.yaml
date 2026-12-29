@@ -4242,7 +4242,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para verificar mi correo'
-      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (3 por hora y 10 por día, 30 segundos entre envíos por correo).'
+      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (5 por hora y 10 por día, 60 segundos entre envíos por correo).'
       operationId: pedirCodigoParaVerificarCorreo
       requestBody:
         content:
@@ -4294,7 +4294,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -4660,7 +4660,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
       security:
         -
           tokenDispositivo: []
@@ -4719,14 +4719,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '429':
-          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
+          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 5 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 60 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -4986,7 +4986,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa), `correo_en_uso` (otra cuenta del mismo tipo tomó el correo mientras se guardaba) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -4999,6 +4999,7 @@ paths:
                     type: string
                     enum:
                       - identidad_verificada
+                      - correo_en_uso
                       - ultimo_contacto_verificado
                       - no_editable
                       - edicion_agotada
@@ -5429,14 +5430,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
         '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 60 segundos; reintentar tras `Retry-After` segundos.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar.'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
         '503':
           description: '`canal_no_disponible`.'
           content:
