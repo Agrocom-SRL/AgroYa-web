@@ -72,6 +72,43 @@
             data-form-type="other"
         />
 
+        <x-atoms.select
+            name="valores[correo.avisos_activos]"
+            id="ag-cfg-avisos-activos"
+            :label="__('configuracion.claves')['correo.avisos_activos']"
+            :options="['1' => __('configuracion.correo.avisos_si'), '0' => __('configuracion.correo.avisos_no')]"
+            :value="$valor('correo.avisos_activos', '1')"
+            :error="$errors->first('valores.correo.avisos_activos')"
+            :disabled="! $puedeEditar"
+        />
+
+        <x-atoms.input
+            name="valores[correo.avisos_destinatarios]"
+            id="ag-cfg-avisos-destinatarios"
+            :label="__('configuracion.claves')['correo.avisos_destinatarios']"
+            :value="$valor('correo.avisos_destinatarios')"
+            :error="$errors->first('valores.correo.avisos_destinatarios')"
+            :help="__('configuracion.correo.ayuda_avisos')"
+            :disabled="! $puedeEditar"
+            autocomplete="off"
+            data-1p-ignore
+            data-lpignore="true"
+        />
+
+        @if (($porClave['correo.avisos_destinatarios']['origen'] ?? null) === 'panel' && $puedeEditar)
+            <x-molecules.confirm-button
+                :form-id="'ag-cfg-quitar-'.substr(md5('correo.avisos_destinatarios'), 0, 10)"
+                :title="__('configuracion.quitar_titulo')"
+                :message="__('configuracion.quitar_mensaje', ['campo' => __('configuracion.claves')['correo.avisos_destinatarios']])"
+                :confirm-label="__('configuracion.quitar_confirmar')"
+                variant="outline"
+                icon="delete"
+                class="ag-configuracion__quitar"
+            >
+                {{ __('configuracion.accion_quitar') }}
+            </x-molecules.confirm-button>
+        @endif
+
         @include('seguridad::pages.configuracion._campo', [
             'fila' => $password,
             'grupo' => 'correo',
@@ -92,7 +129,7 @@
     @endif
 </form>
 
-@include('seguridad::pages.configuracion._quitar', ['filas' => [$password], 'grupo' => 'correo'])
+@include('seguridad::pages.configuracion._quitar', ['filas' => [$password, $porClave['correo.avisos_destinatarios']], 'grupo' => 'correo'])
 
 @if ($puedeEditar)
     <form class="ag-configuracion__prueba" method="POST" action="{{ route('panel.configuracion.correo.prueba') }}">

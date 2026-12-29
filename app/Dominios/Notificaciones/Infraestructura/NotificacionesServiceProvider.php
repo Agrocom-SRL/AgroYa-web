@@ -13,17 +13,23 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeSujeto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCambioDeDatosResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCambioDeDatosSolicitado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteRegistrado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoPorVencer;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentosPorRevisar;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDronEnviadoARevision;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
@@ -80,6 +86,12 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaCambioDeDatosResuelto::class,
         ReglaTicketRespondido::class,
         ReglaTicketConRespuesta::class,
+        ReglaClienteRegistrado::class,
+        ReglaDocumentosPorRevisar::class,
+        ReglaDronEnviadoARevision::class,
+        ReglaCambioDeDatosSolicitado::class,
+        ReglaReclamoConRespuesta::class,
+        ReglaReporteDelChatAbierto::class,
     ];
 
     public function register(): void

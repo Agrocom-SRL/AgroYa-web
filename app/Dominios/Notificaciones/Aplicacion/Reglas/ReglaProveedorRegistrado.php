@@ -42,6 +42,7 @@ final class ReglaProveedorRegistrado implements ReglaNotificacion
             destinatarios: [
                 Destinatario::rol(RolDestinatario::Administrador),
             ],
+            actorUsuarioId: $evento->usuarioId,
         );
     }
 }
