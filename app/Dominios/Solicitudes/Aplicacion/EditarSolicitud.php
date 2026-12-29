@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
@@ -51,6 +52,7 @@ final class EditarSolicitud
      *
      * @throws SolicitudInvalida `solicitudAjena` (404) si no es del cliente; 422 si un valor no cumple las reglas de publicar.
      * @throws EstadoNoPermiteAccion `estado_no_permite_edicion` (409) desde `adjudicada`.
+     * @throws CuentaRestringida `403 cuenta_restringida` si cambia una solicitud publicada con una restricción vigente.
      */
     public function ejecutar(int $usuarioId, int $solicitudId, array $datos): SolicitudServicio
     {
@@ -58,7 +60,7 @@ final class EditarSolicitud
         $solicitud = $this->solicitudes->ejecutar($usuarioId, $solicitudId);
         $datos = array_intersect_key($datos, array_flip(CamposEditables::todos()));
 
-        $editada = DB::transaction(function () use ($solicitud, $cliente, $datos): SolicitudServicio {
+        $editada = DB::transaction(function () use ($usuarioId, $solicitud, $cliente, $datos): SolicitudServicio {
             /** @var SolicitudServicio $actual */
             $actual = SolicitudServicio::query()->lockForUpdate()->findOrFail($solicitud->id);
 
@@ -75,6 +77,10 @@ final class EditarSolicitud
             }
 
             $enMercado = $actual->estado->enMercado();
+            // Sancionado, no se mueve lo publicado (ADR 0058); sus borradores sí se editan.
+            if ($enMercado) {
+                $this->clientes->exigirSinSancion($usuarioId);
+            }
             $antesDelAviso = $this->paraFiltros($actual);
             $sustancial = CamposEditables::esSustancial($cambiados);
             $precioAnterior = $actual->precio_ha_propuesto;

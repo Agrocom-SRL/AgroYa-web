@@ -2391,7 +2391,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2399,7 +2399,7 @@ paths:
         '404':
           description: 'La solicitud no existe o la cuenta no es de un proveedor.'
         '409':
-          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor.'
+          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible.'
           content:
             application/json:
               schema:
@@ -2708,7 +2708,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2716,7 +2716,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: 'La oferta ya no está vigente, no es su turno o es definitiva.'
+          description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte.'
           content:
             application/json:
               schema:
@@ -2759,7 +2759,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2767,7 +2767,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno` o `solicitud_no_abierta`.'
+          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta` u `otra_parte_no_disponible`.'
           content:
             application/json:
               schema:
@@ -6815,7 +6815,7 @@ paths:
         '401':
           description: 'Sin token de dispositivo.'
         '403':
-          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente con restricción vigente que edita una solicitud publicada: `cuenta_restringida`.'
         '404':
           description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
         '409':
@@ -6964,7 +6964,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada o con restricción vigente (`cuenta_restringida`) queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -7090,7 +7090,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente sancionado: `cuenta_no_aprobada` (suspendida o de baja) o `cuenta_restringida`.'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7386,7 +7386,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7444,7 +7444,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7482,7 +7482,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'La foto o el terreno no existen o son de otro cliente.'
       security:

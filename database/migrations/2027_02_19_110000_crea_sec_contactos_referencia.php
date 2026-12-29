@@ -6,6 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * ADR 0109: los contactos de referencia pasan de la ficha de cliente (`sol_cliente_contactos`) a la cuenta
@@ -22,6 +23,8 @@ return new class extends Migration
 
         if ($hayVieja) {
             Schema::dropIfExists('sec_contactos_referencia');
+        } elseif (Schema::hasTable('sec_contactos_referencia')) {
+            return; // Ya se había trasladado todo: solo faltó anotar la migración.
         }
 
         Schema::create('sec_contactos_referencia', function (Blueprint $table) {
@@ -74,7 +77,7 @@ return new class extends Migration
         foreach ($filas as $fila) {
             $datos = (array) $fila;
             $datos['telefono'] = $this->aE164($fila->telefono);
-            $clave = $fila->usuario_id.'|'.mb_strtolower($datos['telefono']);
+            $clave = $fila->usuario_id.'|'.mb_strtolower(Str::ascii($datos['telefono']));
 
             if ($fila->deleted_at === null) {
                 // Sin número o repetido no puede quedar vigente: se conserva como baja lógica.

@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeCliente implements ParticipanteDeEliminacion
 {
+    /** Lo que la bitácora de una solicitud copia del cliente, la haya escrito quien la haya escrito. */
+    private const array DATOS_DEL_CLIENTE_EN_SOLICITUDES = [
+        'detalle_hectareas', 'observaciones', 'justificacion_precio', 'referencias_acceso', 'colindantes_sensibles', 'geometria',
+        'municipio', 'comunidad', 'ubicacion', 'nombre', 'telefono', 'contacto',
+    ];
+
     public function __construct(
         private readonly CancelarSolicitud $cancelar,
         private readonly AlmacenDeMedios $almacen,
@@ -106,8 +112,10 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('sol_clientes', $clientes);
-        // Las observaciones y el detalle de las hectáreas pudo escribirlos o corregirlos la oficina: no bastan las filas del actor.
-        $this->bitacora->registros('sol_solicitudes_servicio', DB::table('sol_solicitudes_servicio')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all());
+        // Los datos del cliente pudo escribirlos o corregirlos otra persona: no bastan las filas del actor. Los motivos de
+        // cancelación o rescisión de la otra parte se quedan: sustentan penalizaciones y reclamos.
+        $solicitudes = DB::table('sol_solicitudes_servicio')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $this->bitacora->registros('sol_solicitudes_servicio', $solicitudes, self::DATOS_DEL_CLIENTE_EN_SOLICITUDES);
         $this->bitacora->registros('sol_terrenos', $terrenos);
     }
 

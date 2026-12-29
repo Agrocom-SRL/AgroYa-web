@@ -177,6 +177,10 @@ return [
 
     'tabla' => [
         'col_indice' => '#',
+        'orden_registro' => 'Ordenar por registro',
+        'orden_recientes' => 'Más recientes primero',
+        'orden_antiguos' => 'Más antiguos primero',
+        'orden_por_estado' => 'Por estado',
         'col_acciones' => 'Acciones',
         'col_integrantes' => 'Integrantes',
         'col_dron' => 'Dron',

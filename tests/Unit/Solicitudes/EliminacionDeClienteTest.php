@@ -131,3 +131,19 @@ it('redacta en la bitácora el detalle de las hectáreas aunque lo haya escrito 
     expect(json_decode($fila->antes, true))->toBe(['detalle_hectareas' => '[eliminado]'])
         ->and(json_decode($fila->despues, true))->toBe(['detalle_hectareas' => '[eliminado]', 'estado' => 'finalizada']);
 });
+
+it('conserva en la bitácora los motivos que escribió la otra parte y borra los datos del cliente', function () {
+    ecMundo();
+    ecSolicitud(1, 1, 'finalizada');
+    DB::table('plt_bitacoras')->delete();
+    $motivos = ['motivo_cancelacion' => 'No llegó nadie al lote', 'motivo_rescision' => 'El cliente cambió la fecha', 'motivo' => 'Reclamo abierto'];
+    DB::table('plt_bitacoras')->insert([
+        'usuario_id' => EC_USUARIO + 1, 'tabla' => 'sol_solicitudes_servicio', 'registro_id' => 1, 'accion' => 'actualizado',
+        'despues' => json_encode([...$motivos, 'observaciones' => 'Llamar a Rosa', 'justificacion_precio' => 'Vivo lejos']),
+    ]);
+
+    app(EliminacionDeCliente::class)->anonimizar(EC_USUARIO);
+
+    expect(json_decode(DB::table('plt_bitacoras')->value('despues'), true))
+        ->toBe([...$motivos, 'observaciones' => '[eliminado]', 'justificacion_precio' => '[eliminado]']);
+});

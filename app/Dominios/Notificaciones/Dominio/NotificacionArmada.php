@@ -26,6 +26,10 @@ final readonly class NotificacionArmada
         public int $recursoId,
         public array $destinatarios,
         public array $parametrosPorUsuario = [],
+        /** La cuenta de app que originó el hecho, para el correo al administrador (ADR 0110). */
+        public ?int $actorUsuarioId = null,
+        /** Identidad del hecho para el correo cuando la de la campana agrupa varios. */
+        public ?string $claveDeCorreo = null,
     ) {}
 
     public static function claveDe(TipoNotificacion $tipo, int $recursoId): string

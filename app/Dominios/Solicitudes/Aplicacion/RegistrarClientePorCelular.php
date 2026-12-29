@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ final class RegistrarClientePorCelular
      */
     public function ejecutar(array $datos): array
     {
-        return DB::transaction(function () use ($datos): array {
+        $resultado = DB::transaction(function () use ($datos): array {
             // El contacto verificado sale del token; el otro, si viene en el cuerpo, queda sin verificar (ADR 0087).
             $contacto = $this->celular->canjear($datos['token_de_verificacion'], TipoCuenta::Cliente);
             $telefono = $contacto->telefono ?? (isset($datos['telefono']) && $datos['telefono'] !== '' ? (string) $datos['telefono'] : null);
@@ -74,6 +75,10 @@ final class RegistrarClientePorCelular
 
             return ['cliente' => $cliente->refresh(), 'sesion' => $sesion];
         });
+
+        event(new ClienteRegistrado($resultado['cliente']->id, $resultado['cliente']->usuario_id));
+
+        return $resultado;
     }
 
     /** @param  array{nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}}  $datos */

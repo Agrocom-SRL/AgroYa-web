@@ -127,6 +127,18 @@ test('rehabilitar sigue exigiendo los documentos', function () {
         ->toThrow(DocumentosIncompletos::class);
 });
 
+test('el aprobado por la oficina sin documentos vuelve a operar al rehabilitarlo, sin perder quién lo verificó', function () {
+    aoPermisos(['proveedores.operador.aprobar']);
+    aoResolver('Vino a la oficina');
+    $resolver = app(ResolverAprobacion::class);
+    $resolver->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Suspender, AO_ADMIN, 'Sanción');
+
+    $resolver->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Rehabilitar, 901);
+
+    expect(aoOperador()->estado)->toBe('aprobado')
+        ->and((int) aoOperador()->verificada_por_oficina_por)->toBe(AO_ADMIN);
+});
+
 test('con documentos faltantes y motivo de la oficina aprueba, marca la verificación y deja historial y evento', function () {
     aoResolver('  Vino a la oficina con su carnet  ');
 

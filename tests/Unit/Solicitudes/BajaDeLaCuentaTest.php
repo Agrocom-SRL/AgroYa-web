@@ -11,6 +11,7 @@ use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
@@ -184,3 +185,26 @@ test('la solicitud del cliente se republica sola cuando el operador da de baja e
         ->and($copia->estado)->toBe('abierta')
         ->and($copia->proveedor_id)->toBeNull();
 });
+
+test('la republicación automática de un cliente sancionado se salta sin error', function (string $sancion, ?string $copiaEn) {
+    bcMundo();
+    $id = bcSolicitud();
+
+    if ($sancion === 'restriccion') {
+        $restriccion = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => BC_CLIENTE, 'solicitud_id' => $id, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now()]);
+    } else {
+        DB::table('sol_clientes')->where('id', 1)->update(['estado' => $sancion]);
+    }
+    Exceptions::fake();
+
+    expect(app(DarDeBajaTodosMisTrabajos::class)->ejecutar(BC_TITULAR, MOTIVO))->toBe([$id]);
+
+    Exceptions::assertNothingReported();
+    Event::assertNotDispatched(SolicitudAbierta::class);
+    $copia = DB::table('sol_solicitudes_servicio')->where('republicada_de_id', $id)->first();
+    expect($copia?->estado)->toBe($copiaEn);
+})->with([
+    'restricción: la copia queda en borrador para publicarla al levantarse' => ['restriccion', 'borrador'],
+    'suspendido: no se copia; la republica a mano al volver' => ['suspendido', null],
+]);

@@ -70,6 +70,10 @@ return [
             'predeterminado' => 'AgroYa',
         ],
 
+        // Correos al buzón administrativo (ADR 0110): sin destinatarios van a los administradores activos con correo.
+        'correo.avisos_activos' => ['grupo' => 'correo', 'es_secreto' => false, 'respaldo' => null, 'predeterminado' => '1'],
+        'correo.avisos_destinatarios' => ['grupo' => 'correo', 'es_secreto' => false, 'respaldo' => null],
+
         // Oleadas de aviso de nuevas solicitudes (ADR 0099, B): cada cuántos minutos pasa al siguiente anillo, de cuántas cuentas es cada
         // anillo y tras cuántas horas sin respuesta un aviso pasa a «en visto».
         'oleadas.minutos_normal' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.minutos_normal'],

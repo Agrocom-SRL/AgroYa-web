@@ -323,3 +323,14 @@ test('el administrador recibe los permisos de alta de clientes, proveedores y op
         expect($permisos)->toHaveKey($codigo)->and($deApp)->not->toContain($codigo);
     }
 });
+
+test('el mismo número de contacto escrito de dos formas marca el error en el campo de su fila y no registra nada', function () {
+    $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel(['contactos' => [
+        ['nombre' => 'Rosa', 'telefono' => '76543210'],
+        ['nombre' => '', 'telefono' => ''],
+        ['nombre' => 'Mario', 'telefono' => '+591 76543210'],
+    ]]))->assertRedirect();
+
+    expect(array_keys($respuesta->exception->errors()))->toBe(['contactos.0.telefono', 'contactos.2.telefono'])
+        ->and(DB::table('sol_clientes')->count())->toBe(0);
+});

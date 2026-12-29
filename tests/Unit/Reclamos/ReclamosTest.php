@@ -537,3 +537,14 @@ test('cada lado ve solo sus reclamos y una ajena responde como si no existiera',
         ->and(fn () => $consulta->una(RCL_OTRO_PROVEEDOR, ParteDeReclamo::Proveedor, $propia->id))->toRechazarCon(ReclamoInvalido::class, 'reclamos.errores.reclamo_ajeno')
         ->and(fn () => $consulta->deLaSolicitud(RCL_OTRO_CLIENTE, ParteDeReclamo::Cliente, $propia->solicitud_id))->toRechazarCon(ReclamoInvalido::class, 'reclamos.errores.reclamo_ajeno');
 });
+
+test('el cliente sancionado puede reclamar su trabajo', function () {
+    rclMundo();
+    $id = rclSolicitud('finalizada');
+    Esquema::migrar(['create_cal_restricciones_table', 'create_cal_restriccion_resoluciones_table']);
+    $restriccion = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => RCL_CLIENTE, 'solicitud_id' => $id, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => RCL_ADMIN, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->where('usuario_id', RCL_CLIENTE)->update(['estado' => 'suspendido']);
+
+    expect(rclAbrirComoCliente($id)->exists)->toBeTrue();
+});

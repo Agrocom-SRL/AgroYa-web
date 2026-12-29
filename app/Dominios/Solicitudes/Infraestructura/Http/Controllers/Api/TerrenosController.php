@@ -167,7 +167,7 @@ final class TerrenosController
         responses: [
             new OA\Response(response: 200, description: 'Terreno actualizado.', content: new OA\JsonContent(required: ['terreno'], properties: [new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -201,7 +201,7 @@ final class TerrenosController
         responses: [
             new OA\Response(response: 201, description: 'Foto guardada.', content: new OA\JsonContent(required: ['foto'], properties: [new OA\Property(property: 'foto', ref: '#/components/schemas/FotoDeTerreno')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Archivo inválido, muy pesado, que el servidor no puede procesar, o el terreno ya tiene el máximo de fotos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -234,7 +234,7 @@ final class TerrenosController
         responses: [
             new OA\Response(response: 204, description: 'Foto borrada.'),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'),
             new OA\Response(response: 404, description: 'La foto o el terreno no existen o son de otro cliente.'),
         ],
     )]

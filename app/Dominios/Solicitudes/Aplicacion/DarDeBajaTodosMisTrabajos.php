@@ -3,6 +3,8 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -90,8 +92,15 @@ final class DarDeBajaTodosMisTrabajos
 
     private function republicarParaElCliente(SolicitudServicio $rescindida): void
     {
+        // Un cliente sancionado no vuelve solo al mercado (ADR 0058) y no es una falla. Suspendido o de baja no se copia.
+        if (in_array($rescindida->cliente->estado, [EstadoAprobacion::Suspendido, EstadoAprobacion::Baja], true)) {
+            return;
+        }
+
         try {
             $this->republicar->ejecutar($rescindida->cliente->usuario_id, $rescindida->id, true);
+        } catch (CuentaRestringida) {
+            // La copia queda en borrador: se publica al levantarse la restricción.
         } catch (\Throwable $falla) {
             // La republicación automática no debe tumbar la baja masiva ya confirmada (p. ej. el cliente quedó «en espera»,
             // o su terreno ya no existe): queda cancelada y el cliente puede republicar a mano más tarde.

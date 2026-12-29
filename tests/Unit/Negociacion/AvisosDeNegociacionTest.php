@@ -602,6 +602,11 @@ test('quien tiene prioridad baja se avisa al final, cuando ya no queda nadie má
             return $this->real->restriccionVigente($usuarioId);
         }
 
+        public function cuentasRestringidas(): array
+        {
+            return $this->real->cuentasRestringidas();
+        }
+
         public function tienePrioridadBaja(int $usuarioId): bool
         {
             return $usuarioId === AVS_TITULAR_7;

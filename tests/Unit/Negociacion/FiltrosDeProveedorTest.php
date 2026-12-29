@@ -53,7 +53,7 @@ function fpCodigo(callable $accion): string
 
 function fpMundo(): void
 {
-    Esquema::migrar(['create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table', 'create_flo_dron_fotos_table', ...Esquema::PENALIZACIONES]);
+    Esquema::migrar(['create_sol_clientes_table', 'create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table', 'create_flo_dron_fotos_table', ...Esquema::PENALIZACIONES]);
     DB::table('neg_preferencias')->delete();
     Ubicaciones::sembrar();
     foreach ([['04', 'Oruro'], ['09', 'Pando']] as [$codigo, $nombre]) {

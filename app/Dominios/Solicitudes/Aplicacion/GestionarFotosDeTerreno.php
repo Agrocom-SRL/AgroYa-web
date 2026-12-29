@@ -35,6 +35,7 @@ final class GestionarFotosDeTerreno
     {
         $this->clientes->activo($usuarioId);
         $terreno = $this->terrenos->obtener($usuarioId, $terrenoId);
+        $this->terrenos->exigirSinSancionSiEstaPublicado($usuarioId, $terreno->id);
 
         if ($this->limites->excede('terreno_fotos', TerrenoFoto::query()->where('terreno_id', $terreno->id)->count())) {
             throw SolicitudInvalida::fotosDeTerrenoLlenas($this->limites->porEntidad('terreno_fotos'));
@@ -67,6 +68,8 @@ final class GestionarFotosDeTerreno
     public function borrar(int $usuarioId, int $terrenoId, int $fotoId): void
     {
         $terreno = $this->terrenos->obtener($usuarioId, $terrenoId);
+
+        $this->terrenos->exigirSinSancionSiEstaPublicado($usuarioId, $terreno->id);
 
         $foto = TerrenoFoto::query()->where('terreno_id', $terreno->id)->find($fotoId) ?? throw SolicitudInvalida::fotoDeTerrenoAjena();
 

@@ -30,6 +30,7 @@ function terrenosEsquema(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
+        'create_sol_solicitudes_servicio_table',
     ]);
 
     foreach (['sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {

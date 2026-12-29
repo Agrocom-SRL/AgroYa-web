@@ -44,7 +44,8 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
             }
 
             // Conserva el índice de la fila: un error se pinta junto a la fila que lo causó.
-            $contactos[$indice] = ['nombre' => $nombre, 'telefono' => $telefono];
+            // En E.164 antes de validar: el mismo número escrito de dos formas cae en `distinct`, en su fila.
+            $contactos[$indice] = ['nombre' => $nombre, 'telefono' => ReglasDeContacto::telefono($telefono) ?? $telefono];
         }
 
         $this->merge(['contactos' => $contactos]);
