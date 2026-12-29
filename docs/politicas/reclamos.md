@@ -5,7 +5,7 @@
 ## Cuándo se abre
 
 - El **cliente** puede abrir un reclamo desde `finalizada` hasta 72 horas después.
-- El **proveedor** puede abrirlo por cobro pendiente, por acceso negado al lote o por una calificación abusiva.
+- El **operador** puede abrirlo por cobro pendiente, por acceso negado al lote o por una calificación abusiva.
 - Un reclamo **de servicio** por solicitud.
 
 ## Reclamo de conducta
@@ -14,7 +14,7 @@ Es el reclamo que nace al **reportar** un mensaje, una conversación o una foto 
 
 ## Motivos del reclamo de servicio
 
-Cobertura incompleta, mala aplicación (franjas sin cubrir o doble pasada), daño a cultivos o a terceros, producto distinto al pactado, equipo ausente, hectáreas ejecutadas discutidas, precio final discutido, trato inadecuado; del lado del proveedor, cobro pendiente, acceso negado y calificación abusiva.
+Cobertura incompleta, mala aplicación (franjas sin cubrir o doble pasada), daño a cultivos o a terceros, producto distinto al pactado, equipo ausente, hectáreas ejecutadas discutidas, precio final discutido, trato inadecuado; del lado del operador, cobro pendiente, acceso negado y calificación abusiva.
 
 ## Evidencia
 
@@ -33,8 +33,8 @@ La plataforma conserva los mensajes y las fotos del chat, las fotos del avance q
 |---|---|
 | Cobertura incompleta | Monto ajustado proporcional a las hectáreas faltantes o repetición del trabajo sin costo |
 | Mala aplicación | Repetición o ajuste hasta el 100 % |
-| Daño probado | Se deriva al seguro del proveedor; Agrocom facilita el expediente |
-| Equipo ausente | Ajuste total y registro en la tasa de cancelación del proveedor |
+| Daño probado | Se deriva al seguro del operador; Agrocom facilita el expediente |
+| Equipo ausente | Ajuste total y registro en la tasa de cancelación del operador |
 | Sin lugar | Sin cambios; si hay mala fe, se registra en la reputación del cliente |
 
 La resolución fija un monto ajustado que pasa a ser el precio final vigente. Los reembolsos se liquidan entre las partes fuera de la app (ADR 0034).
