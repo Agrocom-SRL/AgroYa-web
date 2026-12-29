@@ -97,6 +97,54 @@ final class FormularioLegal
     }
 
     /**
+     * Devuelve el contenido nuevo con el mismo orden de claves que el anterior, para que abrir y
+     * guardar sin cambios deje el documento idéntico byte a byte. No cambia ningún valor.
+     *
+     * @param  array<array-key, mixed>  $nuevo
+     * @param  array<array-key, mixed>  $anterior
+     * @return array<array-key, mixed>
+     */
+    public static function conservarOrden(array $nuevo, array $anterior): array
+    {
+        if (array_is_list($nuevo)) {
+            // Las secciones se emparejan por título (se pueden haber movido); lo demás, por posición.
+            $porTitulo = [];
+            foreach ($anterior as $elemento) {
+                if (is_array($elemento) && isset($elemento['titulo'])) {
+                    $porTitulo[$elemento['titulo']] = $elemento;
+                }
+            }
+
+            foreach ($nuevo as $i => $valor) {
+                if (is_array($valor)) {
+                    $previo = $porTitulo[$valor['titulo'] ?? ''] ?? $anterior[$i] ?? [];
+                    $nuevo[$i] = self::conservarOrden($valor, is_array($previo) ? $previo : []);
+                }
+            }
+
+            return $nuevo;
+        }
+
+        $ordenado = [];
+        foreach (array_keys($anterior) as $clave) {
+            if (array_key_exists($clave, $nuevo)) {
+                $ordenado[$clave] = $nuevo[$clave];
+            } elseif ($anterior[$clave] === []) {
+                $ordenado[$clave] = [];
+            }
+        }
+        $ordenado += $nuevo;
+
+        foreach ($ordenado as $clave => $valor) {
+            if (is_array($valor) && is_array($anterior[$clave] ?? null)) {
+                $ordenado[$clave] = self::conservarOrden($valor, $anterior[$clave]);
+            }
+        }
+
+        return $ordenado;
+    }
+
+    /**
      * Errores de forma que las reglas del FormRequest no ven: una pregunta sin respuesta o
      * condicionales que no son la lista `{si, texto}` que vino del servidor.
      *

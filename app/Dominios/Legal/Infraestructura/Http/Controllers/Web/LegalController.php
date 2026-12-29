@@ -5,13 +5,18 @@ namespace App\Dominios\Legal\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Legal\Aplicacion\GuardarBorradorDeDocumento;
 use App\Dominios\Legal\Aplicacion\ListarDocumentosLegales;
 use App\Dominios\Legal\Aplicacion\PublicarVersionDeDocumento;
+use App\Dominios\Legal\Contratos\DocumentosLegalesPublicos;
+use App\Dominios\Legal\Contratos\VersionLegalVigente;
 use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
 use App\Dominios\Legal\Infraestructura\Http\FormularioLegal;
+use App\Dominios\Legal\Infraestructura\Http\ReemplazosLegales;
 use App\Dominios\Legal\Infraestructura\Http\Requests\GuardarBorradorLegalRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -46,7 +51,7 @@ final class LegalController
         ));
     }
 
-    public function show(Request $request, string $documento, AutorizacionPanelWeb $autorizacion): View
+    public function show(Request $request, string $documento, AutorizacionPanelWeb $autorizacion, DatosPublicosEmpresa $empresa): View
     {
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
         abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
@@ -63,6 +68,8 @@ final class LegalController
                 'borrador' => $fila['borrador'],
                 'historial' => $fila['historial'],
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
+                'marcas' => ReemplazosLegales::de($empresa->todos()),
+                'datosEmpresa' => $empresa->todos(),
                 'formulario' => FormularioLegal::aFormulario($version !== null ? $version->contenido : self::CONTENIDO_VACIO),
             ],
         ));
@@ -77,11 +84,77 @@ final class LegalController
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
         abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
 
-        $guardar->ejecutar($documento, $request->contenido());
+        $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
+        $anterior = ($fila['borrador'] ?? $fila['vigente'])->contenido ?? [];
+
+        $guardar->ejecutar($documento, FormularioLegal::conservarOrden($request->contenido(), $anterior));
 
         return redirect()
             ->route('panel.organizacion.legal.show', ['documento' => $documento])
             ->with('estado', __('legal.panel.borrador_guardado'));
+    }
+
+    /** La página pública con lo que hay en el editor, sin guardar nada. Solo para quien puede editar. */
+    public function vistaPrevia(
+        GuardarBorradorLegalRequest $request,
+        string $documento,
+        AutorizacionPanelWeb $autorizacion,
+        DocumentosLegalesPublicos $publicos,
+    ): Response {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
+        abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
+
+        $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
+
+        return $this->paginaPublica(new VersionLegalVigente(
+            0,
+            $documento,
+            $fila['borrador']->version ?? $fila['vigente']->version ?? '—',
+            now()->toDateString(),
+            $request->contenido(),
+        ), $publicos);
+    }
+
+    /** Una versión ya publicada, como la vio el público, en solo lectura. */
+    public function verVersion(
+        Request $request,
+        string $documento,
+        int $version,
+        AutorizacionPanelWeb $autorizacion,
+        DocumentosLegalesPublicos $publicos,
+    ): Response {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+        abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
+
+        $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
+        $publicada = $fila['historial']->firstWhere('id', $version);
+        abort_if($publicada === null, 404);
+
+        return $this->paginaPublica(new VersionLegalVigente(
+            $publicada->id,
+            $documento,
+            $publicada->version,
+            (string) $publicada->vigente_desde?->toDateString(),
+            $publicada->contenido,
+        ), $publicos);
+    }
+
+    private function paginaPublica(VersionLegalVigente $version, DocumentosLegalesPublicos $publicos): Response
+    {
+        $otro = fn (string $clave): VersionLegalVigente => $publicos->vigente($clave)
+            ?? new VersionLegalVigente(0, $clave, '—', now()->toDateString(), self::CONTENIDO_VACIO);
+
+        [$vista, $datos] = match ($version->clave) {
+            'soporte' => ['sitio.soporte', ['version' => $version, 'versionPreguntas' => $otro('preguntas_frecuentes')]],
+            'preguntas_frecuentes' => ['sitio.soporte', ['version' => $otro('soporte'), 'versionPreguntas' => $version]],
+            'eliminacion_cuenta' => ['sitio.eliminar-cuenta', ['version' => $version]],
+            default => ['legal.documento', ['documento' => $version->clave, 'version' => $version]],
+        };
+
+        return response()->view($vista, $datos)->withHeaders([
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function publicar(
