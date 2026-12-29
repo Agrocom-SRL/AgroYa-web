@@ -20,7 +20,7 @@ La app y la web explican el motivo y la salida:
 
 - Tienes un trabajo en marcha: el cliente espera a que el operador lo marque como terminado o lo rescinde (ADR 0102); el operador lo marca como terminado cuando acaba, o los rescinde todos de una sola vez con «Dar de baja todos mis trabajos» (ADR 0099 §D).
 - Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la contraparte, espera a que se resuelva.
-- Eres el encargado de una empresa con operadores vinculados: pide a un administrador el cambio de encargado. **Pendiente de decisión (anotado el 2026-12-21):** el dueño retiró «Liberar a mis operadores» (ya no hay empresas con varios operadores vinculados, ADR 0101 enmendado); falta decidir si este impedimento del modelo anterior se quita de la política y del código, o si sigue vigente para algún caso.
+- Tu cuenta todavía tiene operadores vinculados de un registro anterior: pide a un administrador que lo resuelva.
 - **Pendiente de decisión, no implementado en el código (anotado el 2026-12-21):** «Tienes una incidencia grave o de emergencia abierta» y «Tu app tiene registros del lote sin sincronizar». Se mantienen en esta política como lo que el dueño decidió en algún momento, pero hoy no bloquean la eliminación: ningún `ParticipanteDeEliminacion` los comprueba.
 
 Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la eliminación espera a que se resuelva. Las cuentas que aún no fueron aprobadas se eliminan sin condiciones.
@@ -36,7 +36,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Dato | Qué pasa |
 |---|---|
 | Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres, salvo en una cuenta vetada (ADR 0116) |
-| Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
+| Contactos de referencia, documentos y fotos del dron, terrenos sin trabajo | Se borran |
 | Mensajes y fotos que enviaste al chat | Se borra el texto y se borran las fotos (también de la nube); los de la otra parte siguen en su historial hasta que vence la retención del servicio |
 | Fotos del avance que subiste (ADR 0104) | Se borran, con sus archivos. Eliminar la cuenta del cliente no borra las que subió el operador: siguen hasta que vence la retención del servicio |
 | Texto de tus reclamos | Se borra el detalle de los reclamos que abriste y tus mensajes en ellos; el reclamo, su monto y su resolución se conservan |
@@ -50,7 +50,8 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Ticket enviado desde la página web (sin sesión), aunque use el mismo correo | No pertenece a la cuenta y no se borra con ella: su nombre, correo y celular se borran a los 12 meses de cerrado |
 | Avisos que ya recibieron otras personas o los administradores | Tu nombre se reemplaza por «Cuenta eliminada», también en su copia de la bitácora |
 | Verificaciones de celular o correo | Se borran el correo y el celular |
-| Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
+| Registro antifraude | Solo en una cuenta vetada: una huella de celular, correo y documento (ver «Cuentas vetadas») |
+| Motivos que escribió la oficina al suspender, rechazar o poner en espera la cuenta | Se borran, también del historial de la ficha y de la bitácora |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
 | Aceptación de términos y privacidad (versión, fecha y app) | Se borra con la cuenta (ADR 0108) |
 | Logs de la aplicación | Rotan cada día y se borran a los 14 días |
@@ -80,7 +81,7 @@ Una fila con el nombre y el teléfono marcada como borrada sigue siendo el dato,
 
 ## Cuentas vetadas (ADR 0116)
 
-Cuando un administrador veta una cuenta, se guarda durante **5 años** una huella (HMAC-SHA256 con la clave de la aplicación) de su celular, correo y documento, para que no vuelva a registrarse; no se guardan los valores. Al cumplirse el plazo la huella se borra sola, salvo que un administrador renueve el veto con motivo. Eliminar la cuenta no borra esa huella. Es la única excepción a «no existe registro antifraude».
+Cuando un administrador veta una cuenta, se guarda durante **5 años** una huella (HMAC-SHA256 con la clave de la aplicación) de su celular, correo y documento, para que no vuelva a registrarse; no se guardan los valores. Al cumplirse el plazo la huella se borra sola, salvo que un administrador renueve el veto con motivo. Eliminar la cuenta no borra esa huella. Es el único registro antifraude.
 
 ## Eliminación hecha por la oficina sobre una cuenta inactiva (ADR 0116)
 

@@ -193,7 +193,7 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Cómo entro a la app?',
-                        'respuesta' => 'Las apps no usan contraseña. Escribe tu correo, recibe el código en ese correo e ingrésalo en la app. La primera vez, con ese código se crea tu cuenta, y te pedimos también tu celular como dato de contacto. Después, la sesión queda abierta en tu celular hasta que cierres sesión o elimines tu cuenta.',
+                        'respuesta' => 'Las apps no usan contraseña. Escribe tu correo, recibe el código en ese correo e ingrésalo en la app. La primera vez, con ese código se crea tu cuenta, y te pedimos también tu celular como dato de contacto. Después, la sesión queda abierta en tu celular hasta que cierres sesión, elimines tu cuenta o pasen 90 días sin usarla.',
                     ],
                     [
                         'pregunta' => 'No me llegó el código, ¿qué hago?',
@@ -248,7 +248,7 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Qué pasa si una de las partes no cumple?',
-                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización en su calificación que depende del momento: ninguna si pasaron menos de 2 horas desde la adjudicación o si las dos partes lo acuerdan, y de 1 a 3 calificaciones de una estrella según falten más o menos de 72 horas para el inicio o el trabajo ya haya empezado. Antes de adjudicar, cancelar o retirar una oferta no tiene consecuencias. Si el servicio ya se marcó como terminado y hay desacuerdo, abre un reclamo.',
+                        'respuesta' => 'Cualquiera de las dos partes puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización en su calificación que depende del momento: ninguna si pasaron menos de 2 horas desde la adjudicación; 1 calificación de una estrella si faltan más de 72 horas para el inicio; y 2 si faltan 72 horas o menos. Antes de adjudicar, cancelar o retirar una oferta no tiene consecuencias. Si el trabajo ya se marcó como terminado y hay desacuerdo, abre un reclamo.',
                     ],
                     [
                         'pregunta' => '¿Cómo cambio las notificaciones?',
@@ -279,7 +279,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Cómo reporto o bloqueo a alguien en el chat?',
-                        'respuesta' => 'Dentro del chat toca «Reportar mensaje», «Reportar conversación» o «Bloquear». Soporte revisa lo que reportas y a la otra persona no se le dice quién fue. Un servicio ya adjudicado sigue su curso.',
+                        'respuesta' => 'Dentro del chat toca «Reportar mensaje», «Reportar conversación» o «Bloquear». Soporte revisa lo que reportas y a la otra persona no se le dice quién fue. Un trabajo ya adjudicado sigue su curso.',
                     ],
                 ],
             ],
@@ -317,7 +317,6 @@ return [
             'items' => [
                 'Tienes un trabajo en marcha: si eres el cliente, espera a que el operador lo marque como terminado o rescíndelo; si eres operador, márcalo como terminado cuando acabes o rescinde todos de una sola vez con «Rescindir todos mis trabajos».',
                 'Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la otra parte, espera a que se resuelva.',
-                'Eres el encargado de una cuenta de operador con otros operadores vinculados: pide a un administrador el cambio de encargado.',
             ],
             'nota' => 'Si después de pedirla se abre un reclamo, la eliminación espera a que se resuelva y se ejecuta luego.',
         ],
@@ -347,7 +346,7 @@ return [
             'columna_dato' => 'Dato',
             'columna_destino' => 'Qué pasa',
             'filas' => [
-                ['dato' => 'Nombre visible, celular y correo', 'destino' => 'Se anonimizan. El celular y el correo quedan libres.'],
+                ['dato' => 'Nombre visible, celular y correo', 'destino' => 'Se anonimizan. El celular y el correo quedan libres, salvo en una cuenta vetada.'],
                 ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
                 ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
                 ['dato' => 'Contactos de referencia, documentos de operador, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
@@ -359,6 +358,9 @@ return [
                 ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de operador), se conservan hasta que también la elimines.'],
                 ['dato' => 'Trabajos, ofertas, precio acordado, cierre o rescisión, puntaje y etiquetas de las calificaciones, penalizaciones y resultado de los reclamos', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada».'],
                 ['dato' => 'Comentarios de las calificaciones que diste o recibiste', 'destino' => 'Se borran.'],
+                ['dato' => 'Nota escrita en una oferta', 'destino' => 'No se borra: queda en el historial de la negociación. No escribas ahí datos personales.'],
+                ['dato' => 'Mensaje enviado desde la página web sin iniciar sesión', 'destino' => 'No forma parte de tu cuenta, aunque uses el mismo correo. Tu nombre, correo y celular se borran a los 12 meses de cerrado el ticket.'],
+                ['dato' => 'Cuenta vetada', 'destino' => 'Guardamos durante 5 años, renovables con un motivo, una huella de tu celular, correo y documento que no permite leer el dato. Eliminar la cuenta no la borra; sí borra el texto del motivo.'],
                 ['dato' => 'Aceptación de términos y privacidad (versión, fecha y app)', 'destino' => 'Se borra.'],
                 ['dato' => 'Bitácora de auditoría', 'destino' => 'Se conserva quién hizo qué y cuándo; los valores personales se reemplazan por «[eliminado]».'],
                 ['dato' => 'Registros de errores de la aplicación', 'destino' => 'Se borran a los 14 días.'],
@@ -369,7 +371,7 @@ return [
 
         'volver' => [
             'titulo' => 'Si vuelves, empiezas de cero',
-            'texto' => 'Puedes registrarte de nuevo, pero ni la reputación ni los servicios anteriores se recuperan.',
+            'texto' => 'Puedes registrarte de nuevo, pero ni la reputación ni los trabajos anteriores se recuperan. Si tu cuenta fue vetada, no puedes registrarte con el mismo celular, correo o documento mientras dure el veto.',
         ],
 
         'mas' => 'Más detalle en la',
