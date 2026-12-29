@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Filesystem\FilesystemAdapter;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\AccionRechazada;
@@ -414,4 +416,76 @@ it('«Eliminar» del panel no deja datos, tampoco en vetos ni mensajes; si falla
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('ejecutada')
         ->and(DB::table('plt_bitacoras')->get()->filter(fn ($f) => preg_match('/zulema|quiroga/i', (string) $f->despues))->map(fn ($f) => $f->tabla.' '.$f->despues)->values()->all())->toBe([])
         ->and(restosPersonales())->toBe([]);
+});
+
+/** Pone en el disco cada archivo que la cuenta de prueba menciona, con un derivado. @return list<string> */
+function archivosEnDisco(): array
+{
+    $rutas = ['a.jpg', 'd.jpg', 'e.jpg', 'f.jpg'];
+    foreach ($rutas as $ruta) {
+        Storage::disk((string) config('medios.disco'))->put($ruta, 'x');
+    }
+
+    return $rutas;
+}
+
+function quedan(array $rutas): int
+{
+    return count(array_filter($rutas, fn (string $ruta): bool => Storage::disk((string) config('medios.disco'))->exists($ruta)));
+}
+
+it('los archivos se borran solo si la eliminación se confirma, desde el panel y desde la tarea diaria', function (string $camino) {
+    Storage::fake((string) config('medios.disco'));
+    $usuario = cuentaConDatos('cliente');
+    $rutas = archivosEnDisco();
+    $eliminar = function () use ($usuario, $camino): void {
+        if ($camino === 'panel') {
+            app(EliminacionPorAdministrador::class)->eliminar($usuario->id);
+        } else {
+            test()->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
+        }
+    };
+    DB::table('sop_tickets')->update(['estado' => 'cerrado']);
+    if ($camino === 'tarea') {
+        pedirEliminacionVigente($usuario);
+        $this->travel(8)->days();
+    }
+
+    app()->tag(ParticipanteQueFalla::class, 'eliminacion.participantes');
+    ParticipanteQueFalla::$usuarioId = $usuario->id;
+    rescue($eliminar, report: false);
+    expect(quedan($rutas))->toBe(count($rutas));
+
+    ParticipanteQueFalla::$usuarioId = 0;
+    $eliminar();
+    expect(quedan($rutas))->toBe(0);
+})->with(['panel', 'tarea']);
+
+it('si el disco falla después de confirmar, el trabajo queda en cola y termina al reintentar', function () {
+    $disco = (string) config('medios.disco');
+    Storage::fake($disco);
+    config(['queue.default' => 'database']);
+    $usuario = cuentaConDatos('cliente');
+    $rutas = archivosEnDisco();
+    DB::table('sop_tickets')->update(['estado' => 'cerrado']);
+
+    app(EliminacionPorAdministrador::class)->eliminar($usuario->id);
+    $trabajo = DB::table('jobs')->where('payload', 'like', '%BorrarArchivosDeCuentaEliminada%')->first();
+    expect($trabajo)->not->toBeNull()
+        ->and(quedan($rutas))->toBe(count($rutas))
+        ->and($trabajo->payload)->not->toContain('Zulema');
+
+    $roto = Mockery::mock(FilesystemAdapter::class);
+    $roto->shouldReceive('delete')->andReturn(false);
+    $roto->shouldReceive('exists')->andReturn(true);
+    $sano = Storage::disk($disco);
+    Storage::set($disco, $roto);
+    $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+    expect(DB::table('jobs')->where('payload', 'like', '%BorrarArchivosDeCuentaEliminada%')->count())->toBe(1);
+
+    Storage::set($disco, $sano);
+    $this->travel(2)->minutes();
+    DB::table('jobs')->where('payload', 'not like', '%BorrarArchivosDeCuentaEliminada%')->delete();
+    $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+    expect(quedan($rutas))->toBe(0);
 });

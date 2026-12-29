@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Compartido\Aplicacion\Medios;
 
+use Closure;
 use App\Dominios\Compartido\Dominio\Excepciones\MedioNoGuardado;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Medios\GenerarDerivadosDeMedio;
@@ -27,6 +28,9 @@ use Throwable;
  */
 final class AlmacenDeMedios
 {
+    /** @var list<array{0: string, 1: ?string}>|null */
+    private static ?array $aplazados = null;
+
     /** Extensiones de los derivados, en el orden en que se buscan. */
     private const array EXTENSIONES_DERIVADO = ['webp', 'jpg'];
 
@@ -187,6 +191,12 @@ final class AlmacenDeMedios
             return;
         }
 
+        if (self::$aplazados !== null) {
+            self::$aplazados[] = [$ruta, $disco];
+
+            return;
+        }
+
         $sistema = $this->disco($disco);
 
         foreach ([$ruta, ...$this->rutasDeDerivados($ruta)] as $candidata) {
@@ -194,6 +204,38 @@ final class AlmacenDeMedios
                 $sistema->delete($candidata);
             } catch (Throwable $falla) {
                 report($falla);
+            }
+        }
+    }
+
+    /**
+     * Mientras corre `$trabajo`, `borrar` no toca el disco: anota lo que había que borrar para hacerlo cuando la base ya
+     * esté confirmada.
+     *
+     * @return list<array{0: string, 1: ?string}> ruta y disco.
+     */
+    public static function aplazandoBorrados(Closure $trabajo): array
+    {
+        $previos = self::$aplazados;
+        self::$aplazados = [];
+
+        try {
+            $trabajo();
+
+            return self::$aplazados;
+        } finally {
+            self::$aplazados = $previos;
+        }
+    }
+
+    /** Como `borrar`, pero falla si el disco no pudo: para reintentar. Repetirlo no hace daño. */
+    public function borrarOFallar(string $ruta, ?string $disco = null): void
+    {
+        $sistema = $this->disco($disco);
+
+        foreach ([$ruta, ...$this->rutasDeDerivados($ruta)] as $candidata) {
+            if (! $sistema->delete($candidata) && $sistema->exists($candidata)) {
+                throw new MedioNoGuardado('No se pudo borrar el archivo.');
             }
         }
     }

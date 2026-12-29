@@ -44,13 +44,15 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
                 throw new EliminacionRechazada($motivos);
             }
 
-            foreach ($this->participantes as $participante) {
-                $participante->alSolicitar($usuarioId);
-            }
-            foreach ($this->participantes as $participante) {
-                $participante->anonimizar($usuarioId);
-            }
-            $this->seguridad->ejecutar($usuarioId);
+            ArchivosDeUnaEliminacion::alConfirmar($usuarioId, function () use ($usuarioId): void {
+                foreach ($this->participantes as $participante) {
+                    $participante->alSolicitar($usuarioId);
+                }
+                foreach ($this->participantes as $participante) {
+                    $participante->anonimizar($usuarioId);
+                }
+                $this->seguridad->ejecutar($usuarioId);
+            });
 
             // Un pedido propio en curso queda resuelto por esta eliminación; sin pedido, se registra como de la oficina.
             $pedido = SecEliminacion::query()->where('usuario_id', $usuarioId)->whereIn('estado', ['solicitada', 'pospuesta'])->first()

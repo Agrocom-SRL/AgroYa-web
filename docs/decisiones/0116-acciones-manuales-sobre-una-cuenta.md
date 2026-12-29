@@ -27,6 +27,8 @@
 
 - **Carreras.** Vetar y eliminar toman la fila de la cuenta. Publicar y escribir a soporte corren con esa fila bloqueada (`cuenta.vigente`); ofertar, contraofertar y aceptar bloquean las cuentas de las dos partes, en orden de id y antes que la solicitud.
 
+- **Archivos.** Al eliminar (panel o tarea diaria) el disco no se toca hasta confirmar la base; las rutas quedan en un trabajo en cola con reintentos y, si falla del todo, se avisa `eliminacion_fallida`.
+
 ### Riesgo que queda
 
 El celular y el documento no se verifican (ADR 0089): lo único verificado en el registro es el correo. Quien tenga un dato ajeno puede saber que algo impidió el registro y deducir que está vetado; cada correo real nuevo, con su código, le da 3 intentos más. `bootstrap/app.php` confía en cualquier proxy, así que la IP de `X-Forwarded-For` es falsificable: los límites que dependen de ella (`registro-publico`, verificación de celular o correo, ingreso y los `throttle` sin sesión) se pueden esquivar.
