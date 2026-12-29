@@ -19,7 +19,7 @@
     sobrevive en sesión todo el sub-flujo (alta → edición) de CADA escalón,
     sin que ningún controlador la vuelva a tocar.
 
-    El link que arma este átomo agrega `?_volver=1` al tope — es la marca que
+    El link que arma este átomo agrega `?_volver=<profundidad>` al tope — es la marca que
     el mismo middleware usa para sacar ESE escalón de la pila al aterrizar
     (y redirigir a la misma URL sin la marca, para que un F5 posterior no
     saque otro escalón de encima). Por eso "Volver" nunca es un simple
@@ -59,7 +59,7 @@
     $pila = session('navegacion_pila', []);
     $tope = $pila === [] ? null : end($pila);
     $destino = $tope !== null
-        ? \Illuminate\Support\Uri::of($tope['url'])->withQuery([...$retorno, '_volver' => 1])->value()
+        ? \Illuminate\Support\Uri::of($tope['url'])->withQuery([...$retorno, '_volver' => $tope['p'] ?? count($pila)])->value()
         : $href;
 @endphp
 
