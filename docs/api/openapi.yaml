@@ -11225,7 +11225,7 @@ components:
               nullable: true
         permisos:
           type: object
-          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
           properties:
             puede_publicar:
               type: boolean

@@ -429,7 +429,6 @@ return [
         'motivo_etiqueta_rechazo' => 'Motivo del rechazo',
         'motivo_ayuda' => 'Queda en la bitácora con tu nombre.',
         'motivo_suspension' => 'Suspendido. Motivo: :motivo',
-        'publicacion_limitada' => 'La publicación de solicitudes está limitada desde el :fecha por su calificación promedio, hasta una revisión.',
         'suspendido' => 'El cliente quedó suspendido.',
         'reactivado' => 'El cliente quedó aprobado otra vez.',
         'error_motivo_requerido' => 'Escribe el motivo de la suspensión.',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
@@ -9,10 +10,13 @@ use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
+use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Solicitudes\Infraestructura\Http\Resources\ClienteResource;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -260,14 +264,56 @@ test('abrir congela el monto estimado con el precio propuesto, no fija vigencia 
     Event::assertDispatched(SolicitudAbierta::class, fn (SolicitudAbierta $e): bool => $e->solicitudId === $solicitud->id);
 });
 
-test('un cliente con promedio bajo publica como cualquiera, aunque lleve meses con el aviso (ADR 0113)', function () {
+/** Un cliente con promedio 1,5 en 12 calificaciones y avisado hace 40 días. @return array{0: int, 1: int} */
+function clienteConPromedioBajo(): array
+{
     [$cliente, $terreno] = clienteConTerreno(USUARIO_ANA, '100');
     DB::table('sol_clientes')->where('id', $cliente)->update([
-        'calificacion_promedio' => '1.50', 'calificaciones_conteo' => 25, 'aviso_calificacion_en' => now()->subDays(90),
+        'calificacion_promedio' => '1.50', 'calificaciones_conteo' => 12, 'aviso_calificacion_en' => now()->subDays(40),
     ]);
+
+    return [$cliente, $terreno];
+}
+
+test('un cliente con promedio bajo publica como cualquiera, aunque pasen 40 días desde el aviso (ADR 0113)', function () {
+    [$cliente, $terreno] = clienteConPromedioBajo();
+
+    app(ReputacionDeClientes::class)->actualizar($cliente, '1.50', 12);
     [$solicitud] = app(CrearSolicitud::class)->ejecutar(USUARIO_ANA, datosSolicitud($terreno));
 
-    expect(app(PublicarSolicitud::class)->ejecutar(USUARIO_ANA, $solicitud->id)->estado)->toBe(EstadoSolicitud::Abierta);
+    expect(DB::table('sol_clientes')->where('id', $cliente)->value('publicacion_limitada_en'))->toBeNull()
+        ->and(app(PublicarSolicitud::class)->ejecutar(USUARIO_ANA, $solicitud->id)->estado)->toBe(EstadoSolicitud::Abierta);
+});
+
+test('publicacion_limitada viaja siempre en falso en la API, aun con un dato viejo guardado (ADR 0113)', function () {
+    [$cliente] = clienteConPromedioBajo();
+    DB::table('sol_clientes')->where('id', $cliente)->update(['publicacion_limitada_en' => now()]);
+
+    $cuerpo = (new ClienteResource(Cliente::query()->findOrFail($cliente)))->resolve(request());
+
+    expect($cuerpo['publicacion_limitada'])->toBeFalse();
+});
+
+test('la migración libera al cliente limitado y conserva las restricciones que confirmó un administrador (ADR 0113)', function () {
+    [$cliente] = clienteConPromedioBajo();
+    DB::table('sol_clientes')->where('id', $cliente)->update(['publicacion_limitada_en' => now()]);
+    DB::table('cal_restriccion_resoluciones')->delete();
+    DB::table('cal_restricciones')->delete();
+    $restriccion = DB::table('cal_restricciones')->insertGetId([
+        'sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => USUARIO_ANA, 'solicitud_id' => 1, 'nivel' => 'suspension', 'puntos' => 6,
+        'motivo' => 'Suma 6 puntos en 90 días.', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('cal_restriccion_resoluciones')->insert([
+        'restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14),
+        'motivo' => 'Confirmada en el panel.', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $migracion = require database_path('migrations/2027_02_23_100000_libera_los_clientes_limitados_por_calificacion.php');
+
+    $migracion->up();
+    $migracion->down();
+
+    expect(DB::table('sol_clientes')->where('id', $cliente)->value('publicacion_limitada_en'))->toBeNull()
+        ->and(app(RestriccionesDeCuenta::class)->restriccionVigente(USUARIO_ANA)['restriccion_id'] ?? null)->toBe($restriccion);
 });
 
 test('abrir exige precio propuesto y teléfono en la cuenta', function () {

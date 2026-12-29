@@ -24,4 +24,4 @@ Se conservan: el registro de rescisiones con sus puntos y la calificación de 1 
 
 ## Pendiente de decidir
 
-Consecuencias automáticas que siguen vigentes: la insignia de cumplimiento bajo; que quien canceló o rescindió no vuelva a negociar esa solicitud ni reciba el aviso de su republicación (ADR 0064); y las estrellas de una rescisión, que mueven el orden por calificación.
+Consecuencias automáticas que siguen vigentes: la insignia de cumplimiento bajo; que quien canceló o rescindió no vuelva a negociar esa solicitud; que quien rescindió quede fuera de la primera oleada de avisos de su republicación (ADR 0064; en las siguientes oleadas sí recibe el aviso); y las estrellas de una rescisión, que mueven el orden por calificación.
