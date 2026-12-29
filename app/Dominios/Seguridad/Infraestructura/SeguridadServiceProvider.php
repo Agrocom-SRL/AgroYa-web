@@ -13,6 +13,7 @@ use App\Dominios\Seguridad\Aplicacion\ConsultarActividadDeCuentas;
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\EliminacionDeContactosDeReferencia;
+use App\Dominios\Seguridad\Aplicacion\EliminarCuentaDesdeElPanel;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
@@ -23,6 +24,7 @@ use App\Dominios\Seguridad\Aplicacion\ObtenerSesionesDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\PreferenciasDeApp;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Aplicacion\VetarCuentas;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
 use App\Dominios\Seguridad\Contratos\AltaDeContactosDeReferencia;
@@ -34,7 +36,9 @@ use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
 use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -46,11 +50,13 @@ use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\ContarEliminacionesAtrasadasCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\PurgarVetosCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
@@ -97,6 +103,11 @@ final class SeguridadServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(VetosDeCuentas::class, VetarCuentas::class);
+        $this->app->bind(EliminacionPorAdministrador::class, EliminarCuentaDesdeElPanel::class);
+        $this->app->when(EliminarCuentaDesdeElPanel::class)->needs('$participantes')->giveTagged('eliminacion.participantes');
+        $this->commands([PurgarVetosCommand::class]);
+        $this->app->bind(CuentasVigentes::class, CuentasVigentesEloquent::class);
         $this->app->bind(ActividadDeCuentas::class, ConsultarActividadDeCuentas::class);
         $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un

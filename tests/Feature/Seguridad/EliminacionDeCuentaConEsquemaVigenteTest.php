@@ -1,5 +1,8 @@
 <?php
 
+use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
+use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
+use App\Dominios\Indicadores\Dominio\AccionRechazada;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
@@ -7,15 +10,18 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use App\Dominios\Solicitudes\Aplicacion\DarDeBajaTodosMisTrabajos;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -387,6 +393,107 @@ it('dos registros a la vez con el mismo documento responden como cuenta ya regis
     'otro índice' => ['sec_personas.otro', 500],
 ]);
 
+it('«Eliminar» del panel no deja datos, tampoco en vetos ni mensajes; si falla a medias, la cuenta queda como estaba', function () {
+    $usuario = cuentaConDatos('cliente');
+    DB::table('sop_tickets')->update(['estado' => 'cerrado']);
+    DB::table('sec_personas')->where('documento_numero', '9988776')->update(['documento_tipo' => 'ci']);
+    DB::table('sec_usuarios')->where('id', $usuario->id)->update(['created_at' => now()->subDays(400), 'ultima_actividad_en' => now()->subDays(390)]);
+    $admin = (int) DB::table('sec_usuarios')->where('username', 'admin.prueba')->value('id');
+    $sujeto = new SujetoDelIndicador($usuario->id, 'cliente', (int) DB::table('sol_clientes')->where('usuario_id', $usuario->id)->value('id'));
+    $acciones = app(AccionesSobreCuenta::class);
+    $acciones->escribir($sujeto, 'Zulema, responde por favor', (string) Str::uuid(), $admin);
+    app(VetosDeCuentas::class)->vetar($usuario->id, 'Zulema Quiroga estafó', $admin);
+    app(VetosDeCuentas::class)->quitar($usuario->id, 'Zulema aclaró', $admin);
+    DB::table('sec_usuarios')->where('id', $usuario->id)->update(['state' => false, 'ultima_actividad_en' => now()->subDays(390)]);
+
+    app()->tag(ParticipanteQueFalla::class, 'eliminacion.participantes');
+    ParticipanteQueFalla::$usuarioId = $usuario->id;
+    expect(fn () => app(AccionesSobreCuenta::class)->eliminar($sujeto, 'sin_actividad', 'Zulema no volvió', $admin))
+        ->toThrow(AccionRechazada::class, __('indicadores.rechazo.eliminacion_fallida'));
+    expect(DB::table('sec_usuarios')->where('id', $usuario->id)->value('email'))->toBe('cliente@correo.test')
+        ->and(DB::table('sec_eliminaciones')->count())->toBe(0)
+        ->and(DB::table('ind_acciones')->where('accion', 'eliminar')->count())->toBe(0);
+
+    ParticipanteQueFalla::$usuarioId = 0;
+    app(AccionesSobreCuenta::class)->eliminar($sujeto, 'sin_actividad', 'Zulema no volvió', $admin);
+
+    expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('ejecutada')
+        ->and(DB::table('plt_bitacoras')->get()->filter(fn ($f) => preg_match('/zulema|quiroga/i', (string) $f->despues))->map(fn ($f) => $f->tabla.' '.$f->despues)->values()->all())->toBe([])
+        ->and(restosPersonales())->toBe([]);
+});
+
+/** Pone en el disco cada archivo que la cuenta de prueba menciona, con un derivado. @return list<string> */
+function archivosEnDisco(): array
+{
+    $rutas = ['a.jpg', 'd.jpg', 'e.jpg', 'f.jpg'];
+    foreach ($rutas as $ruta) {
+        Storage::disk((string) config('medios.disco'))->put($ruta, 'x');
+    }
+
+    return $rutas;
+}
+
+function quedan(array $rutas): int
+{
+    return count(array_filter($rutas, fn (string $ruta): bool => Storage::disk((string) config('medios.disco'))->exists($ruta)));
+}
+
+it('los archivos se borran solo si la eliminación se confirma, desde el panel y desde la tarea diaria', function (string $camino) {
+    Storage::fake((string) config('medios.disco'));
+    $usuario = cuentaConDatos('cliente');
+    $rutas = archivosEnDisco();
+    $eliminar = function () use ($usuario, $camino): void {
+        if ($camino === 'panel') {
+            app(EliminacionPorAdministrador::class)->eliminar($usuario->id);
+        } else {
+            test()->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
+        }
+    };
+    DB::table('sop_tickets')->update(['estado' => 'cerrado']);
+    if ($camino === 'tarea') {
+        pedirEliminacionVigente($usuario);
+        $this->travel(8)->days();
+    }
+
+    app()->tag(ParticipanteQueFalla::class, 'eliminacion.participantes');
+    ParticipanteQueFalla::$usuarioId = $usuario->id;
+    rescue($eliminar, report: false);
+    expect(quedan($rutas))->toBe(count($rutas));
+
+    ParticipanteQueFalla::$usuarioId = 0;
+    $eliminar();
+    expect(quedan($rutas))->toBe(0);
+})->with(['panel', 'tarea']);
+
+it('si el disco falla después de confirmar, el trabajo queda en cola y termina al reintentar', function () {
+    $disco = (string) config('medios.disco');
+    Storage::fake($disco);
+    config(['queue.default' => 'database']);
+    $usuario = cuentaConDatos('cliente');
+    $rutas = archivosEnDisco();
+    DB::table('sop_tickets')->update(['estado' => 'cerrado']);
+
+    app(EliminacionPorAdministrador::class)->eliminar($usuario->id);
+    $trabajo = DB::table('jobs')->where('payload', 'like', '%BorrarArchivosDeCuentaEliminada%')->first();
+    expect($trabajo)->not->toBeNull()
+        ->and(quedan($rutas))->toBe(count($rutas))
+        ->and($trabajo->payload)->not->toContain('Zulema');
+
+    $roto = Mockery::mock(FilesystemAdapter::class);
+    $roto->shouldReceive('delete')->andReturn(false);
+    $roto->shouldReceive('exists')->andReturn(true);
+    $sano = Storage::disk($disco);
+    Storage::set($disco, $roto);
+    $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+    expect(DB::table('jobs')->where('payload', 'like', '%BorrarArchivosDeCuentaEliminada%')->count())->toBe(1);
+
+    Storage::set($disco, $sano);
+    $this->travel(2)->minutes();
+    DB::table('jobs')->where('payload', 'not like', '%BorrarArchivosDeCuentaEliminada%')->delete();
+    $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+    expect(quedan($rutas))->toBe(0);
+});
+
 /**
  * Un `tercero` con titular y dos integrantes dados de alta con el caso de uso del vínculo (el del panel), cada uno con su equipo,
  * una oferta vigente y, si se pide, un trabajo adjudicado.
@@ -439,6 +546,10 @@ it('el integrante que elimina su cuenta retira y revisa solo sus ofertas y sus t
     expect($baja->ejecutar($p['ana']['usuario'], 'Dejo de trabajar en la empresa'))->toBe([$p['ana']['trabajo']]);
     expect($negociacion->impedimentos($p['ana']['usuario']))->toBe([])
         ->and($negociacion->impedimentos($p['beto']['usuario']))->toBe(['servicio_en_curso']);
+
+    // La oficina tampoco lo frena por las ofertas de otros.
+    $suya = DB::table('neg_ofertas')->where('id', $p['ana']['oferta'])->value('solicitud_id');
+    expect($negociacion->impedimentosDeOficina($p['ana']['usuario']))->toBe(['oferta_vigente:#'.$suya]);
 
     $negociacion->alSolicitar($p['ana']['usuario']);
 

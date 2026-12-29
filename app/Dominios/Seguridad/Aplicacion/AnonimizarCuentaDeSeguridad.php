@@ -58,6 +58,11 @@ final class AnonimizarCuentaDeSeguridad
         $this->avisos->delRecurso('solicitud_cambio_datos', $cambios);
         $this->bitacora->registros('sec_solicitudes_cambio_datos', $cambios, ['datos_anteriores', 'datos_propuestos', 'motivo', 'motivo_rechazo']);
 
+        // El motivo lo escribe la oficina y puede nombrar a la persona; el veto y sus huellas quedan.
+        $vetos = DB::table('sec_vetos')->where('usuario_id', $usuarioId)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        DB::table('sec_vetos')->whereIn('id', $vetos)->update(['motivo' => __('seguridad.eliminacion.motivo_borrado'), 'motivo_retiro' => null]);
+        $this->bitacora->registros('sec_vetos', $vetos, ['motivo', 'motivo_retiro']);
+
         DB::table('sec_codigos_verificacion')->where('usuario_id', $usuarioId)->delete();
 
         // La aceptación de los documentos legales vive lo que vive la cuenta (ADR 0108). Se lee antes de borrarla solo para

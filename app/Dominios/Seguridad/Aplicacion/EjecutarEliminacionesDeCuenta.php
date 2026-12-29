@@ -61,11 +61,13 @@ final class EjecutarEliminacionesDeCuenta
                         return;
                     }
 
-                    foreach ($this->participantes as $participante) {
-                        $participante->anonimizar($eliminacion->usuario_id);
-                    }
+                    ArchivosDeUnaEliminacion::alConfirmar($eliminacion->usuario_id, function () use ($eliminacion): void {
+                        foreach ($this->participantes as $participante) {
+                            $participante->anonimizar($eliminacion->usuario_id);
+                        }
 
-                    $this->seguridad->ejecutar($eliminacion->usuario_id);
+                        $this->seguridad->ejecutar($eliminacion->usuario_id);
+                    });
 
                     $this->estados->ejecutar($eliminacion);
                     $ejecutadas++;

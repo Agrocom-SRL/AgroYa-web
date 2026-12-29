@@ -65,6 +65,9 @@ function bcMundo(): void
 
     DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => BC_CLIENTE, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
+    // Publicar la copia exige la cuenta habilitada (ADR 0116).
+    DB::table('sec_usuarios')->updateOrInsert(['id' => BC_CLIENTE], ['name' => 'Cliente Ana', 'username' => 'cliente.ana', 'password' => 'x', 'state' => true, 'tipo_cuenta' => 'cliente']);
+
     DB::table('sol_terrenos')->insert([
         'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,
         'departamento_codigo' => Ubicaciones::DEPARTAMENTO, 'provincia_codigo' => Ubicaciones::PROVINCIA, 'created_at' => now(), 'updated_at' => now(),
@@ -200,6 +203,9 @@ test('la republicación automática de un cliente sancionado se salta sin error'
     if ($sancion === 'restriccion') {
         $restriccion = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => BC_CLIENTE, 'solicitud_id' => $id, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now()]);
+    } elseif ($sancion === 'cuenta') {
+        // Vetada o eliminada: la cuenta queda sin habilitar.
+        DB::table('sec_usuarios')->where('id', BC_CLIENTE)->update(['state' => false]);
     } else {
         DB::table('sol_clientes')->where('id', 1)->update(['estado' => $sancion]);
     }
@@ -213,5 +219,6 @@ test('la republicación automática de un cliente sancionado se salta sin error'
     expect($copia?->estado)->toBe($copiaEn);
 })->with([
     'restricción: la copia queda en borrador para publicarla al levantarse' => ['restriccion', 'borrador'],
+    'cuenta vetada o eliminada: no se copia ni es una falla' => ['cuenta', null],
     'suspendido: no se copia; la republica a mano al volver' => ['suspendido', null],
 ]);

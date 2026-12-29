@@ -308,12 +308,12 @@ test('los permisos de cliente u operador no abren la sección por sí solos', fu
     $this->get('/panel/sanciones')->assertForbidden();
 });
 
-test('suspender desde la cuenta usa el permiso y el formulario de la ficha, y solo si lo tiene', function () {
+test('suspender desde la cuenta usa el permiso de la ficha y solo si lo tiene', function () {
     $cliente = clienteConActividad(1);
     panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver', 'solicitudes.cliente.suspender']);
 
     $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
-        ->assertSee(route('panel.cuentas.clientes.suspender', $cliente), false)
+        ->assertSee(route('panel.calificaciones.usuarios.suspender', $cliente->usuario_id), false)
         ->assertSee(route('panel.cuentas.clientes.show', $cliente), false);
 });
 

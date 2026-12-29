@@ -43,12 +43,7 @@
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" />
                     <x-atoms.button :href="$urlFicha" variant="info" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
-                    @if ($puedeSuspender)
-                        <x-atoms.button type="button" variant="neutral" icon="block" data-bs-toggle="modal" data-bs-target="#cuenta-suspender-modal">{{ __('indicadores.suspender') }}</x-atoms.button>
-                    @endif
-                    @if ($puedeReactivar)
-                        <x-atoms.button type="submit" variant="success" icon="lock_open" form="cuenta-reactivar-form">{{ __('indicadores.reactivar') }}</x-atoms.button>
-                    @endif
+                    @include('indicadores::pages.usuarios._botones')
                 </x-slot:actions>
             </x-organisms.page-header>
 
@@ -80,26 +75,7 @@
                     @endunless
                 </form>
             @endif
-
-            @if ($puedeSuspender)
-                <form id="cuenta-suspender-form" method="POST" action="{{ route($esCliente ? 'panel.cuentas.clientes.suspender' : 'panel.cuentas.operadores.resolver', $ficha['id']) }}" hidden>
-                        @csrf
-                        <input type="hidden" name="desde" value="listado">
-                        @unless ($esCliente)
-                            <input type="hidden" name="accion" value="suspender">
-                        @endunless
-                    </form>
-                    <x-molecules.confirm-modal
-                        id="cuenta-suspender-modal"
-                        form-id="cuenta-suspender-form"
-                        :title="__('indicadores.suspender_titulo', ['nombre' => $ficha['nombre']])"
-                        :message="__($esCliente ? 'solicitudes.clientes.suspender_mensaje' : 'proveedores.aprobacion.modal.suspender.mensaje')"
-                        :confirm-label="__('indicadores.suspender')"
-                        tone="neutral"
-                    >
-                        <x-atoms.textarea name="motivo" id="cuenta-suspender-motivo" form="cuenta-suspender-form" :label="__('solicitudes.clientes.motivo_etiqueta')" :rows="3" required />
-                    </x-molecules.confirm-modal>
-            @endif
+            @include('indicadores::pages.usuarios._acciones')
 
             {{-- En el teléfono el resumen va arriba del contenido. --}}
             <x-molecules.form-layout class="ag-form-layout--resumen-primero">

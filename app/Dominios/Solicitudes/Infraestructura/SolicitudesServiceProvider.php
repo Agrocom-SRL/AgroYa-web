@@ -9,6 +9,7 @@ use App\Dominios\Solicitudes\Aplicacion\DirectorioDeClientes;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
+use App\Dominios\Solicitudes\Aplicacion\EstadoDeClienteDesdeConducta;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
 use App\Dominios\Solicitudes\Aplicacion\ReenviarClienteSiEstaCompleto;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
@@ -51,6 +52,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(EstadoDeClienteDesdeConducta::class, 'indicadores.estados');
         $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->tag(DirectorioDeClientes::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Soporte\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Soporte\Aplicacion\MaquinaEstados\MaquinaEstadosTicket;
 use App\Dominios\Soporte\Contratos\Eventos\TicketCreado;
 use App\Dominios\Soporte\Dominio\CategoriaTicket;
@@ -24,6 +25,7 @@ final class AbrirTicket
         private readonly ParticipanteDeTicket $participantes,
         private readonly AdjuntosDeTicket $adjuntos,
         private readonly ParametrosDeSoporte $parametros,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -66,6 +68,7 @@ final class AbrirTicket
         }
 
         return DB::transaction(function () use ($usuarioId, $parte, $categoriaTicket, $asunto, $detalle, $versionApp, $solicitudId, $capturas): Ticket {
+            $this->cuentas->bloquear([$usuarioId]);
             $ticket = $this->estados->crear([
                 'usuario_id' => $usuarioId,
                 'tipo_cuenta' => $parte->value,

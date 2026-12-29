@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Soporte\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Soporte\Aplicacion\MaquinaEstados\MaquinaEstadosTicket;
 use App\Dominios\Soporte\Contratos\Eventos\TicketReabierto;
 use App\Dominios\Soporte\Dominio\EstadoTicket;
@@ -21,6 +22,7 @@ final class ReabrirTicket
         private readonly MaquinaEstadosTicket $estados,
         private readonly ParticipanteDeTicket $participantes,
         private readonly ParametrosDeSoporte $parametros,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /** @throws TicketInvalido */
@@ -44,6 +46,7 @@ final class ReabrirTicket
         }
 
         return DB::transaction(function () use ($ticket, $usuarioId, $parte): Ticket {
+            $this->cuentas->bloquear([$usuarioId]);
             $reabierto = $this->reabrir($ticket, $usuarioId, $parte->value);
 
             // La fila de historial de esta transición (el ticket sigue bloqueado) identifica la reapertura.

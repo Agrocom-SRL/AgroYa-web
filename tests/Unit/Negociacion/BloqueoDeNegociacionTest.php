@@ -18,6 +18,7 @@ use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
@@ -94,6 +95,11 @@ function blqMundo(): void
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [
             7 => new DatosProveedor(7, BLQ_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),

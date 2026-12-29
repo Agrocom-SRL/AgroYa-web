@@ -35,8 +35,8 @@
                         name="ver"
                         id="filtro-ver"
                         :label="__('indicadores.filtro_mostrar')"
-                        :options="['todas' => __('indicadores.ver_todas'), 'cerradas' => __('indicadores.ver_cerradas')]"
-                        :value="$filtros['ver']"
+                        :options="['todas' => __('indicadores.ver_todas'), 'cerradas' => __('indicadores.ver_cerradas')] + ($puedeVetar ? ['vetos' => __('indicadores.ver_vetos')] : [])"
+                        :value="$vetos !== null ? 'vetos' : $filtros['ver']"
                         :placeholder="__('indicadores.ver_atencion')"
                     />
                     <x-atoms.select
@@ -73,6 +73,9 @@
                 />
             </div>
 
+            @if ($vetos !== null)
+                @include('indicadores::pages.usuarios._vetos')
+            @else
             @if ($cuentas->isEmpty())
                 <x-molecules.empty-state icon="task_alt" :title="__('indicadores.lista_vacia_titulo')" :detail="__('indicadores.lista_vacia_detalle')" />
             @else
@@ -131,6 +134,7 @@
                 </x-molecules.index-table>
 
                 <x-molecules.pagination :paginator="$cuentas" :aria-label="__('indicadores.paginacion')" />
+            @endif
             @endif
         </div>
     </x-templates.panel-layout>

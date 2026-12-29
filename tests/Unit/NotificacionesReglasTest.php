@@ -159,6 +159,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         // Solicitudes de cambio de datos personales (ADR 0088).
         'cambio_de_datos_aprobado' => [],
         'cambio_de_datos_rechazado' => ['motivo'],
+        'mensaje_del_administrador' => ['texto'],
         'proveedor_registrado' => ['tipo', 'nombre'],
         // Lo que entra a revisión o a atención (ADR 0110).
         'cliente_registrado' => ['nombre'],

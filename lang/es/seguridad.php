@@ -720,6 +720,9 @@ return [
         'rol_protegido_ultimo_portador' => "':permiso' quedaría sin ningún rol activo que lo tenga. Otórgaselo antes a otro rol: nadie puede conceder un permiso que no tiene, así que un permiso que ningún rol tiene no se puede recuperar desde el panel.",
         'rol_protegido_permiso_reservado' => "':permiso' es exclusivo del administrador: no se puede otorgar al rol ':rol'.",
         'rol_protegido_permiso_de_app' => "':permiso' lo ejerce una cuenta de la app y no se asigna a un rol del panel.",
+        'registro_no_disponible' => 'No pudimos completar tu registro. Escríbenos a Soporte',
+        'cuenta_no_vigente' => 'No se puede completar la operación con una de las cuentas. Escríbenos a Soporte.',
+        'registro_vetado_oficina' => 'Ese celular, correo o documento es de una cuenta vetada. Revisa los vetos en Usuarios por revisar.',
         'cuenta_ya_registrada' => 'Ya tienes una cuenta de :tipo. Inicia sesión o recupera tu acceso.',
         'rol_protegido_cuenta_de_app' => 'Las cuentas de la app (cliente y operador) no se administran desde Usuarios: tienen su ficha en Clientes y Operadores.',
         'rol_protegido_matriz_administrador' => 'El administrador ve y hace todo: su matriz de permisos no se edita.',
@@ -945,4 +948,7 @@ return [
         'badge_pausas_mes' => ':cantidad este mes',
     ],
 
+    'vetos' => [
+        'vencido' => 'Cumplió su plazo de 5 años.',
+    ],
 ];

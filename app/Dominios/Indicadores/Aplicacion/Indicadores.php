@@ -11,6 +11,7 @@ use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\Calculo;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use DateTimeInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -32,6 +33,7 @@ final class Indicadores implements IndicadoresDeCuentas
         private readonly FuenteDeCalificaciones $calificaciones,
         private readonly ActividadDeCuentas $actividad,
         private readonly iterable $acciones,
+        private readonly VetosDeCuentas $vetos,
     ) {}
 
     /** Permiso del panel para ver cada clase de hecho: la tarjeta no cuenta lo que el rol no puede ver en su módulo. */
@@ -182,6 +184,8 @@ final class Indicadores implements IndicadoresDeCuentas
         return rescue(function (): array {
             $excluidas = $this->actividad->idsSinIndicador();
             $resumen = [];
+            // El vetado se cuenta sobre los vetos, como su lista, no sobre la posición calculada.
+            $vetadas = $this->vetos->vigentesPorTipoDeCuenta();
             foreach ($this->directorios as $directorio) {
                 $tipo = $directorio->tipo();
                 $cuentas = DB::table('ind_posiciones')->where('tipo', $tipo)->whereNotIn('usuario_id', $excluidas)
@@ -189,6 +193,7 @@ final class Indicadores implements IndicadoresDeCuentas
                 foreach (Calculo::NIVELES as $nivel) {
                     $resumen[$tipo][$nivel] = (int) ($cuentas[$nivel] ?? 0);
                 }
+                $resumen[$tipo]['vetado'] = $vetadas[$tipo === 'cliente' ? 'cliente' : 'proveedor'] ?? 0;
             }
 
             return $resumen;
@@ -252,7 +257,8 @@ final class Indicadores implements IndicadoresDeCuentas
         $puntos = array_sum(array_column($cuentan, 'puntos')) + ($promedio['puntos'] ?? 0);
 
         // Punto de entrada del veto: la columna la marcará un administrador (todavía no hay pantalla).
-        $vetado = DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->whereNotNull('vetado_en')->exists();
+        $vetado = DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->whereNotNull('vetado_en')->exists()
+            || $this->vetos->vigente($usuarioId) !== null;
         $ultimaAccion = null;
         foreach ($this->acciones as $fuente) {
             $ultimaAccion = max($ultimaAccion, $fuente->ultimaAccion($sujeto));

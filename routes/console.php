@@ -140,3 +140,7 @@ Schedule::command('indicadores:recalcular --faltantes')
     ->everyFiveMinutes()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Decisiones manuales sobre cuentas (ADR 0116): lo único que ocurre solo es levantar lo que tenía fecha.
+Schedule::command('cuentas:reactivar-suspendidas')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('vetos:purgar')->dailyAt('03:45');

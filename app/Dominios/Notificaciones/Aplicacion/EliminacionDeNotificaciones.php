@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Notificaciones\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\DispositivoPush;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\PreferenciaDeAvisos;
@@ -14,6 +15,8 @@ use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
  */
 final class EliminacionDeNotificaciones implements ParticipanteDeEliminacion
 {
+    public function __construct(private readonly RedactarBitacora $bitacora) {}
+
     public function impedimentos(int $usuarioId): array
     {
         return [];
@@ -27,6 +30,9 @@ final class EliminacionDeNotificaciones implements ParticipanteDeEliminacion
     public function anonimizar(int $usuarioId): void
     {
         DispositivoPush::withTrashed()->where('usuario_id', $usuarioId)->toBase()->delete();
+        // La bitácora copió los parámetros de cada aviso: el de un mensaje de la oficina puede nombrar a la persona.
+        $avisos = Notificacion::withTrashed()->deUsuario($usuarioId)->toBase()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $this->bitacora->registros('ntf_notificaciones', $avisos, ['parametros']);
         Notificacion::withTrashed()->deUsuario($usuarioId)->toBase()->delete();
         PreferenciaDeAvisos::withTrashed()->where('usuario_id', $usuarioId)->toBase()->delete();
     }

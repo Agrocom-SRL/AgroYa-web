@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Seguridad\Aplicacion\AsignarRolesUsuario;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\Excepciones\EmisionDirectaDeTokenNoPermitida;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Http\IdentidadOperarioTokenSanctum;
@@ -355,5 +356,17 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
             ->where('sec_permisos.code', $codigo)
             ->where('sec_permisos.state', true)
             ->exists();
+    }
+
+    protected static function booted(): void
+    {
+        // Todo cambio de celular o correo pasa por el control de vetos (ADR 0116).
+        static::saving(function (self $cuenta): void {
+            $telefono = $cuenta->isDirty('telefono') ? $cuenta->getAttribute('telefono') : null;
+            $correo = $cuenta->isDirty('email') ? $cuenta->getAttribute('email') : null;
+            if ($telefono !== null || $correo !== null) {
+                app(VetosDeCuentas::class)->exigirLibre($telefono, $correo, null, null);
+            }
+        });
     }
 }

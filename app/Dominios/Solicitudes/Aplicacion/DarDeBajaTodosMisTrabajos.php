@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -101,6 +102,8 @@ final class DarDeBajaTodosMisTrabajos
 
         try {
             $this->republicar->ejecutar($rescindida->cliente->usuario_id, $rescindida->id, true);
+        } catch (CuentaNoVigente) {
+            // La cuenta del cliente está vetada o eliminada: no se republica, y no es una falla.
         } catch (CuentaRestringida) {
             // La copia queda en borrador: se publica al levantarse la restricción.
         } catch (\Throwable $falla) {

@@ -9,6 +9,7 @@ use App\Dominios\Proveedores\Aplicacion\ActualizarTasasDeProveedor;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\DirectorioDeOperadores;
 use App\Dominios\Proveedores\Aplicacion\EliminacionDeProveedor;
+use App\Dominios\Proveedores\Aplicacion\EstadoDeOperadorDesdeConducta;
 use App\Dominios\Proveedores\Aplicacion\ReaccionDeAprobacionADocumentos;
 use App\Dominios\Proveedores\Aplicacion\ReenviarSiEstaCompleto;
 use App\Dominios\Proveedores\Aplicacion\ResolverFichaDeSujetoProveedor;
@@ -42,6 +43,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(EstadoDeOperadorDesdeConducta::class, 'indicadores.estados');
         $this->app->tag(DirectorioDeOperadores::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeProveedor::class, 'eliminacion.participantes');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
@@ -101,6 +102,11 @@ function erroresDelPedido(array $datos): array
 }
 
 beforeEach(function () {
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     Carbon::setTestNow('2026-12-02 10:00:00');
     Event::fake([SolicitudAbierta::class]);
 });

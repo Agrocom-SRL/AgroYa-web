@@ -51,12 +51,13 @@
     'cancelLabel' => null,
     'tone' => 'danger',
     'modalIcon' => null,
+    'confirmVariant' => null,
 ])
 
 @php
     $tituloId = "{$id}-titulo";
     $modalIcon ??= $tone === 'danger' ? 'warning' : 'check_circle';
-    $varianteBotonConfirmar = $tone === 'danger' ? 'danger' : 'primary';
+    $varianteBotonConfirmar = $confirmVariant ?? ($tone === 'danger' ? 'danger' : 'primary');
 @endphp
 
 <div class="modal fade" id="{{ $id }}" tabindex="-1" aria-hidden="true" aria-labelledby="{{ $tituloId }}">
