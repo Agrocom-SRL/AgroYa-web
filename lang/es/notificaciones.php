@@ -22,6 +22,7 @@ return [
         'cuenta_fuera_de_espera' => 'Quitamos tu cuenta de espera: ya puedes operar con normalidad. Motivo: :motivo',
         'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud de cambio de datos: tus datos ya están actualizados.',
         'cambio_de_datos_rechazado' => 'Rechazamos tu solicitud de cambio de datos. Motivo: :motivo',
+        'mensaje_del_administrador' => 'Mensaje de AgroYa: :texto (Responde desde Ayuda y soporte.)',
         'cliente_registrado' => ':nombre se registró como cliente.',
         'documentos_por_revisar' => ':nombre envió documentos a revisión.',
         'dron_por_revisar' => ':nombre envió un dron a revisión.',

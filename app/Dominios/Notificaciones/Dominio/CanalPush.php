@@ -51,7 +51,7 @@ enum CanalPush: string
             TipoNotificacion::DocumentoPorVencer, TipoNotificacion::DocumentoVencido,
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera,
             TipoNotificacion::DocumentosPendientes, TipoNotificacion::DronPrincipalCambiado, TipoNotificacion::CambioDeDatosAprobado,
-            TipoNotificacion::CambioDeDatosRechazado, TipoNotificacion::ReclamoAbierto,
+            TipoNotificacion::CambioDeDatosRechazado, TipoNotificacion::MensajeDelAdministrador, TipoNotificacion::ReclamoAbierto,
             TipoNotificacion::ReclamoResuelto, TipoNotificacion::ReclamoApelado,
             TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado => self::Cuenta,
             default => null,

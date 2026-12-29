@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura;
 
+use App\Dominios\Proveedores\Aplicacion\EstadoDeOperadorDesdeConducta;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Proveedores\Aplicacion\ActualizarCalificacionDeProveedor;
@@ -42,6 +43,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(EstadoDeOperadorDesdeConducta::class, 'indicadores.estados');
         $this->app->tag(DirectorioDeOperadores::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeProveedor::class, 'eliminacion.participantes');

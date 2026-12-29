@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Dominios\Seguridad\Contratos;
+
+/**
+ * Veto de una cuenta de las apps (ADR 0116): sus identificadores no pueden volver a registrarse durante 5 años.
+ * Solo se guarda su HMAC con la clave de la aplicación.
+ */
+interface VetosDeCuentas
+{
+    public function vetar(int $usuarioId, string $motivo, int $actorUsuarioId): void;
+
+    public function quitar(int $usuarioId, string $motivo, int $actorUsuarioId): void;
+
+    public function renovar(int $usuarioId, string $motivo, int $actorUsuarioId): void;
+
+    /** @return array{motivo: string, vetada_en: \DateTimeInterface, vence_en: \DateTimeInterface}|null */
+    public function vigente(int $usuarioId): ?array;
+
+    public function estaVetado(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero): bool;
+
+    /** Borra las huellas de los vetos cumplidos. @return int cuántos vetos terminaron. */
+    public function purgar(): int;
+}

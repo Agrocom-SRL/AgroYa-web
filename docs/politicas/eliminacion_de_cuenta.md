@@ -73,3 +73,11 @@ Cada paso deja un evento sin datos personales; cada purga por retención deja un
 ## Por qué el borrado lógico y los respaldos de retiro no sirven
 
 Una fila con el nombre y el teléfono marcada como borrada sigue siendo el dato, y un esquema `respaldo_*` es otra copia del dato. Por eso los datos personales de una cuenta eliminada se anonimizan en el lugar o se borran físicamente (excepción a los invariantes 8 y 15 de `CLAUDE.md`, ADR 0047), y los respaldos de la base y de los archivos rotan en 30 días. Una restauración reaplica las eliminaciones ejecutadas desde un registro que vive fuera de la base.
+
+## Cuentas vetadas (ADR 0116)
+
+Cuando un administrador veta una cuenta, se guarda durante **5 años** una huella (HMAC-SHA256 con la clave de la aplicación) de su celular, correo y documento, para que no vuelva a registrarse; no se guardan los valores. Al cumplirse el plazo la huella se borra sola, salvo que un administrador renueve el veto con motivo. Eliminar la cuenta no borra esa huella. Es la única excepción a «no existe registro antifraude».
+
+## Eliminación hecha por la oficina sobre una cuenta inactiva (ADR 0116)
+
+Anonimiza lo mismo que el pedido propio, sin los 7 días de arrepentimiento, y no impide registrarse de nuevo.

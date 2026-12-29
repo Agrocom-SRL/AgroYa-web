@@ -87,6 +87,8 @@ enum TipoNotificacion: string
     case DronPrincipalCambiado = 'dron_principal_cambiado';
     case CambioDeDatosAprobado = 'cambio_de_datos_aprobado';
     case CambioDeDatosRechazado = 'cambio_de_datos_rechazado';
+
+    case MensajeDelAdministrador = 'mensaje_del_administrador';
     /** Avisos al administrador de lo que entra a revisión (ADR 0110). */
     case ClienteRegistrado = 'cliente_registrado';
     case DocumentosPorRevisar = 'documentos_por_revisar';
@@ -158,6 +160,7 @@ enum TipoNotificacion: string
             self::DronPrincipalCambiado => 'flight',
             self::CambioDeDatosAprobado => 'how_to_reg',
             self::CambioDeDatosRechazado => 'person_cancel',
+            self::MensajeDelAdministrador => 'mail',
             self::ClienteRegistrado => 'pending_actions',
             self::DocumentosPorRevisar => 'upload_file',
             self::DronPorRevisar => 'flight',

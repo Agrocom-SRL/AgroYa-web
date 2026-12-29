@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Solicitudes\Aplicacion\EstadoDeClienteDesdeConducta;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Solicitudes\Aplicacion\AccionesParaElIndicador;
@@ -50,6 +51,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(EstadoDeClienteDesdeConducta::class, 'indicadores.estados');
         $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->tag(DirectorioDeClientes::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.

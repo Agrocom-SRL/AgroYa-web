@@ -2,6 +2,10 @@
 
 namespace App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web;
 
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Indicadores\Infraestructura\Eloquent\Accion;
+use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Indicadores\Contratos\DirectorioDeSujetos;
 use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
@@ -26,6 +30,9 @@ final class CuentasPorRevisarController
         private readonly Indicadores $indicadores,
         private readonly Pestanas $pestanas,
         private readonly HistorialDeCuenta $historial,
+        private readonly AccionesSobreCuenta $acciones,
+        private readonly VetosDeCuentas $vetos,
+        private readonly LecturaCuentas $personas,
         private readonly iterable $directorios,
     ) {}
 
@@ -88,6 +95,10 @@ final class CuentasPorRevisarController
 
         $ficha = $directorio->fichas([$usuario])[$usuario];
 
+        $impedimentos = $this->acciones->impedimentosParaEliminar($sujeto, $indicador['nivel']);
+        $registro = Accion::query()->where('usuario_id', $usuario)->orderByDesc('id')->limit(20)->get();
+        $actores = $this->personas->porIds(array_values(array_filter($registro->pluck('actor_usuario_id')->all())));
+
         return view('indicadores::pages.usuarios.show', [
             ...$this->autorizacion->cascara($request),
             'sujeto' => $sujeto,
@@ -96,6 +107,18 @@ final class CuentasPorRevisarController
             'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
+            'veto' => $this->vetos->vigente($usuario),
+            'puedeVetar' => $puede('seguridad.cuenta.vetar'),
+            'puedeEliminar' => $puede('seguridad.cuenta.eliminar'),
+            'puedeEscribir' => $puede('seguridad.cuenta.escribir'),
+            'trabajoEnMarcha' => in_array('servicio_en_curso', $impedimentos, true),
+            'impedimentos' => $impedimentos,
+            'historialDeAcciones' => $registro->map(fn (Accion $a): array => [
+                'fecha' => $a->getAttribute('created_at')->timezone('America/La_Paz'),
+                'accion' => (string) $a->getAttribute('accion'),
+                'actor' => $actores[$a->getAttribute('actor_usuario_id')]->nombre ?? '',
+                'detalle' => (string) ($a->getAttribute('texto') ?? $a->getAttribute('motivo')),
+            ])->all(),
             'puedeVerSolicitudes' => $puede('solicitudes.solicitud.ver'),
             'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);

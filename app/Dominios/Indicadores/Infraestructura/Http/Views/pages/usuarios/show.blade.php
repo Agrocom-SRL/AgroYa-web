@@ -98,38 +98,7 @@
                 </section>
             @endif
             <x-slot:aside>
-            <section class="ag-card ag-card--padded">
-                <header class="ag-card__head"><h2 class="ag-card__title">{{ __('indicadores.acciones') }}</h2></header>
-                @if ($puedeSuspender)
-                    <p>{{ __('indicadores.acciones_detalle') }}</p>
-                    <div>
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cuenta-suspender-modal" variant="neutral-outline" icon="block">
-                            {{ __('indicadores.suspender') }}
-                        </x-atoms.button>
-                    </div>
-                    {{-- Los mismos formularios y permisos de la ficha; `desde=listado` vuelve a esta página. --}}
-                    <form id="cuenta-suspender-form" method="POST" action="{{ route($esCliente ? 'panel.cuentas.clientes.suspender' : 'panel.cuentas.operadores.resolver', $ficha['id']) }}" hidden>
-                        @csrf
-                        <input type="hidden" name="desde" value="listado">
-                        @unless ($esCliente)
-                            <input type="hidden" name="accion" value="suspender">
-                        @endunless
-                    </form>
-                    <x-molecules.confirm-modal
-                        id="cuenta-suspender-modal"
-                        form-id="cuenta-suspender-form"
-                        :title="__('indicadores.suspender_titulo', ['nombre' => $ficha['nombre']])"
-                        :message="__($esCliente ? 'solicitudes.clientes.suspender_mensaje' : 'proveedores.aprobacion.modal.suspender.mensaje')"
-                        :confirm-label="__('indicadores.suspender')"
-                        tone="neutral"
-                    >
-                        <x-atoms.textarea name="motivo" id="cuenta-suspender-motivo" form="cuenta-suspender-form" :label="__('solicitudes.clientes.motivo_etiqueta')" :rows="3" required />
-                    </x-molecules.confirm-modal>
-                @else
-                    <p>{{ __($suspendible ? 'indicadores.sin_acciones' : 'indicadores.no_suspendible') }}</p>
-                @endif
-            </section>
-
+                @include('indicadores::pages.usuarios._acciones')
             </x-slot:aside>
             </x-molecules.form-layout>
         </div>

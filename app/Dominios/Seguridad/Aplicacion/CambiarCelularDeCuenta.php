@@ -5,7 +5,9 @@ namespace App\Dominios\Seguridad\Aplicacion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\RegistroNoDisponible;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Database\QueryException;
@@ -39,6 +41,11 @@ final class CambiarCelularDeCuenta implements CambioDeCelular
             ?? throw new InvalidArgumentException('El teléfono no tiene un formato válido.');
 
         return DB::transaction(function () use ($usuarioId, $tipoCuenta, $normalizado): bool {
+            // Un identificador vetado (ADR 0116) tampoco se toma cambiando el de otra cuenta.
+            if (app(VetosDeCuentas::class)->estaVetado($normalizado, null, null, null)) {
+                throw new RegistroNoDisponible;
+            }
+
             $cuenta = SecUser::query()->whereKey($usuarioId)->where('tipo_cuenta', $tipoCuenta->value)->lockForUpdate()->first()
                 ?? throw new InvalidArgumentException('La cuenta no existe o no es de ese tipo.');
 

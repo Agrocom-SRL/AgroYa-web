@@ -2,6 +2,11 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Seguridad\Infraestructura\Console\PurgarVetosCommand;
+use App\Dominios\Seguridad\Aplicacion\EliminarCuentaDesdeElPanel;
+use App\Dominios\Seguridad\Aplicacion\VetarCuentas;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
@@ -95,6 +100,10 @@ final class SeguridadServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(VetosDeCuentas::class, VetarCuentas::class);
+        $this->app->bind(EliminacionPorAdministrador::class, EliminarCuentaDesdeElPanel::class);
+        $this->app->when(EliminarCuentaDesdeElPanel::class)->needs('$participantes')->giveTagged('eliminacion.participantes');
+        $this->commands([PurgarVetosCommand::class]);
         $this->app->bind(ActividadDeCuentas::class, ConsultarActividadDeCuentas::class);
         $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un

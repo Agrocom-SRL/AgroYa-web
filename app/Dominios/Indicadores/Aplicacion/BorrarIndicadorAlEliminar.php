@@ -17,6 +17,8 @@ final class BorrarIndicadorAlEliminar implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
+        // El texto de los mensajes es de la persona; queda quién hizo qué y cuándo.
+        DB::table('ind_acciones')->where('usuario_id', $usuarioId)->update(['texto' => null]);
         rescue(fn (): int => DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->delete());
     }
 }

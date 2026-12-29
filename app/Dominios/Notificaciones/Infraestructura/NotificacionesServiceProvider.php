@@ -14,6 +14,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeSujeto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCambioDeDatosResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaMensajeDelAdministrador;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCambioDeDatosSolicitado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteRegistrado;
@@ -86,6 +87,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaClienteConAviso::class,
         ReglaTicketCreado::class,
         ReglaCambioDeDatosResuelto::class,
+        ReglaMensajeDelAdministrador::class,
         ReglaTicketRespondido::class,
         ReglaTicketConRespuesta::class,
         ReglaClienteRegistrado::class,

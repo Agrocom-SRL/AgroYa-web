@@ -153,6 +153,9 @@ class SeguridadSeeder extends Seeder
         'calificaciones.calificacion.reportar' => 'Reportar desde la app una calificación recibida que considera abusiva',
         'calificaciones.calificacion.ver' => 'Ver las calificaciones y las que esperan moderación',
         'calificaciones.calificacion.moderar' => 'Ocultar o restablecer una calificación, con causa y motivo',
+        'seguridad.cuenta.vetar' => 'Vetar una cuenta de las apps y quitar o renovar el veto',
+        'seguridad.cuenta.eliminar' => 'Eliminar desde el panel una cuenta inactiva de las apps',
+        'seguridad.cuenta.escribir' => 'Escribirle a una cuenta de las apps por la campana y push',
         'calificaciones.sancion.ver' => 'Ver las penalizaciones provisionales por rescisión y las restricciones de cuenta',
         'calificaciones.sancion.resolver' => 'Exonerar, confirmar o trasladar una penalización, y confirmar, rechazar o levantar una restricción de cuenta',
         // Reclamos (ADR 0033 y 0039): lado app, cola y resolución en el panel.
