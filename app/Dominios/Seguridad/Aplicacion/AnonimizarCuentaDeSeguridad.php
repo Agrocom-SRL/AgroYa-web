@@ -44,7 +44,7 @@ final class AnonimizarCuentaDeSeguridad
         DB::table('sec_verificaciones_telefono')
             ->where(static function ($consulta) use ($usuario, $usuarioId): void {
                 $consulta->where('usuario_id', $usuarioId)
-                    ->orWhere(static fn ($c) => $c->where('app', $usuario->tipo_cuenta?->value)->where(static fn ($contacto) => $contacto
+                    ->orWhere(static fn ($c) => $c->where('app', $usuario->tipo_cuenta->value)->where(static fn ($contacto) => $contacto
                         ->when($usuario->email !== null, static fn ($q) => $q->orWhere('correo', $usuario->email))
                         ->when($usuario->telefono !== null, static fn ($q) => $q->orWhere('telefono', $usuario->telefono))
                         ->orWhereRaw('1 = 0')));
