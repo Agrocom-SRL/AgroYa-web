@@ -466,9 +466,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])
         ->whereNumber('id')
         ->name('api.solicitudes.rescision.consecuencia');
-    Route::post('/solicitudes/{id}/iniciado', [TrabajoController::class, 'iniciado'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.iniciado');
     Route::post('/solicitudes/{id}/reprogramar', [TrabajoController::class, 'reprogramar'])
         ->whereNumber('id')
         ->name('api.solicitudes.reprogramar');

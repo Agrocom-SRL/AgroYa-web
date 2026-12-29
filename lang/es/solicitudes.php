@@ -102,8 +102,6 @@ return [
         'rango_de_inicio_invalido' => 'El rango de inicio no es válido: «hasta» no puede ser antes que «desde» ni estar en el pasado.',
         'causa_invalida' => 'Elige una causa válida: propia, fuerza mayor o incumplimiento de la otra parte.',
         'consecuencia_cambio' => 'Cambió lo que pasa si rescindes ahora (por ejemplo, se acercó el inicio). Revisa la consecuencia nueva y confirma de nuevo.',
-        'estado_no_permite_iniciar' => 'Solo puedes marcar «Trabajo iniciado» en un trabajo adjudicado que aún no se inició.',
-        'ya_iniciada' => 'Este trabajo ya está marcado como iniciado.',
         'estado_no_permite_reprogramar' => 'Solo se puede reprogramar un trabajo adjudicado que aún no se inició.',
         'reprogramacion_pendiente' => 'Ya hay una propuesta de nuevo inicio esperando respuesta.',
         'sin_reprogramacion_pendiente' => 'No hay una propuesta de nuevo inicio esperando tu respuesta.',

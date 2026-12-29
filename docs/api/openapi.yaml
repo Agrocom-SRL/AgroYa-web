@@ -7089,7 +7089,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
+      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto: 2 y 2). `iniciada` (3 y 3) solo queda para trabajos anteriores marcados como iniciados. Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -7581,47 +7581,6 @@ paths:
           description: 'No existe o la cuenta no es parte del trabajo.'
         '409':
           description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorConflicto'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/solicitudes/{id}/iniciado':
-    post:
-      tags:
-        - Trabajo
-      summary: 'Marcar «Trabajo iniciado»'
-      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
-      operationId: marcarTrabajoIniciado
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 'El trabajo, `en_ejecucion`.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  solicitud:
-                    $ref: '#/components/schemas/SolicitudServicio'
-                required:
-                  - solicitud
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente ni de proveedor.'
-        '404':
-          description: 'No existe o la cuenta no es parte del trabajo.'
-        '409':
-          description: '`ya_iniciada` o `estado_no_permite_iniciar`.'
           content:
             application/json:
               schema:
@@ -11805,7 +11764,7 @@ components:
         iniciada_en:
           type: string
           format: date-time
-          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          description: 'Solo en trabajos anteriores que una de las partes marcó como iniciado; ya no se puede marcar.'
           nullable: true
         iniciada_por:
           type: string
@@ -12513,7 +12472,7 @@ components:
         iniciada_en:
           type: string
           format: date-time
-          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          description: 'Solo en trabajos anteriores que una de las partes marcó como iniciado; ya no se puede marcar.'
           nullable: true
         iniciada_por:
           type: string
@@ -13095,7 +13054,7 @@ tags:
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
   -
     name: Trabajo
-    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
+    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
   -
     name: Soporte
     description: 'Tickets de soporte: consulta, problema técnico, queja o sugerencia, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'

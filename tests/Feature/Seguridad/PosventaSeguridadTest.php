@@ -24,7 +24,6 @@ dataset('rutas del posventa', [
     ['POST', '/api/reclamos/1/retirar'],
     ['POST', '/api/reclamos/1/apelar'],
     ['GET', '/api/solicitudes/1/rescision/consecuencia'],
-    ['POST', '/api/solicitudes/1/iniciado'],
     ['POST', '/api/solicitudes/1/reprogramar'],
     ['POST', '/api/solicitudes/1/reprogramacion/aceptar'],
     ['POST', '/api/solicitudes/1/reprogramacion/rechazar'],
