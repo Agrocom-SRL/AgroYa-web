@@ -36,6 +36,8 @@
                 :subtitle="__('calificaciones.panel.subtitulo')"
             />
 
+            <x-molecules.tabs :items="$pestanas" />
+
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
                     {{ $errors->first() }}

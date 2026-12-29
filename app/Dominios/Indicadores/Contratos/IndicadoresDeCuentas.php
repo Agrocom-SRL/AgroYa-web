@@ -2,8 +2,7 @@
 
 namespace App\Dominios\Indicadores\Contratos;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 /** El indicador de color para el panel (ADR 0111). Nunca sale por la API de las apps. */
@@ -14,21 +13,6 @@ interface IndicadoresDeCuentas
 
     /** Lo mismo a partir de un registro: `cliente`, `proveedor` u `operador`. */
     public function refrescarEntidad(string $entidad, int $id): void;
-
-    /**
-     * Filtra por nivel u ordena por posición un listado. No calcula: las cuentas sin posición van al final.
-     *
-     * @template T of Model
-     *
-     * @param  Builder<T>  $consulta
-     */
-    public function aplicar(Builder $consulta, string $tipo, string $columnaUsuario, ?string $nivel, ?string $orden): void;
-
-    /**
-     * @param  list<int>  $usuarioIds
-     * @return array<int, array{posicion: int, nivel: string}> la posición guardada, en una sola consulta.
-     */
-    public function deListado(array $usuarioIds): array;
 
     /**
      * Calcula esa cuenta y devuelve el detalle. `$puede(permiso)` decide qué hechos se cuentan; los demás solo suman
@@ -44,4 +28,14 @@ interface IndicadoresDeCuentas
 
     /** @return list<string> los niveles, de peor riesgo a más inactivo. */
     public function niveles(): array;
+
+    /**
+     * @param  list<string>  $tipos  los que el rol puede ver
+     * @param  list<int>|null  $soloUsuarios  los que encontró el buscador; con él se mira cualquier nivel.
+     * @return LengthAwarePaginator<int, \stdClass> de mayor a menor riesgo; sin `$todas` ni `$nivel`, solo las que requieren atención o más.
+     */
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20): LengthAwarePaginator;
+
+    /** @param  list<string>  $tipos */
+    public function porAtender(array $tipos): int;
 }

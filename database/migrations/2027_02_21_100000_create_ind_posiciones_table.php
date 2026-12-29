@@ -20,6 +20,9 @@ return new class extends Migration
             $table->string('nivel', 20);
             $table->dateTime('calculado_en');
             $table->dateTime('vetado_en')->nullable();
+            // Para la línea «qué pasó» de la lista, sin recalcular: cantidad por clase de hecho.
+            $table->json('hechos')->nullable();
+            $table->dateTime('ultima_actividad_en')->nullable();
             $table->datetimes();
             $table->index(['tipo', 'nivel'], 'ind_posiciones_tipo_nivel_index');
         });

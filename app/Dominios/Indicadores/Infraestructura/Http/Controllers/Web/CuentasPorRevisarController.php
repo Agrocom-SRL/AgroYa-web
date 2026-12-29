@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web;
+
+use App\Dominios\Indicadores\Aplicacion\Indicadores;
+use App\Dominios\Indicadores\Contratos\DirectorioDeSujetos;
+use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
+use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
+use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
+use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** Mercado › Calificaciones › Usuarios por revisar (ADR 0111). Informa: las decisiones las toma una persona. */
+final class CuentasPorRevisarController
+{
+    private const PERMISO_SUSPENDER = [
+        'cliente' => 'solicitudes.cliente.suspender',
+        'operador' => 'proveedores.operador.suspender',
+    ];
+
+    /** @param  iterable<DirectorioDeSujetos>  $directorios */
+    public function __construct(
+        private readonly AutorizacionPanelWeb $autorizacion,
+        private readonly Indicadores $indicadores,
+        private readonly Pestanas $pestanas,
+        private readonly HistorialDeCuenta $historial,
+        private readonly iterable $directorios,
+    ) {}
+
+    public function index(Request $request): View|RedirectResponse
+    {
+        $tipos = $this->pestanas->tipos($request);
+
+        if ($tipos === []) {
+            $otra = $this->pestanas->para($request, 'usuarios');
+            abort_if($otra === [], 403);
+
+            return redirect()->to($otra[0]['url']);
+        }
+
+        $tipo = in_array($request->query('tipo'), $tipos, true) ? (string) $request->query('tipo') : null;
+        $nivel = in_array($request->query('nivel'), $this->indicadores->niveles(), true) ? (string) $request->query('nivel') : null;
+        $todas = $request->query('ver') === 'todas';
+        $busqueda = trim((string) $request->query('q'));
+        $encontrados = null;
+        if ($busqueda !== '') {
+            $encontrados = [];
+            foreach ($this->directorios as $directorio) {
+                array_push($encontrados, ...$directorio->buscar($busqueda));
+            }
+        }
+
+        $cuentas = $this->indicadores->porRevisar($tipo === null ? $tipos : [$tipo], $nivel, $todas, $encontrados);
+
+        $fichas = [];
+        foreach ($this->directorios as $directorio) {
+            $ids = array_values(array_map(fn (object $c): int => (int) $c->usuario_id, array_filter($cuentas->items(), fn (object $c): bool => $c->tipo === $directorio->tipo())));
+            $fichas += $ids === [] ? [] : $directorio->fichas($ids);
+        }
+
+        return view('indicadores::pages.usuarios.index', [
+            ...$this->autorizacion->cascara($request),
+            'pestanas' => $this->pestanas->para($request, 'usuarios'),
+            'resumen' => array_intersect_key($this->indicadores->resumen(), array_flip($tipos)),
+            'cuentas' => $cuentas,
+            'fichas' => $fichas,
+            'puede' => fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso),
+            'filtros' => ['tipo' => $tipo, 'nivel' => $nivel, 'todas' => $todas, 'q' => $busqueda],
+        ]);
+    }
+
+    public function show(Request $request, int $usuario): View
+    {
+        $tipos = $this->pestanas->tipos($request);
+        abort_if($tipos === [], 403);
+
+        [$sujeto, $directorio] = $this->sujeto($usuario);
+        abort_unless($sujeto !== null, 404);
+        abort_unless($this->autorizacion->tienePermiso($request, Pestanas::PERMISO_POR_TIPO[$sujeto->tipo]), 403);
+
+        $puede = fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso);
+        $indicador = $this->indicadores->deFicha($usuario, $puede);
+        // Las eliminadas y las de revisión de las tiendas no se miden.
+        abort_if($indicador === null, 404);
+
+        $ficha = $directorio->fichas([$usuario])[$usuario];
+
+        return view('indicadores::pages.usuarios.show', [
+            ...$this->autorizacion->cascara($request),
+            'sujeto' => $sujeto,
+            'ficha' => $ficha,
+            'indicador' => $indicador,
+            'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
+            'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
+            'puedeSuspender' => $ficha['suspendible'] && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
+        ]);
+    }
+
+    /** @return array{0: ?SujetoDelIndicador, 1: ?DirectorioDeSujetos} */
+    private function sujeto(int $usuarioId): array
+    {
+        foreach ($this->directorios as $directorio) {
+            $sujeto = $directorio->sujeto($usuarioId);
+            if ($sujeto !== null) {
+                return [$sujeto, $directorio];
+            }
+        }
+
+        return [null, null];
+    }
+}

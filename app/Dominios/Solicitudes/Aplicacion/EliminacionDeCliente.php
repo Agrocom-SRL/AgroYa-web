@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeCliente implements ParticipanteDeEliminacion
 {
+    /** Lo que la bitácora de una solicitud copia del cliente, la haya escrito quien la haya escrito. */
+    private const array DATOS_DEL_CLIENTE_EN_SOLICITUDES = [
+        'detalle_hectareas', 'observaciones', 'justificacion_precio', 'referencias_acceso', 'colindantes_sensibles', 'geometria',
+        'municipio', 'comunidad', 'ubicacion', 'nombre', 'telefono', 'contacto',
+    ];
+
     public function __construct(
         private readonly CancelarSolicitud $cancelar,
         private readonly AlmacenDeMedios $almacen,
@@ -64,14 +70,11 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
 
         // La selfie y el documento de identidad son datos personales: se borran con la cuenta (ADR 0047).
         $this->documentos->retirar('cliente', $clientes);
-
-        $contactos = DB::table('sol_cliente_contactos')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $terrenos = DB::table('sol_terrenos')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         DB::table('sol_solicitudes_servicio')
             ->whereIn('cliente_id', $clientes)
-            ->update(['contacto_id' => null, 'observaciones' => null]);
-        DB::table('sol_cliente_contactos')->whereIn('id', $contactos)->delete();
+            ->update(['observaciones' => null, 'detalle_hectareas' => null]);
 
         foreach (DB::table('sol_terreno_fotos')->whereIn('terreno_id', $terrenos)->get(['id', 'archivo']) as $foto) {
             $this->almacen->borrar($foto->archivo);
@@ -109,7 +112,10 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('sol_clientes', $clientes);
-        $this->bitacora->registros('sol_cliente_contactos', $contactos);
+        // Los datos del cliente pudo escribirlos o corregirlos otra persona: no bastan las filas del actor. Los motivos de
+        // cancelación o rescisión de la otra parte se quedan: sustentan penalizaciones y reclamos.
+        $solicitudes = DB::table('sol_solicitudes_servicio')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $this->bitacora->registros('sol_solicitudes_servicio', $solicitudes, self::DATOS_DEL_CLIENTE_EN_SOLICITUDES);
         $this->bitacora->registros('sol_terrenos', $terrenos);
     }
 

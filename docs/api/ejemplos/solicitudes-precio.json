@@ -16,14 +16,13 @@
                 "id": 1,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
                 "terreno_id": 2,
-                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2027-01-11",
-                "ventana_hasta": "2027-01-17",
+                "ventana_desde": "2027-01-18",
+                "ventana_hasta": "2027-01-24",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -35,6 +34,7 @@
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
                 "disposicion_lotes": null,
+                "detalle_hectareas": "Son dos lotes de 50 ha; el del norte tiene una acequia.",
                 "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "128.0000",
@@ -47,7 +47,7 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-22T01:16:17+00:00",
+                "publicada_en": "2026-12-29T14:57:58+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -84,6 +84,7 @@
                         "motivo_urgencia",
                         "limpieza",
                         "disposicion_lotes",
+                        "detalle_hectareas",
                         "amplia_a_otros_departamentos",
                         "observaciones",
                         "precio_ha_propuesto",
@@ -113,14 +114,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:16+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:17+00:00"
+                        "creado_en": "2026-12-29T14:57:58+00:00"
                     }
                 ]
             }

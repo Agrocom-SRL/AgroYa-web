@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.cuentas.clientes.index')"
-                        :active-count="count(array_filter([$filtros['estado'], $filtros['nivel'], $filtros['orden']]))"
+                        :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['orden'] ? 1 : 0)"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -69,12 +69,11 @@
                             :value="$filtros['estado']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
                         />
-                        <x-organisms.semaforo-filtros :niveles="$nivelesIndicador" :nivel="$filtros['nivel']" />
                         <x-atoms.select
                             name="orden"
                             id="filtro-orden"
                             :label="__('ui.tabla.orden_registro')"
-                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos'), 'riesgo' => __('indicadores.orden_riesgo'), 'inactividad' => __('indicadores.orden_inactividad')]"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos')]"
                             :value="$filtros['orden']"
                             :placeholder="__('ui.tabla.orden_por_estado')"
                         />
@@ -85,7 +84,6 @@
                         :value="$filtros['q']"
                         :placeholder="__('solicitudes.clientes.buscar_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
-                    :preserve="['estado' => $filtros['estado'], 'nivel' => $filtros['nivel'], 'orden' => $filtros['orden'], 'en_espera' => $filtros['en_espera']]"
                     />
                 </div>
             @endif
@@ -105,14 +103,13 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_cliente') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_estado') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_calificacion') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_alta') }}</span>
-                        <span role="columnheader">{{ __('indicadores.columna') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
@@ -136,7 +133,6 @@
                                 @endif
                             </span>
                             <span role="cell">{{ $cliente->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
-                            <span role="cell"><x-atoms.semaforo-punto :nivel="$indicadores[$cliente->usuario_id]['nivel'] ?? null" /></span>
                             <span role="cell" class="ag-index-table__acciones">
                                 @php
                                     $esPendiente = $cliente->estado->value === 'pendiente';

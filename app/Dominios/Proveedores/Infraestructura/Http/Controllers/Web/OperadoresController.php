@@ -8,7 +8,6 @@ use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\RelacionesDeFlota;
-use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\AprobarTodoDelOperador;
@@ -25,6 +24,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -61,22 +61,20 @@ final class OperadoresController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, LecturaCuentas $cuentas, IndicadoresDeCuentas $semaforo): View
+    public function index(Request $request, LecturaCuentas $cuentas): View
     {
-        $nivel = in_array($request->query('nivel'), $semaforo->niveles(), true) ? (string) $request->query('nivel') : null;
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
-        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos', 'riesgo', 'inactividad'], true) ? TextoDeFiltro::de($request, 'orden') : null;
+        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos'], true) ? TextoDeFiltro::de($request, 'orden') : null;
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;
         $empresaFiltrada = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
 
         $operadores = Operador::query()
-            ->tap(fn ($consulta) => $semaforo->aplicar($consulta, 'operador', 'usuario_id', $nivel, $orden))
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($proveedorId !== null, fn ($consulta) => $consulta->where('proveedor_id', $proveedorId))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
@@ -88,12 +86,9 @@ final class OperadoresController
             }))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")->orderBy('created_at'))
-            ->when($orden === 'recientes' || $orden === 'antiguos', fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc'))
-            // Por indicador: a igual posición, lo más nuevo primero.
-            ->when($orden === 'riesgo' || $orden === 'inactividad', fn ($consulta) => $consulta->orderByDesc('id'))
+            ->when($orden !== null, fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc'))
             ->paginate(15)
             ->withQueryString();
-        $indicadores = $semaforo->deListado($operadores->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());
 
         // F5: Absorber datos del proveedor (razón social, estado) en el listado de operadores.
         // Cargar proveedores y datos relacionados en una sola consulta.
@@ -106,9 +101,7 @@ final class OperadoresController
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => $proveedores->pluck('razon_social', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
-            'indicadores' => $indicadores,
-            'nivelesIndicador' => $semaforo->niveles(),
-            'filtros' => ['nivel' => $nivel, 'orden' => $orden, 'q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId, 'orden' => $orden],
             'empresaFiltrada' => $empresaFiltrada,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
@@ -135,9 +128,9 @@ final class OperadoresController
         LecturaEliminacionDeUsuario $eliminaciones,
         LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
         LecturaPreferenciasDelOperador $preferenciasOperador,
-        IndicadoresDeCuentas $semaforo,
         RelacionesDeFlota $relaciones,
         TrabajosParaPanel $trabajosParaPanel,
+        LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -197,8 +190,8 @@ final class OperadoresController
         $equipos = $relaciones->delOperador($operador->id);
 
         return view('proveedores::pages.operadores.show', [
+            'contactosDeReferencia' => $contactos->deCuentas([$operador->usuario_id])[$operador->usuario_id] ?? [],
             ...$cascara,
-            'indicador' => $semaforo->deFicha((int) $operador->usuario_id, fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso)),
             'operador' => $operador,
             'proveedor' => $proveedor,
             'esIndependiente' => $esIndependiente,

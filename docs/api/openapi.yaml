@@ -4374,6 +4374,143 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/cuenta/contactos:
+    get:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Mis contactos de referencia'
+      operationId: listarContactosDeReferencia
+      responses:
+        '200':
+          description: 'Contactos, en el orden en que se agregaron.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contactos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ContactoDeReferencia'
+                  maximo:
+                    type: integer
+                    example: 5
+                required:
+                  - contactos
+                  - maximo
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Agregar un contacto de referencia'
+      operationId: agregarContactoDeReferencia
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactoDeReferenciaEntrada'
+        required: true
+      responses:
+        '201':
+          description: 'Contacto creado.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacto:
+                    $ref: '#/components/schemas/ContactoDeReferencia'
+                required:
+                  - contacto
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Datos inválidos, `codigo: limite_de_contactos` (ya hay cinco) o `codigo: contacto_repetido`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/cuenta/contactos/{id}':
+    put:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Editar un contacto de referencia'
+      operationId: editarContactoDeReferencia
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactoDeReferenciaEntrada'
+        required: true
+      responses:
+        '200':
+          description: 'Contacto actualizado.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacto:
+                    $ref: '#/components/schemas/ContactoDeReferencia'
+                required:
+                  - contacto
+        '401':
+          description: 'Token ausente o revocado.'
+        '404':
+          description: 'No existe o es de otra cuenta (`codigo: contacto_no_existe`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+        '422':
+          description: 'Datos inválidos o `codigo: contacto_repetido`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+      security:
+        -
+          tokenDispositivo: []
+    delete:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Eliminar un contacto de referencia'
+      operationId: eliminarContactoDeReferencia
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Eliminado.
+        '401':
+          description: 'Token ausente o revocado.'
+        '404':
+          description: 'No existe o es de otra cuenta (`codigo: contacto_no_existe`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+      security:
+        -
+          tokenDispositivo: []
   /api/cuenta/datos:
     get:
       tags:
@@ -6020,175 +6157,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/clientes/mi/contactos:
-    get:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Mis contactos de referencia'
-      description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.'
-      operationId: listarMisContactos
-      parameters:
-        -
-          name: cursor
-          in: query
-          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
-          required: false
-          schema:
-            type: string
-        -
-          name: limite
-          in: query
-          description: 'Filas por página: 20 por defecto, máximo 50.'
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 50
-            default: 20
-      responses:
-        '200':
-          description: 'Contactos vigentes.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contactos:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ClienteContacto'
-                  siguiente_cursor:
-                    type: string
-                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
-                    nullable: true
-                required:
-                  - contactos
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'La cuenta no tiene ficha de cliente.'
-      security:
-        -
-          tokenDispositivo: []
-    post:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Agregar un contacto de referencia'
-      description: 'Agrega un contacto de referencia. El primero queda como principal.'
-      operationId: agregarContacto
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ContactoEntrada'
-        required: true
-      responses:
-        '201':
-          description: 'Contacto creado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contacto:
-                    $ref: '#/components/schemas/ClienteContacto'
-                required:
-                  - contacto
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'La cuenta no tiene ficha de cliente.'
-        '422':
-          description: 'Datos inválidos o cliente suspendido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/clientes/mi/contactos/{id}':
-    put:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Actualizar un contacto de referencia'
-      description: 'Corrige un contacto propio. Marcarlo como principal releva al anterior; desmarcar al principal no tiene efecto (se marca a otro).'
-      operationId: actualizarContacto
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ContactoEntrada'
-        required: true
-      responses:
-        '200':
-          description: 'Contacto actualizado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contacto:
-                    $ref: '#/components/schemas/ClienteContacto'
-                required:
-                  - contacto
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'No existe o es de otro cliente.'
-        '422':
-          description: 'Datos inválidos o cliente suspendido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-    delete:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Dar de baja un contacto de referencia'
-      description: 'Baja lógica de un contacto propio. Las solicitudes ya creadas conservan a la persona elegida. Una empresa no puede quedarse sin contactos: dar de baja al último responde 422. Si era el principal, lo releva el más antiguo que quede.'
-      operationId: darDeBajaContacto
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '204':
-          description: 'Contacto dado de baja.'
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'No existe o es de otro cliente.'
-        '422':
-          description: 'Es el único contacto de una empresa.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
   /api/clientes/registro-por-celular:
     post:
       tags:
@@ -6441,11 +6409,6 @@ paths:
                 terreno_id:
                   type: integer
                   example: 12
-                contacto_id:
-                  type: integer
-                  description: 'Contacto de referencia (uno de `GET /api/clientes/mi/contactos`). Opcional: una empresa que no elige usa su contacto principal.'
-                  nullable: true
-                  example: 7
                 tipo_aplicacion:
                   type: string
                   enum:
@@ -6549,6 +6512,11 @@ paths:
                     - continuos
                     - separados
                     - distantes
+                detalle_hectareas:
+                  type: string
+                  description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+                  nullable: true
+                  maxLength: 500
                 observaciones:
                   type: string
                   nullable: true
@@ -6596,7 +6564,7 @@ paths:
         '404':
           description: 'El terreno no existe o es de otro cliente.'
         '422':
-          description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.'
+          description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, hectáreas mayores a las del terreno o cliente suspendido.'
           content:
             application/json:
               schema:
@@ -6817,6 +6785,11 @@ paths:
                     - continuos
                     - separados
                     - distantes
+                detalle_hectareas:
+                  type: string
+                  description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+                  nullable: true
+                  maxLength: 500
                 observaciones:
                   type: string
                   nullable: true
@@ -6829,7 +6802,7 @@ paths:
         required: true
       responses:
         '200':
-          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.'
+          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno e historial.'
           content:
             application/json:
               schema:
@@ -9900,6 +9873,11 @@ components:
             - continuos
             - separados
             - distantes
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           description: 'Solo en el detalle.'
@@ -10753,6 +10731,23 @@ components:
         - message
         - codigo
         - legal_pendiente
+    ErrorDeContactoDeReferencia:
+      type: object
+      description: '`/cuenta/contactos` (ADR 0109): los contactos de referencia propios, en las dos apps. No exige la cuenta aprobada.'
+      properties:
+        message:
+          type: string
+        codigo:
+          type: string
+          description: 'Solo en el rechazo de una regla (no en la validación de campos).'
+          enum:
+            - limite_de_contactos
+            - contacto_repetido
+            - contacto_no_existe
+        errors:
+          type: object
+      required:
+        - message
     DatosPersonalesEditables:
       type: object
       title: 'Datos personales editables'
@@ -11440,6 +11435,51 @@ components:
         - tema
         - idioma
         - canales
+    ContactoDeReferencia:
+      type: object
+      title: 'Contacto de referencia propio'
+      properties:
+        id:
+          type: integer
+          example: 7
+        nombre:
+          type: string
+          example: 'Rosa Condori'
+        telefono:
+          type: string
+          description: 'En E.164.'
+          example: '+59176543210'
+      required:
+        - id
+        - nombre
+        - telefono
+    ContactoDeLaOtraParte:
+      type: object
+      title: 'Contacto de referencia de la otra parte'
+      description: 'Solo viaja después de adjudicar (ADR 0109).'
+      properties:
+        nombre:
+          type: string
+        telefono:
+          type: string
+      required:
+        - nombre
+        - telefono
+    ContactoDeReferenciaEntrada:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+          example: 'Rosa Condori'
+        telefono:
+          type: string
+          description: 'E.164 o celular de Bolivia; se guarda en E.164.'
+          maxLength: 30
+          example: '76543210'
+      required:
+        - nombre
+        - telefono
     Dispositivo:
       type: object
       title: 'Dispositivo con sesión'
@@ -11623,27 +11663,6 @@ components:
       required:
         - codigo
         - nombre
-    ContactoEntrada:
-      type: object
-      title: 'Contacto de referencia (datos que envía el cliente)'
-      description: 'Cuerpo de `POST /api/clientes/mi/contactos` y de `PUT /api/clientes/mi/contactos/{id}`. El primer contacto del cliente queda como principal; marcar otro como principal releva al anterior.'
-      properties:
-        nombre:
-          type: string
-          example: 'Rosa Condori Vargas'
-        telefono:
-          type: string
-          example: '+591 76543210'
-        cargo:
-          type: string
-          nullable: true
-          example: 'Encargada de campo'
-        es_principal:
-          type: boolean
-          nullable: true
-      required:
-        - nombre
-        - telefono
     TerrenoDeServicio:
       type: object
       title: 'Terreno de un servicio'
@@ -11752,6 +11771,11 @@ components:
             - separados
             - distantes
           example: continuos
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           nullable: true
@@ -11776,7 +11800,7 @@ components:
           example: '100.00'
         contacto:
           type: object
-          description: 'La persona de contacto de la solicitud (nombre y teléfono) y, si el cliente es una empresa, su razón social. Las solicitudes sin contacto elegido traen el nombre y el teléfono del cliente.'
+          description: 'El cliente y su teléfono.'
           nullable: true
           properties:
             nombre:
@@ -11784,12 +11808,11 @@ components:
             telefono:
               type: string
               nullable: true
-            cargo:
-              type: string
-              nullable: true
-            empresa:
-              type: string
-              nullable: true
+        contactos_de_referencia:
+          type: array
+          description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
+          items:
+            $ref: '#/components/schemas/ContactoDeLaOtraParte'
         rescindida_por:
           type: string
           nullable: true
@@ -12243,33 +12266,6 @@ components:
         - verificada_por_oficina
         - requisitos
         - documentos
-    ClienteContacto:
-      type: object
-      title: 'Contacto de referencia del cliente'
-      description: 'Persona con quien el proveedor coordina el servicio. Una empresa tiene al menos uno; un cliente persona puede no tener. Se entrega al proveedor solo tras adjudicar la solicitud.'
-      properties:
-        id:
-          type: integer
-          example: 7
-        nombre:
-          type: string
-          example: 'Rosa Condori Vargas'
-        telefono:
-          type: string
-          example: '+591 76543210'
-        cargo:
-          type: string
-          nullable: true
-          example: 'Encargada de campo'
-        es_principal:
-          type: boolean
-          description: 'El contacto que se usa cuando una solicitud no elige otro. Hay uno solo.'
-          example: true
-      required:
-        - id
-        - nombre
-        - telefono
-        - es_principal
     Cliente:
       type: object
       title: Cliente
@@ -12321,11 +12317,6 @@ components:
           type: boolean
           description: 'Obsoleto desde el ADR 0113: siempre falso, la calificación ya no limita la publicación.'
           example: false
-        contactos:
-          type: array
-          description: 'Contactos de referencia vigentes, el principal primero. Una empresa tiene al menos uno.'
-          items:
-            $ref: '#/components/schemas/ClienteContacto'
         aviso_calificacion:
           type: boolean
           description: 'Verdadero si el promedio bajó del umbral y hay un aviso vigente.'
@@ -12393,11 +12384,6 @@ components:
         terreno_id:
           type: integer
           example: 12
-        contacto_id:
-          type: integer
-          description: 'Contacto de referencia elegido; una empresa que no elige usa su contacto principal. Nulo en un cliente persona sin contacto.'
-          nullable: true
-          example: 7
         tipo_aplicacion:
           type: string
           enum:
@@ -12501,6 +12487,11 @@ components:
             - continuos
             - separados
             - distantes
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           nullable: true
@@ -12688,11 +12679,11 @@ components:
           type: integer
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           example: 2
-        contacto:
-          nullable: true
-          allOf:
-            -
-              $ref: '#/components/schemas/ClienteContacto'
+        contactos_del_operador:
+          type: array
+          description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
+          items:
+            $ref: '#/components/schemas/ContactoDeLaOtraParte'
         terreno:
           $ref: '#/components/schemas/Terreno'
         historial:
@@ -13157,14 +13148,14 @@ tags:
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
   -
+    name: 'Contactos de referencia'
+    description: 'Hasta cinco números (nombre y teléfono) de la propia cuenta. La otra parte los ve solo después de adjudicar.'
+  -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'
   -
     name: Clientes
     description: 'Registro y perfil del cliente del marketplace, que solicita el servicio y califica al proveedor (ADR 0027).'
-  -
-    name: 'Contactos del cliente'
-    description: 'Personas de referencia del cliente (en una empresa, quienes coordinan el servicio con el proveedor). El proveedor recibe sus datos solo tras adjudicar.'
   -
     name: Solicitudes
     description: 'El cliente pide, consulta, publica y cancela servicios de fumigación (ADR 0027). Sin cobro en la app en la versión 1.'

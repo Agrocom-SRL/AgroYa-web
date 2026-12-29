@@ -11,7 +11,7 @@ use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\Calculo;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -95,43 +95,45 @@ final class Indicadores implements IndicadoresDeCuentas
         return count($faltan);
     }
 
-    public function aplicar(Builder $consulta, string $tipo, string $columnaUsuario, ?string $nivel, ?string $orden): void
+    /** Los niveles que piden que una persona mire la cuenta. */
+    private const POR_ATENDER = ['vetado', 'bloquear', 'observacion', 'atencion'];
+
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20): LengthAwarePaginator
     {
-        $columna = $consulta->getModel()->qualifyColumn($columnaUsuario);
-
-        if ($nivel !== null) {
-            $excluidas = $this->actividad->idsSinIndicador();
-            $consulta->whereNotIn($columna, $excluidas)
-                ->whereIn($columna, fn ($sub) => $sub->select('usuario_id')->from('ind_posiciones')->where('nivel', $nivel));
-        }
-
-        if ($orden !== 'riesgo' && $orden !== 'inactividad') {
-            return;
-        }
-
-        $posicion = fn (string $expresion): QueryBuilder => DB::table('ind_posiciones')->selectRaw($expresion)->whereColumn('ind_posiciones.usuario_id', $columna);
-
-        // Sin calcular (subconsulta nula) al final en los dos órdenes.
-        $consulta->orderByRaw('CASE WHEN ('.$posicion('1')->toSql().') IS NULL THEN 1 ELSE 0 END');
-        // Se duplica la posición para que el vetado quede justo antes de «se recomienda bloquear» en los dos sentidos.
-        $ascendente = $orden === 'riesgo';
-        $vetado = $ascendente ? -201 : -199;
-        $consulta->orderBy($posicion("CASE WHEN nivel = 'vetado' THEN {$vetado} ELSE posicion * 2 END"), $ascendente ? 'asc' : 'desc');
+        return $this->cuentas($tipos)
+            ->when($nivel !== null, fn (QueryBuilder $c) => $c->where('nivel', $nivel))
+            ->when($soloUsuarios !== null, fn (QueryBuilder $c) => $c->whereIn('usuario_id', $soloUsuarios))
+            ->when($nivel === null && ! $todas && $soloUsuarios === null, fn (QueryBuilder $c) => $c->whereIn('nivel', self::POR_ATENDER))
+            // Mayor riesgo primero: el vetado y, después, de rojo a blanco.
+            ->orderByRaw("CASE WHEN nivel = 'vetado' THEN -101 ELSE posicion END")
+            ->orderBy('usuario_id')
+            ->paginate($porPagina, ['usuario_id', 'tipo', 'posicion', 'nivel', 'hechos', 'ultima_actividad_en'])
+            ->withQueryString();
     }
 
-    public function deListado(array $usuarioIds): array
+    public function porAtender(array $tipos): int
     {
-        return rescue(function () use ($usuarioIds): array {
-            $filas = DB::table('ind_posiciones')->whereIn('usuario_id', $usuarioIds)->get(['usuario_id', 'posicion', 'nivel'])
-                ->mapWithKeys(fn (object $f): array => [(int) $f->usuario_id => ['posicion' => (int) $f->posicion, 'nivel' => (string) $f->nivel]])
-                ->all();
+        return (int) rescue(fn (): int => $this->cuentas($tipos)->whereIn('nivel', self::POR_ATENDER)->count(), 0);
+    }
 
-            foreach (array_intersect($usuarioIds, $this->actividad->idsSinIndicador()) as $id) {
-                $filas[$id] = ['posicion' => 0, 'nivel' => 'excluida'];
-            }
+    /** @param  list<string>  $tipos */
+    private function cuentas(array $tipos): QueryBuilder
+    {
+        return DB::table('ind_posiciones')->whereIn('tipo', $tipos)->whereNotIn('usuario_id', $this->actividad->idsSinIndicador());
+    }
 
-            return $filas;
-        }, []);
+    /**
+     * Cuántos hechos de cada clase puede ver quien pregunta y cuántos quedan reservados.
+     *
+     * @param  array<string, int>  $hechos  lo guardado en `ind_posiciones.hechos`
+     * @param  \Closure(string): bool  $puede
+     * @return array{visibles: array<string, int>, ocultos: int}
+     */
+    public static function visibles(array $hechos, \Closure $puede): array
+    {
+        $visibles = array_filter($hechos, fn (string $tipo): bool => $puede(self::PERMISOS[$tipo]), ARRAY_FILTER_USE_KEY);
+
+        return ['visibles' => $visibles, 'ocultos' => array_sum($hechos) - array_sum($visibles)];
     }
 
     public function deFicha(int $usuarioId, ?\Closure $puede = null): ?array
@@ -226,10 +228,15 @@ final class Indicadores implements IndicadoresDeCuentas
         $ultima = $ultimaAccion !== null && $ultimaAccion > $actividad['ultima'] ? Carbon::instance($ultimaAccion) : $actividad['ultima'];
         $resultado = $calculo->resultado($puntos, $ultima, $actividad['creada'], $ahora, $vetado, $ultimaAccion !== null);
 
+        $porClase = array_count_values(array_map(fn (array $c): string => $c['hecho']->tipo, $cuentan));
+        if (($promedio['puntos'] ?? 0) > 0) {
+            $porClase['promedio'] = 1;
+        }
+
         DB::table('ind_posiciones')->upsert(
-            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
+            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'hechos' => json_encode((object) $porClase), 'ultima_actividad_en' => $ultima, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
             ['usuario_id'],
-            ['tipo', 'posicion', 'nivel', 'calculado_en', 'updated_at'],
+            ['tipo', 'posicion', 'nivel', 'hechos', 'ultima_actividad_en', 'calculado_en', 'updated_at'],
         );
 
         usort($cuentan, fn (array $a, array $b): int => $b['hecho']->fecha <=> $a['hecho']->fecha);

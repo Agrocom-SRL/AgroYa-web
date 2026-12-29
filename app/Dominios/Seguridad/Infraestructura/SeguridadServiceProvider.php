@@ -12,7 +12,9 @@ use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Aplicacion\ConsultarActividadDeCuentas;
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
+use App\Dominios\Seguridad\Aplicacion\EliminacionDeContactosDeReferencia;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\ObtenerAceptacionesDeUsuario;
@@ -23,6 +25,7 @@ use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
+use App\Dominios\Seguridad\Contratos\AltaDeContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
@@ -30,10 +33,12 @@ use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -111,6 +116,10 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+        $this->app->bind(CuentasPorContacto::class, CuentasPorContactoEloquent::class);
+        $this->app->bind(LecturaContactosDeReferencia::class, LecturaContactosDeReferenciaEloquent::class);
+        $this->app->bind(AltaDeContactosDeReferencia::class, GestionarContactosDeReferencia::class);
+        $this->app->tag(EliminacionDeContactosDeReferencia::class, 'eliminacion.participantes');
         // La bandeja «Cambios de datos» vive en Verificación (ADR 0096, F2a) y la consulta por este contrato.
         $this->app->bind(BandejaDeCambiosDeDatos::class, BandejaDeCambiosDeDatosEloquent::class);
         // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0086, enmienda del 2026-12-16).

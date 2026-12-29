@@ -1,0 +1,25 @@
+{
+    "operationId": "agregarContactoDeReferencia",
+    "descripcion": "El mismo número no se repite en la cuenta: `contacto_repetido`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/cuenta/contactos",
+        "autenticada": true,
+        "cuerpo": {
+            "nombre": "Elena",
+            "telefono": "+591 70011223"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Ese número ya está entre tus contactos.",
+            "codigo": "contacto_repetido",
+            "errors": {
+                "telefono": [
+                    "Ese número ya está entre tus contactos."
+                ]
+            }
+        }
+    }
+}

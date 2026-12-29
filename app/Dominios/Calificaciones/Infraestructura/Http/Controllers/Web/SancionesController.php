@@ -9,6 +9,7 @@ use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Restriccion;
 use App\Dominios\Calificaciones\Infraestructura\Http\Requests\ResolverSancionRequest;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Indicadores\Contratos\PestanasDeConducta;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ final class SancionesController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, PestanasDeConducta $pestanas): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -80,11 +81,20 @@ final class SancionesController
 
         return view('calificaciones::pages.sanciones.index', [
             ...$this->autorizacion->cascara($request),
+            'pestanas' => $pestanas->para($request, 'penalizaciones'),
             'penalizaciones' => $penalizaciones,
             'restricciones' => $restricciones,
             'filtros' => ['q' => $busqueda],
             'puedeResolver' => $this->autorizacion->tienePermiso($request, self::PERMISO_RESOLVER),
         ]);
+    }
+
+    /** La dirección de antes (avisos, marcadores) llega a su pestaña. */
+    public function anterior(Request $request): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+
+        return redirect()->route('panel.calificaciones.penalizaciones', $request->query());
     }
 
     public function resolverPenalizacion(ResolverSancionRequest $request, int $penalizacion, ResolverPenalizacion $resolver): RedirectResponse
@@ -94,10 +104,10 @@ final class SancionesController
         try {
             $resolver->ejecutar($this->actorId($request), $penalizacion, (string) $request->validated('decision'), (string) $request->validated('motivo'));
         } catch (CalificacionInvalida $excepcion) {
-            return redirect()->route('panel.sanciones.index')->withErrors(['estado' => $excepcion->getMessage()]);
+            return redirect()->route('panel.calificaciones.penalizaciones')->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.sanciones.index')->with('estado', __('calificaciones.sanciones.penalizacion_resuelta'));
+        return redirect()->route('panel.calificaciones.penalizaciones')->with('estado', __('calificaciones.sanciones.penalizacion_resuelta'));
     }
 
     public function resolverRestriccion(ResolverSancionRequest $request, int $restriccion, ResolverRestriccion $resolver): RedirectResponse
@@ -107,10 +117,10 @@ final class SancionesController
         try {
             $resolver->ejecutar($this->actorId($request), $restriccion, (string) $request->validated('decision'), (string) $request->validated('motivo'));
         } catch (CalificacionInvalida $excepcion) {
-            return redirect()->route('panel.sanciones.index')->withErrors(['estado' => $excepcion->getMessage()]);
+            return redirect()->route('panel.calificaciones.penalizaciones')->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.sanciones.index')->with('estado', __('calificaciones.sanciones.restriccion_resuelta'));
+        return redirect()->route('panel.calificaciones.penalizaciones')->with('estado', __('calificaciones.sanciones.restriccion_resuelta'));
     }
 
     private function actorId(Request $request): int

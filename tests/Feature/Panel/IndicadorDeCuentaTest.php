@@ -12,6 +12,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContras
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Seguridad\Infraestructura\SeguridadServiceProvider;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use Database\Seeders\Catalogo\CatalogoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,23 +35,6 @@ function clienteConActividad(int $diasSinActividad, int $diasDeAlta = 400): Clie
 
     return Cliente::query()->findOrFail($id);
 }
-
-test('el listado se filtra por nivel y se ordena por posición', function () {
-    $activo = clienteConActividad(1);
-    $poco = clienteConActividad(60);
-    $inactivo = clienteConActividad(380);
-    $indicadores = app(IndicadoresDeCuentas::class);
-    $this->artisan('indicadores:recalcular', ['--faltantes' => true])->assertSuccessful();
-
-    $filtrado = Cliente::query();
-    $indicadores->aplicar($filtrado, 'cliente', 'usuario_id', 'poco_uso', null);
-    $ordenado = Cliente::query();
-    $indicadores->aplicar($ordenado, 'cliente', 'usuario_id', null, 'inactividad');
-
-    expect($filtrado->pluck('id')->all())->toBe([$poco->id])
-        ->and($ordenado->pluck('id')->all())->toBe([$inactivo->id, $poco->id, $activo->id])
-        ->and($indicadores->resumen()['cliente'])->toMatchArray(['activo' => 1, 'poco_uso' => 1, 'sin_actividad' => 1]);
-});
 
 test('un reporte sin resolver no cuenta y uno confirmado sí', function () {
     $cliente = clienteConActividad(1);
@@ -125,7 +109,7 @@ test('el operador titular tiene indicador y la tarea diaria lo guarda', function
 
     $this->artisan('indicadores:recalcular')->assertSuccessful();
 
-    expect(app(IndicadoresDeCuentas::class)->deListado([$cuenta->id]))->toBe([$cuenta->id => ['posicion' => 0, 'nivel' => 'activo']])
+    expect(DB::table('ind_posiciones')->where('usuario_id', $cuenta->id)->value('nivel'))->toBe('activo')
         ->and(app(IndicadoresDeCuentas::class)->deFicha($cuenta->id))->not->toBeNull();
 });
 
@@ -143,12 +127,12 @@ test('una propiedad cargada el día del registro ya es haber hecho algo', functi
 });
 
 /** @param  list<string>  $permisos  el panel con un rol que solo tiene estos permisos. */
-function panelConPermisos(object $prueba, array $permisos): void
+function panelConPermisos(object $prueba, array $permisos, array $menu = []): void
 {
-    app()->instance(AutorizacionPanelWeb::class, new class($permisos) implements AutorizacionPanelWeb
+    app()->instance(AutorizacionPanelWeb::class, new class($permisos, $menu) implements AutorizacionPanelWeb
     {
         /** @param  list<string>  $permisos */
-        public function __construct(private readonly array $permisos) {}
+        public function __construct(private readonly array $permisos, private readonly array $menu) {}
 
         public function tienePermiso(Request $request, string $codigo): bool
         {
@@ -167,7 +151,7 @@ function panelConPermisos(object $prueba, array $permisos): void
 
         public function cascara(Request $request): array
         {
-            return ['menu' => [], 'roles' => [], 'rolActivoId' => 1, 'activeRoleLabel' => 'Oficina', 'userName' => 'Oficina', 'tema' => 'light', 'notifications' => [], 'menuBadges' => [], 'version' => '1'];
+            return ['menu' => $this->menu, 'roles' => [], 'rolActivoId' => 1, 'activeRoleLabel' => 'Oficina', 'userName' => 'Oficina', 'tema' => 'light', 'notifications' => [], 'menuBadges' => [], 'version' => '1'];
         }
     });
     $oficina = SecUser::factory()->create();
@@ -219,41 +203,25 @@ test('doce peticiones con la cuenta ya cargada escriben la actividad una sola ve
     expect(DB::table('escrituras')->count())->toBe(1);
 });
 
-test('la ficha no cuenta a un rol sin permiso lo que pasó en un reclamo', function () {
+test('la página de la cuenta no cuenta a un rol sin permiso lo que pasó en un reclamo', function () {
     $cliente = clienteConActividad(1);
     reclamoEnContra($cliente);
     panelConPermisos($this, ['solicitudes.cliente.ver']);
 
     expect(app(IndicadoresDeCuentas::class)->deFicha($cliente->usuario_id, fn () => true)['hechos'])->toHaveCount(1);
-    $this->get(route('panel.cuentas.clientes.show', $cliente))->assertOk()
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
         ->assertSee('Hay 1 hecho que tu rol no puede ver')
         ->assertDontSee('Un reclamo se resolvió en su contra');
 });
 
-test('con el permiso de reclamos la ficha sí lo cuenta, con su enlace', function () {
+test('con el permiso de reclamos la página sí lo cuenta, con su enlace', function () {
     $cliente = clienteConActividad(1);
     reclamoEnContra($cliente);
     panelConPermisos($this, ['solicitudes.cliente.ver', 'reclamos.reclamo.ver']);
 
-    $this->get(route('panel.cuentas.clientes.show', $cliente))->assertOk()
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
         ->assertSee('Un reclamo se resolvió en su contra')
         ->assertDontSee('que tu rol no puede ver');
-});
-
-test('las cuentas sin calcular van al final y el vetado antes que se recomienda bloquear', function () {
-    [$sinCalcular, $bloquear, $vetado, $activo] = [clienteConActividad(1), clienteConActividad(1), clienteConActividad(1), clienteConActividad(1)];
-    foreach ([[$bloquear, -100, 'bloquear'], [$vetado, -100, 'vetado'], [$activo, 0, 'activo']] as [$c, $posicion, $nivel]) {
-        DB::table('ind_posiciones')->insert(['usuario_id' => $c->usuario_id, 'tipo' => 'cliente', 'posicion' => $posicion, 'nivel' => $nivel, 'calculado_en' => now()]);
-    }
-    $orden = function (string $orden): array {
-        $consulta = Cliente::query();
-        app(IndicadoresDeCuentas::class)->aplicar($consulta, 'cliente', 'usuario_id', null, $orden);
-
-        return $consulta->orderByDesc('id')->pluck('id')->all();
-    };
-
-    expect($orden('riesgo'))->toBe([$vetado->id, $bloquear->id, $activo->id, $sinCalcular->id])
-        ->and($orden('inactividad'))->toBe([$activo->id, $vetado->id, $bloquear->id, $sinCalcular->id]);
 });
 
 test('una cuenta eliminada no tiene indicador, ni actividad, ni entra en el resumen', function () {
@@ -273,43 +241,117 @@ test('una cuenta eliminada no tiene indicador, ni actividad, ni entra en el resu
     expect(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('ultima_actividad_en'))->toBeNull()
         ->and(DB::table('ind_posiciones')->where('usuario_id', $cliente->usuario_id)->exists())->toBeFalse()
         ->and($indicadores->deFicha($cliente->usuario_id))->toBeNull()
-        ->and($indicadores->deListado([$cliente->usuario_id])[$cliente->usuario_id]['nivel'])->toBe('excluida')
         ->and(array_sum($indicadores->resumen()['cliente']))->toBe(0);
 });
 
-test('el listado no calcula en masa: lo que falta lo toma la tarea', function () {
+test('la lista muestra de mayor a menor riesgo las que requieren atención, y todas si se pide', function () {
+    [$bloquear, $vetado, $atencion, $activo, $inactivo] = array_map(fn () => clienteConActividad(1), range(1, 5));
+    foreach ([[$bloquear, -100, 'bloquear'], [$vetado, -100, 'vetado'], [$atencion, -30, 'atencion'], [$activo, 0, 'activo'], [$inactivo, 100, 'sin_actividad']] as [$c, $posicion, $nivel]) {
+        DB::table('ind_posiciones')->insert(['usuario_id' => $c->usuario_id, 'tipo' => 'cliente', 'posicion' => $posicion, 'nivel' => $nivel, 'calculado_en' => now()]);
+    }
+    $indicadores = app(IndicadoresDeCuentas::class);
+    $ids = fn (?string $nivel, bool $todas): array => array_map(fn (object $f): int => (int) $f->usuario_id, $indicadores->porRevisar(['cliente'], $nivel, $todas)->items());
+
+    expect($ids(null, false))->toBe([$vetado->usuario_id, $bloquear->usuario_id, $atencion->usuario_id])
+        ->and($ids(null, true))->toBe([$vetado->usuario_id, $bloquear->usuario_id, $atencion->usuario_id, $activo->usuario_id, $inactivo->usuario_id])
+        ->and($ids('sin_actividad', false))->toBe([$inactivo->usuario_id])
+        ->and($indicadores->porAtender(['cliente']))->toBe(3)
+        ->and($indicadores->porAtender(['operador']))->toBe(0);
+});
+
+test('la línea «qué pasó» de la lista no revela un hecho que el rol no puede ver', function () {
+    $cliente = clienteConActividad(1);
+    reclamoEnContra($cliente);
+    app(IndicadoresDeCuentas::class)->refrescar($cliente->usuario_id);
+    panelConPermisos($this, ['solicitudes.cliente.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'todas']))->assertOk()
+        ->assertSee($cliente->razon_social)
+        ->assertSee('Hay 1 hecho que tu rol no puede ver')
+        ->assertDontSee('reclamo en contra')
+        ->assertDontSee('href="'.route('panel.calificaciones.index').'"', false);
+});
+
+test('con el permiso de reclamos la lista sí dice qué pasó y la lista no calcula', function () {
+    $cliente = clienteConActividad(1);
+    reclamoEnContra($cliente);
+    app(IndicadoresDeCuentas::class)->refrescar($cliente->usuario_id);
     foreach (range(1, 30) as $i) {
         clienteConActividad(1);
     }
-    panelConPermisos($this, ['solicitudes.cliente.ver']);
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'reclamos.reclamo.ver']);
     DB::enableQueryLog();
 
-    $this->get(route('panel.cuentas.clientes.index', ['orden' => 'riesgo']))->assertOk()->assertSee('Sin calcular');
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'todas']))->assertOk()->assertSee('1 reclamo en contra');
 
     expect(count(DB::getQueryLog()))->toBeLessThan(40)
-        ->and(DB::table('ind_posiciones')->count())->toBe(0);
-
-    $this->artisan('indicadores:recalcular', ['--faltantes' => true])->assertSuccessful();
-
-    expect(DB::table('ind_posiciones')->count())->toBe(30);
+        ->and(DB::table('ind_posiciones')->count())->toBe(1);
 });
 
-test('buscar conserva nivel, orden y estado', function () {
-    panelConPermisos($this, ['solicitudes.cliente.ver', 'proveedores.operador.ver']);
-    $filtros = ['nivel' => 'activo', 'orden' => 'riesgo', 'estado' => 'aprobado'];
+test('quien solo ve penalizaciones ve solo esa pestaña y la dirección vieja llega', function () {
+    panelConPermisos($this, ['calificaciones.sancion.ver']);
 
-    foreach (['panel.cuentas.clientes.index', 'panel.cuentas.operadores.index'] as $ruta) {
-        $html = (string) $this->get(route($ruta, $filtros))->assertOk()->getContent();
-        $buscador = Str::before(Str::after($html, 'class="ag-table-search-wrap"'), '</form>');
+    $this->get('/panel/sanciones?q=7')->assertRedirect(route('panel.calificaciones.penalizaciones', ['q' => 7]));
+    $this->get(route('panel.calificaciones.usuarios'))->assertRedirect(route('panel.calificaciones.penalizaciones'));
+    $this->get(route('panel.calificaciones.penalizaciones'))->assertOk()
+        ->assertDontSee('Usuarios por revisar')
+        ->assertDontSee('href="'.route('panel.calificaciones.index').'"', false);
+});
 
-        foreach ($filtros as $campo => $valor) {
-            expect($buscador)->toContain("name=\"{$campo}\" value=\"{$valor}\"");
-        }
+test('sin ningún permiso de las pestañas no se entra, ni a la cuenta', function () {
+    $cliente = clienteConActividad(1);
+    panelConPermisos($this, ['proveedores.operador.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertForbidden();
+    $this->get('/panel/sanciones')->assertForbidden();
+});
+
+test('suspender desde la cuenta usa el permiso y el formulario de la ficha, y solo si lo tiene', function () {
+    $cliente = clienteConActividad(1);
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'solicitudes.cliente.suspender']);
+
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
+        ->assertSee(route('panel.cuentas.clientes.suspender', $cliente), false)
+        ->assertSee(route('panel.cuentas.clientes.show', $cliente), false);
+});
+
+test('en el menú sembrado hay una sola entrada y queda activa en cada pestaña', function () {
+    $this->seed(CatalogoSeeder::class);
+    $vivas = DB::table('sec_menus')->whereNull('deleted_at');
+    expect((clone $vivas)->whereIn('ruta', ['panel.calificaciones.index', 'panel.calificaciones.usuarios', 'panel.calificaciones.penalizaciones', 'panel.sanciones.index'])->pluck('label')->all())
+        ->toBe(['menu.solicitudes.items.calificaciones'])
+        ->and((clone $vivas)->where('label', 'menu.solicitudes.items.sanciones')->exists())->toBeFalse();
+
+    $cliente = clienteConActividad(1);
+    $hijos = (clone $vivas)->where('label', 'like', 'menu.solicitudes.items.%')->get(['label', 'icono', 'ruta'])->map(fn (object $m): array => (array) $m)->all();
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'calificaciones.calificacion.ver', 'calificaciones.sancion.ver'], [['label' => 'menu.solicitudes.label', 'icono' => 'star', 'hijos' => $hijos]]);
+
+    foreach ([route('panel.calificaciones.usuarios'), route('panel.calificaciones.usuarios.show', $cliente->usuario_id), route('panel.calificaciones.index'), route('panel.calificaciones.penalizaciones')] as $url) {
+        $html = (string) $this->get($url)->assertOk()->getContent();
+        $lateral = Str::before(Str::after($html, 'id="ag-module-sidebar-nav"'), '</nav>');
+
+        expect(substr_count($lateral, 'is-active'))->toBe(1);
     }
 });
 
-test('el punto del listado separa riesgo de uso también por la forma y la leve tira a amarillo', function () {
-    expect((string) $this->blade('<x-atoms.semaforo-punto nivel="leve" />'))->toContain('ag-semaforo-punto__color--riesgo')
-        ->and((string) $this->blade('<x-atoms.semaforo-punto nivel="poco_uso" />'))->not->toContain('--riesgo')
-        ->and((string) file_get_contents(resource_path('css/tokens/primitives/base.css')))->toContain('--ag-color-semaforo-oliva: #e3c81f;');
+test('la migración del menú deja una sola entrada en una base ya sembrada y se puede deshacer', function () {
+    $this->seed(CatalogoSeeder::class);
+    $migracion = require database_path('migrations/2027_02_21_100300_une_penalizaciones_en_calificaciones.php');
+    $ruta = fn (): ?string => DB::table('sec_menus')->where('label', 'menu.solicitudes.items.calificaciones')->value('ruta');
+
+    $migracion->down();
+    expect($ruta())->toBe('panel.calificaciones.index');
+    $migracion->up();
+    expect($ruta())->toBe('panel.calificaciones.usuarios');
+});
+
+test('el buscador de la lista encuentra por nombre en cualquier nivel', function () {
+    [$uno, $otro] = [clienteConActividad(1), clienteConActividad(1)];
+    app(IndicadoresDeCuentas::class)->refrescar($uno->usuario_id);
+    app(IndicadoresDeCuentas::class)->refrescar($otro->usuario_id);
+    panelConPermisos($this, ['solicitudes.cliente.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios', ['q' => $uno->razon_social]))->assertOk()
+        ->assertSee(route('panel.calificaciones.usuarios.show', $uno->usuario_id), false)
+        ->assertDontSee(route('panel.calificaciones.usuarios.show', $otro->usuario_id).'?', false);
 });

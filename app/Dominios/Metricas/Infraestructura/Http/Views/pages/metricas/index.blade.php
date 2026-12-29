@@ -60,7 +60,6 @@
                     ['id' => 'ag-tab-negociacion', 'label' => __('metricas.seccion_negociacion'), 'active' => false],
                     ['id' => 'ag-tab-proveedores', 'label' => __('metricas.tab_proveedores'), 'active' => false],
                     ['id' => 'ag-tab-calidad', 'label' => __('metricas.tab_calidad_ingreso'), 'active' => false],
-                    ['id' => 'ag-tab-cuentas', 'label' => __('indicadores.pestana'), 'active' => false],
                 ]"
                 :aria-label="__('metricas.tabs_aria')"
             />
@@ -234,10 +233,6 @@
                             </section>
                         </x-molecules.lienzo-bloque>
                     </x-templates.lienzo>
-                </div>
-
-                <div class="tab-pane fade" id="ag-tab-cuentas" role="tabpanel" tabindex="0">
-                    <x-organisms.semaforo-resumen :resumen="$resumenIndicador" />
                 </div>
             </div>
         </div>

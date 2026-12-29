@@ -142,8 +142,19 @@ final class ObtenerMenuPorRolActivo
         return $usuario->persona_legada_id !== null;
     }
 
+    /** Entradas con pestañas de permisos distintos: basta uno para verlas. */
+    private const TAMBIEN_CON = [
+        'menu.solicitudes.items.calificaciones' => ['calificaciones.sancion.ver', 'solicitudes.cliente.ver', 'proveedores.operador.ver'],
+    ];
+
     private function cumplePermiso(SecMenu $item, SecUser $usuario, int $idRolActivo): bool
     {
+        foreach (self::TAMBIEN_CON[$item->label] ?? [] as $otro) {
+            if ($usuario->tienePermisoEnRol($otro, $idRolActivo)) {
+                return true;
+            }
+        }
+
         if ($item->permiso_id === null) {
             return true;
         }

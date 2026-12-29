@@ -13,7 +13,8 @@ final readonly class ServicioDelProveedor
 {
     /**
      * @param  array{nombre: string, hectareas: string, geometria: ?array<string, mixed>, referencias_acceso: ?string, colindantes_sensibles: ?string, acceso_dificil: bool}  $terreno
-     * @param  array{nombre: string, telefono: string|null, cargo?: string|null, empresa?: string|null}|null  $contacto  la persona de contacto; solo viaja con el servicio adjudicado.
+     * @param  array{nombre: string, telefono: string|null}|null  $contacto  el cliente y su teléfono; solo viaja con el servicio adjudicado.
+     * @param  list<array{nombre: string, telefono: string}>  $contactosDeReferencia  los del cliente; igual, solo tras adjudicar.
      * @param  array<string, mixed>|null  $reprogramacionPendiente  la propuesta de nuevo inicio por responder.
      * @param  array<string, mixed>|null  $rescisionMutuaPendiente  la propuesta de terminar de común acuerdo por responder.
      * @param  array{puede_calificar: bool, vence_en: ?string, ya_califico: bool}  $calificacion  si el proveedor aún puede calificar al cliente, hasta cuándo y si ya lo hizo.
@@ -54,6 +55,8 @@ final readonly class ServicioDelProveedor
         public ?array $rescisionMutuaPendiente = null,
         public ?string $limpieza = null,
         public ?string $disposicionLotes = null,
+        public ?string $detalleHectareas = null,
+        public array $contactosDeReferencia = [],
         public array $calificacion = ['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false],
     ) {}
 
@@ -75,6 +78,7 @@ final readonly class ServicioDelProveedor
             'urgente' => $this->urgente,
             'limpieza' => $this->limpieza,
             'disposicion_lotes' => $this->disposicionLotes,
+            'detalle_hectareas' => $this->detalleHectareas,
             'observaciones' => $this->observaciones,
             'terreno' => $this->terreno,
             'precio_ha_propuesto' => $this->precioHaPropuesto,
@@ -82,6 +86,7 @@ final readonly class ServicioDelProveedor
             'hectareas_ejecutadas' => $this->hectareasEjecutadas,
             'porcentaje_avance' => $this->porcentajeAvance,
             'contacto' => $this->contacto,
+            'contactos_de_referencia' => $this->contactosDeReferencia,
             'rescindida_por' => $this->rescindidaPor,
             'motivo_rescision' => $this->motivoRescision,
             'rescindida_en' => $this->rescindidaEn,

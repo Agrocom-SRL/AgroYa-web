@@ -3,6 +3,7 @@
 namespace App\Dominios\Calificaciones\Infraestructura;
 
 use App\Dominios\Calificaciones\Aplicacion\CalcularCumplimiento;
+use App\Dominios\Calificaciones\Aplicacion\ConductaDeLaCuenta;
 use App\Dominios\Calificaciones\Aplicacion\ConfirmarPenalizacionesPorConservarCuenta;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarEstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDeCalificaciones;
@@ -19,7 +20,9 @@ use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\PenalizacionResolucion;
 use App\Dominios\Indicadores\Contratos\FuenteDeCalificaciones;
+use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\PendientesDeModeracion;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use Illuminate\Support\Facades\View;
@@ -37,6 +40,8 @@ final class CalificacionesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag(HechosParaElIndicador::class, 'indicadores.hechos');
+        $this->app->bind(HistorialDeCuenta::class, ConductaDeLaCuenta::class);
+        $this->app->bind(PendientesDeModeracion::class, ConductaDeLaCuenta::class);
         $this->app->bind(FuenteDeCalificaciones::class, HechosParaElIndicador::class);
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');

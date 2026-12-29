@@ -11,12 +11,13 @@ use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
+use App\Dominios\Seguridad\Contratos\ContactoDeReferenciaRechazado;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -28,7 +29,6 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
-use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -77,37 +77,30 @@ final class ClientesController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, IndicadoresDeCuentas $semaforo): View
+    public function index(Request $request): View
     {
-        $nivel = in_array($request->query('nivel'), $semaforo->niveles(), true) ? (string) $request->query('nivel') : null;
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
-        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos', 'riesgo', 'inactividad'], true) ? TextoDeFiltro::de($request, 'orden') : null;
+        $orden = in_array(TextoDeFiltro::de($request, 'orden'), ['recientes', 'antiguos'], true) ? TextoDeFiltro::de($request, 'orden') : null;
 
         $clientes = Cliente::query()
-            ->tap(fn ($consulta) => $semaforo->aplicar($consulta, 'cliente', 'usuario_id', $nivel, $orden))
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             // La cola primero: lo que espera una decisión, luego lo suspendido. Al pedir un orden por registro, manda la fecha.
             ->when($orden === null, fn ($consulta) => $consulta->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")->orderByDesc('id'))
-            ->when($orden === 'recientes' || $orden === 'antiguos', fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc')->orderBy('id', $orden === 'recientes' ? 'desc' : 'asc'))
-            // Por indicador: a igual posición, lo más nuevo primero.
-            ->when($orden === 'riesgo' || $orden === 'inactividad', fn ($consulta) => $consulta->orderByDesc('id'))
+            ->when($orden !== null, fn ($consulta) => $consulta->orderBy('created_at', $orden === 'recientes' ? 'desc' : 'asc')->orderBy('id', $orden === 'recientes' ? 'desc' : 'asc'))
             ->paginate(15)
             ->withQueryString();
-        $indicadores = $semaforo->deListado($clientes->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all());
 
         return view('solicitudes::pages.clientes.index', [
             ...$this->autorizacion->cascara($request),
             'clientes' => $clientes,
-            'indicadores' => $indicadores,
-            'nivelesIndicador' => $semaforo->niveles(),
-            'filtros' => ['nivel' => $nivel, 'orden' => $orden, 'q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'orden' => $orden],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
@@ -161,7 +154,7 @@ final class ClientesController
             return redirect()->back()->withInput()->withErrors($errores);
         } catch (CuentaDuplicada $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
-        } catch (ClienteDuplicado|SolicitudInvalida $excepcion) {
+        } catch (ClienteDuplicado|ContactoDeReferenciaRechazado $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
@@ -180,7 +173,7 @@ final class ClientesController
         LecturaSesionesDeUsuario $sesiones,
         LecturaEliminacionDeUsuario $eliminaciones,
         AprobarTodoDelCliente $aprobarTodo,
-        IndicadoresDeCuentas $semaforo,
+        LecturaContactosDeReferencia $contactos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -206,15 +199,14 @@ final class ClientesController
         $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($cliente->usuario_id)) : collect();
 
         return view('solicitudes::pages.clientes.show', [
+            'contactosDeReferencia' => $contactos->deCuentas([$cliente->usuario_id])[$cliente->usuario_id] ?? [],
             ...$cascara,
-            'indicador' => $semaforo->deFicha((int) $cliente->usuario_id, fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso)),
             'cliente' => $cliente,
             'cuenta' => $cuentas->porIds([$cliente->usuario_id])[$cliente->usuario_id] ?? null,
             'solicitudes' => $solicitudes,
             'totalSolicitudes' => SolicitudServicio::query()->where('cliente_id', $cliente->id)->count(),
             'terrenos' => Terreno::query()->where('cliente_id', $cliente->id)->with('fotos')->orderByDesc('id')->limit(15)->get(),
             'totalTerrenos' => Terreno::query()->where('cliente_id', $cliente->id)->count(),
-            'contactos' => $cliente->contactos()->get(),
             'lineaDeTiempo' => $this->lineaDeTiempo($cliente, $cuentas, $cascara['zonaHoraria'] ?? null),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),

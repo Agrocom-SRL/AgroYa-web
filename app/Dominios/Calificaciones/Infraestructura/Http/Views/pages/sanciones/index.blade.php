@@ -1,5 +1,5 @@
 {{--
-    Page: sanciones/index (GET /panel/sanciones, panel.sanciones.index)
+    Page: sanciones/index (GET /panel/calificaciones/penalizaciones)
     Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0058): arquetipo Listado, §6.2
     de docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tablas. Dos entidades relacionadas, cada una
     con su tabla. Cada decisión pide un motivo y queda como registro del administrador.
@@ -31,6 +31,8 @@
                 :subtitle="__('calificaciones.sanciones.subtitulo')"
             />
 
+            <x-molecules.tabs :items="$pestanas" />
+
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
                     {{ $errors->first() }}
@@ -50,12 +52,12 @@
             @if ($hayFiltrosActivos || $penalizaciones->isNotEmpty() || $restricciones->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.sanciones.index')"
+                        :action="route('panel.calificaciones.penalizaciones')"
                         :active-count="0"
                     />
 
                     <x-molecules.table-search
-                        :action="route('panel.sanciones.index')"
+                        :action="route('panel.calificaciones.penalizaciones')"
                         :value="$filtros['q']"
                         :placeholder="__('calificaciones.sanciones.busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"

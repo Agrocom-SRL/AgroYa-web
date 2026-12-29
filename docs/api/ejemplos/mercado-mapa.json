@@ -3,7 +3,7 @@
     "descripcion": "Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes-abiertas?hectareas_min=50&categoria_cultivo=cultivo",
+        "ruta": "/api/solicitudes-abiertas?hectareas_min=50",
         "autenticada": true
     },
     "respuesta": {
@@ -22,11 +22,11 @@
                     "cultivo": "Soya",
                     "categoria_cultivo": "cultivo",
                     "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2027-01-11",
-                    "ventana_hasta": "2027-01-17",
+                    "ventana_desde": "2027-01-18",
+                    "ventana_hasta": "2027-01-24",
                     "ofertas_vigentes": 0,
                     "mi_negociacion": null,
-                    "publicada_en": "2026-12-22T01:16:17+00:00",
+                    "publicada_en": "2026-12-29T14:57:58+00:00",
                     "cumplimiento_cliente": {
                         "porcentaje": null,
                         "trabajos": 0,
@@ -34,8 +34,9 @@
                     },
                     "dias_restantes": null,
                     "urgente": false,
-                    "disposicion_lotes": "separados",
-                    "foto_portada_url": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=media&signature=ce24c2e4e5198563fb17668292736f05ae86510eecb061a07bad84be7921749b",
+                    "disposicion_lotes": null,
+                    "detalle_hectareas": "Son dos lotes de 50 ha; el del norte tiene una acequia.",
+                    "foto_portada_url": "/api/terrenos/fotos/1/archivo?expires=1798557179&variante=media&signature=66c2766b5176a44bcefca243dda705a42ead1efb55a09b5664bb39809b426d76",
                     "terreno": {
                         "nombre": "Lote Los Álamos"
                     }

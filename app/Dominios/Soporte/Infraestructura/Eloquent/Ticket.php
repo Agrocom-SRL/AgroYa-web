@@ -18,9 +18,13 @@ use Illuminate\Support\Carbon;
  * sigue escribiendo mensajes (un solo escritor por registro, invariante 3 de la app).
  *
  * @property int $id
- * @property int $usuario_id
- * @property ParteDeTicket $tipo_cuenta
- * @property string $app `cliente` u `operador`.
+ * @property int|null $usuario_id `null` en un ticket del formulario público (ADR 0112).
+ * @property ParteDeTicket|null $tipo_cuenta
+ * @property string $app `cliente`, `operador` o `web`.
+ * @property Carbon|null $datos_borrados_en Cuándo se borraron nombre, contacto y mensajes (ADR 0112).
+ * @property string|null $contacto_nombre
+ * @property string|null $contacto_correo Sin verificar.
+ * @property string|null $contacto_celular En E.164, sin verificar.
  * @property string|null $version_app
  * @property CategoriaTicket $categoria
  * @property string $asunto
@@ -38,6 +42,9 @@ class Ticket extends ModeloDominio
 {
     use RegistraBitacora;
 
+    /** `app` de un ticket escrito en el formulario público: no hay cuenta detrás. */
+    public const APP_WEB = 'web';
+
     protected $table = 'sop_tickets';
 
     /** @var list<string> */
@@ -51,7 +58,15 @@ class Ticket extends ModeloDominio
         'detalle',
         'solicitud_id',
         'ultima_actividad_en',
+        'contacto_nombre',
+        'contacto_correo',
+        'contacto_celular',
     ];
+
+    public function esDeLaWeb(): bool
+    {
+        return $this->app === self::APP_WEB;
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -65,6 +80,7 @@ class Ticket extends ModeloDominio
             'atendido_por' => 'integer',
             'ultima_actividad_en' => 'datetime',
             'cerrado_en' => 'datetime',
+            'datos_borrados_en' => 'datetime',
         ];
     }
 

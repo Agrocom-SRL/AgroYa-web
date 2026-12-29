@@ -111,8 +111,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            <x-organisms.semaforo-tarjeta :indicador="$indicador" />
-
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('proveedores.proveedores.kpi_calificacion')"
@@ -173,6 +171,8 @@
                 </x-molecules.form-section>
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
+
+                <x-molecules.contactos-referencia :contactos="$contactosDeReferencia" />
 
                 {{-- Sus drones junto a sus documentos (ADR 0103): el estado y las fotos de cada uno; se revisa y se aprueba en su ficha. --}}
                 @if ($drones !== null)

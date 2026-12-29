@@ -66,6 +66,23 @@ final class ReclamosDelServicioEloquent implements ReclamosDelServicio
         return $terminados;
     }
 
+    public function resueltosEn(array $solicitudIds): array
+    {
+        if ($solicitudIds === []) {
+            return [];
+        }
+
+        return DB::table('rcl_reclamos')
+            ->whereIn('solicitud_id', $solicitudIds)
+            ->whereNull('deleted_at')
+            ->whereNotIn('estado', self::abiertos())
+            ->groupBy('solicitud_id')
+            ->selectRaw('solicitud_id, max(updated_at) as resuelto_en')
+            ->get()
+            ->mapWithKeys(static fn (object $fila): array => [(int) $fila->solicitud_id => CarbonImmutable::parse($fila->resuelto_en)])
+            ->all();
+    }
+
     public function plazoDeAperturaDias(): int
     {
         return max($this->parametros->aperturaProveedorDias(), (int) ceil($this->parametros->aperturaClienteHoras() / 24));

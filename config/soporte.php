@@ -31,4 +31,11 @@ return [
 
     /* Tickets que una cuenta puede enviar por hora (límite de la ruta). */
     'envios_por_hora' => (int) env('SOPORTE_ENVIOS_POR_HORA', 10),
+
+    /* Formulario público (ADR 0112): tope GLOBAL de tickets web, además de los límites por IP y por contacto. */
+    'web_por_hora' => (int) env('SOPORTE_WEB_POR_HORA', 30),
+    'web_por_dia' => (int) env('SOPORTE_WEB_POR_DIA', 300),
+
+    /* Meses tras cerrar un ticket web sin cuenta, pasados los cuales se borran nombre, contacto y mensajes (ADR 0112). */
+    'web_borrar_datos_meses' => (int) env('SOPORTE_WEB_BORRAR_DATOS_MESES', 12),
 ];

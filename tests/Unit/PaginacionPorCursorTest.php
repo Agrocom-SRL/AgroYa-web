@@ -4,9 +4,7 @@ use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Solicitudes\Aplicacion\ClienteDeLaCuenta;
 use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
-use App\Dominios\Solicitudes\Aplicacion\GestionarContactos;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ResumirSolicitudesDelCliente;
@@ -52,7 +50,7 @@ function pagMundo(): void
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
@@ -63,7 +61,7 @@ function pagMundo(): void
     ]);
     Ubicaciones::sembrar();
 
-    foreach (['ntf_notificaciones', 'cal_calificaciones', 'neg_ofertas', 'sol_cliente_contactos', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['ntf_notificaciones', 'cal_calificaciones', 'neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
     Carbon::setTestNow('2026-12-10 09:00:00');
@@ -149,30 +147,6 @@ test('los terrenos pagan por nombre sin repetir ni saltar, terminan en nulo y si
         ->and(array_unique(array_map(fn ($t): int => $t->id, [...$primera['terrenos'], ...$segunda['terrenos']])))->toHaveCount(6)
         ->and($terrenos->listar(PAG_ANA))->toHaveCount(6)
         ->and(collect($terrenos->listarPaginado(PAG_BETO, 50, null)['terrenos'])->pluck('nombre')->all())->toBe(['Ajeno']);
-});
-
-test('los contactos pagan con el principal primero y un contacto dado de baja no rompe el cursor', function () {
-    pagMundo();
-    $ana = pagCliente(PAG_ANA);
-    $otro = pagCliente(PAG_BETO);
-    $ids = [];
-    foreach ([[1, 'Uno', false], [2, 'Dos', true], [3, 'Tres', false], [4, 'Cuatro', false]] as [$n, $nombre, $principal]) {
-        $ids[$n] = DB::table('sol_cliente_contactos')->insertGetId(['cliente_id' => $ana, 'nombre' => $nombre, 'telefono' => "7000000{$n}", 'es_principal' => $principal, 'created_at' => now(), 'updated_at' => now()]);
-    }
-    DB::table('sol_cliente_contactos')->insert(['cliente_id' => $otro, 'nombre' => 'Ajeno', 'telefono' => '70000099', 'es_principal' => true, 'created_at' => now(), 'updated_at' => now()]);
-    $cliente = app(ClienteDeLaCuenta::class)->resolver(PAG_ANA);
-    $contactos = app(GestionarContactos::class);
-
-    $primera = $contactos->listarPaginado($cliente, 2, null);
-    DB::table('sol_cliente_contactos')->where('id', $ids[3])->update(['deleted_at' => now()]);
-    $segunda = $contactos->listarPaginado($cliente, 2, $primera['siguiente_cursor']);
-
-    $nombres = fn (array $pagina): array => array_map(fn ($c): string => $c->nombre, $pagina['contactos']);
-
-    expect($nombres($primera))->toBe(['Dos', 'Uno'])
-        ->and($nombres($segunda))->toBe(['Cuatro'])
-        ->and($segunda['siguiente_cursor'])->toBeNull()
-        ->and($contactos->listar($cliente))->toHaveCount(3);
 });
 
 test('los avisos pagan de más nuevo a más viejo con el id de desempate y sin parámetros responden como antes', function () {

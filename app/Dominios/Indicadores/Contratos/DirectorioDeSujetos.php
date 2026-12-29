@@ -15,4 +15,15 @@ interface DirectorioDeSujetos
 
     /** La cuenta de un registro suyo (`cliente`, `proveedor` u `operador`), o `null` si no es de este directorio. */
     public function usuarioDe(string $entidad, int $id): ?int;
+
+    /**
+     * Cómo se muestra cada cuenta en el panel; `suspendible` es que hoy está aprobada.
+     *
+     * @param  list<int>  $usuarioIds
+     * @return array<int, array{id: int, nombre: string, suspendible: bool}> por usuario.
+     */
+    public function fichas(array $usuarioIds): array;
+
+    /** @return list<int> los usuarios cuyo nombre contiene el texto. */
+    public function buscar(string $texto): array;
 }

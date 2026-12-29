@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Soporte\Aplicacion\AgregarMensajeDeTicket;
 use App\Dominios\Soporte\Aplicacion\CerrarTicket;
@@ -44,6 +45,7 @@ final class TicketsController
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
         private readonly LecturaCuentas $cuentas,
+        private readonly CuentasPorContacto $porContacto,
         private readonly AlmacenDeMedios $almacen,
     ) {}
 
@@ -54,15 +56,18 @@ final class TicketsController
         $estado = EstadoTicket::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $categoria = CategoriaTicket::tryFrom(TextoDeFiltro::de($request, 'categoria'));
         $tipoCuenta = ParteDeTicket::tryFrom(TextoDeFiltro::de($request, 'tipo_cuenta'));
+        // «Web» no es un tipo de cuenta: son los tickets del formulario público.
+        $deLaWeb = TextoDeFiltro::de($request, 'tipo_cuenta') === Ticket::APP_WEB;
         $busqueda = TextoDeFiltro::de($request, 'q');
 
         $tickets = Ticket::query()
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
-                BusquedaTexto::aplicar($consulta, ['asunto', 'detalle'], $busqueda);
+                BusquedaTexto::aplicar($consulta, ['asunto', 'detalle', 'contacto_nombre', 'contacto_correo', 'contacto_celular'], $busqueda);
             })
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($categoria !== null, fn ($consulta) => $consulta->where('categoria', $categoria->value))
             ->when($tipoCuenta !== null, fn ($consulta) => $consulta->where('tipo_cuenta', $tipoCuenta->value))
+            ->when($deLaWeb, fn ($consulta) => $consulta->where('app', Ticket::APP_WEB))
             ->orderByRaw("CASE estado WHEN 'abierto' THEN 0 WHEN 'en_atencion' THEN 1 WHEN 'respondido' THEN 2 ELSE 3 END")
             ->orderBy('id')
             ->paginate(15)
@@ -72,7 +77,7 @@ final class TicketsController
             ...$this->autorizacion->cascara($request),
             'tickets' => $tickets,
             'autores' => $this->nombresDeAutores($tickets->getCollection()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'categoria' => $categoria?->value, 'tipo_cuenta' => $tipoCuenta?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'categoria' => $categoria?->value, 'tipo_cuenta' => $deLaWeb ? Ticket::APP_WEB : $tipoCuenta?->value],
             'estadosFiltro' => EstadoTicket::cases(),
             'categoriasFiltro' => CategoriaTicket::vigentes(),
             'tiposCuentaFiltro' => ParteDeTicket::cases(),
@@ -104,8 +109,13 @@ final class TicketsController
         $viva = $ticket->estado->estaVivo();
         $puedeAtender = $this->autorizacion->tienePermiso($request, self::PERMISO_ATENDER);
 
+        $posibles = $ticket->esDeLaWeb()
+            ? $this->cuentas->porIds($this->porContacto->idsDeAppPorContacto($ticket->contacto_correo, $ticket->contacto_celular))
+            : [];
+
         return view('soporte::pages.soporte.show', [
             ...$cascara,
+            'posibles' => array_values($posibles),
             'ticket' => $ticket,
             'autor' => $autores[$ticket->id],
             'atiende' => $atiende,
@@ -116,9 +126,9 @@ final class TicketsController
             'cerradoEn' => $hora($ticket->cerrado_en),
             'puedeVerServicio' => $ticket->solicitud_id !== null && $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
             'puedeTomar' => $ticket->estado === EstadoTicket::Abierto && $puedeAtender,
-            'puedeResponder' => $viva && $puedeAtender,
+            'puedeResponder' => $viva && $puedeAtender && $ticket->datos_borrados_en === null,
             'puedeCerrar' => $viva && $puedeAtender,
-            'puedeReabrir' => ! $viva && $puedeAtender,
+            'puedeReabrir' => ! $viva && $puedeAtender && $ticket->datos_borrados_en === null,
         ]);
     }
 
@@ -145,7 +155,10 @@ final class TicketsController
             return redirect()->route('panel.soporte.show', $ticket)->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.soporte.show', $ticket)->with('estado', __('soporte.panel.mensaje_enviado'));
+        $actual = Ticket::query()->find($ticket);
+        $soloAnotacion = $actual !== null && $actual->esDeLaWeb() && $actual->contacto_correo === null;
+
+        return redirect()->route('panel.soporte.show', $ticket)->with('estado', __($soloAnotacion ? 'soporte.panel.mensaje_anotado' : 'soporte.panel.mensaje_enviado'));
     }
 
     public function cerrar(Request $request, int $ticket, CerrarTicket $cerrar): RedirectResponse
@@ -200,11 +213,13 @@ final class TicketsController
      */
     private function nombresDeAutores(array $tickets): array
     {
-        $cuentas = $this->cuentas->porIds(array_values(array_unique(array_map(fn (Ticket $ticket): int => $ticket->usuario_id, $tickets))));
+        $cuentas = $this->cuentas->porIds(array_values(array_unique(array_filter(array_map(fn (Ticket $ticket): ?int => $ticket->usuario_id, $tickets)))));
         $nombres = [];
 
         foreach ($tickets as $ticket) {
-            $nombres[$ticket->id] = $cuentas[$ticket->usuario_id]->nombre ?? __('soporte.panel.sin_autor');
+            $nombres[$ticket->id] = $ticket->usuario_id === null
+                ? ($ticket->datos_borrados_en === null ? (string) $ticket->contacto_nombre : __('soporte.panel.datos_borrados'))
+                : ($cuentas[$ticket->usuario_id]->nombre ?? __('soporte.panel.sin_autor'));
         }
 
         return $nombres;

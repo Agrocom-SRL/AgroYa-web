@@ -74,7 +74,7 @@ function evoMundo(): void
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
         'create_cal_penalizaciones_table',

@@ -28,9 +28,9 @@
 
 .ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); }
 .ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); }
-.ag-semaforo--observacion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); }
-.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-amarillo); }
-.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-oliva); }
+.ag-semaforo--observacion { --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro); }
+.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); }
+.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-amarillo-claro); }
 .ag-semaforo--activo { --ag-semaforo-color: var(--ag-color-semaforo-verde); }
 .ag-semaforo--nuevo,
 .ag-semaforo--poco_uso { --ag-semaforo-color: var(--ag-color-semaforo-lechuga); }
@@ -48,8 +48,9 @@
         to right,
         var(--ag-color-semaforo-negro) 0%,
         var(--ag-color-semaforo-rojo) 10%,
-        var(--ag-color-semaforo-naranja) 20%,
-        var(--ag-color-semaforo-amarillo) 32%,
+        var(--ag-color-semaforo-naranja-oscuro) 20%,
+        var(--ag-color-semaforo-naranja) 30%,
+        var(--ag-color-semaforo-amarillo-claro) 40%,
         var(--ag-color-semaforo-verde) 50%,
         var(--ag-color-semaforo-lechuga) 62%,
         var(--ag-color-semaforo-pistacho) 80%,
@@ -98,4 +99,14 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
+}
+
+.ag-semaforo__lista a {
+    display: inline-flex;
+    gap: 0.5rem;
+    color: inherit;
+}
+
+.ag-semaforo__lista a[aria-current] {
+    font-weight: 700;
 }
