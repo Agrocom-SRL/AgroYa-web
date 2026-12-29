@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'resumen' => [
+        'tipo' => 'Tipo de cuenta',
+        'nivel' => 'Nivel',
+        'estado' => 'Estado',
+        'aprobada' => 'Aprobada',
+        'suspendida' => 'Suspendida',
+    ],
     'titulo' => 'Cómo va esta cuenta',
     'informativo' => 'Es solo información. No cambia nada en la cuenta: tú decides qué hacer.',
     'sin_dato' => 'Sin indicador',

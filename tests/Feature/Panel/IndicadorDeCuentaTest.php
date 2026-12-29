@@ -1,7 +1,9 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Indicadores\Contratos\EnlaceACalificacion;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\NivelesDelIndicador;
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -449,3 +451,96 @@ test('sin permiso de ver la cuenta no hay página ni foto', function () {
 
     $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertForbidden();
 });
+
+test('desde Cuentas se llega a la calificación de la cuenta y «Volver» regresa al origen, sin mostrar el nivel', function (string $ruta, bool $esOperador) {
+    $cliente = clienteConActividad(1);
+    $usuario = $cliente->usuario_id;
+    $id = $cliente->id;
+    if ($esOperador) {
+        $cuenta = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create();
+        $usuario = $cuenta->id;
+        $proveedor = DB::table('prv_proveedores')->insertGetId(['usuario_titular_id' => $usuario, 'tipo' => 'independiente', 'nombre' => 'Titular', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('prv_operadores')->insertGetId(['proveedor_id' => $proveedor, 'usuario_id' => $usuario, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'proveedores.operador.ver', 'calificaciones.calificacion.ver'], conMemoria: true);
+    $destino = route('panel.calificaciones.usuarios.show', $usuario);
+
+    foreach ([route($ruta.'.index'), route($ruta.'.show', $id)] as $origen) {
+        $html = $this->get($origen)->assertOk()->assertSee('Ver calificación')->assertDontSee('ag-semaforo', false)->getContent();
+        preg_match('#href="('.preg_quote($destino, '#').'\?[^"]*)"#', (string) $html, $enlace);
+
+        $pagina = $this->get(html_entity_decode($enlace[1]))->assertOk()->getContent();
+        preg_match('#href="([^"]*_volver=[^"]*)"#', (string) $pagina, $volver);
+
+        expect(html_entity_decode($volver[1] ?? ''))->toStartWith($origen);
+    }
+})->with([
+    'cliente' => ['panel.cuentas.clientes', false],
+    'operador' => ['panel.cuentas.operadores', true],
+]);
+
+test('sin permiso de calificaciones o sin indicador, Cuentas no ofrece el enlace', function () {
+    $cliente = clienteConActividad(1);
+    $paginas = [route('panel.cuentas.clientes.index'), route('panel.cuentas.clientes.show', $cliente->id)];
+
+    panelConPermisos($this, ['solicitudes.cliente.ver']);
+    foreach ($paginas as $pagina) {
+        $this->get($pagina)->assertOk()->assertDontSee('Ver calificación');
+    }
+
+    // Cuenta de revisión de las tiendas: su página daría 404.
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'calificaciones.calificacion.ver']);
+    $correo = 'revision@example.com';
+    DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->update(['email' => $correo]);
+    DB::table('sec_cuentas_revision')->insert(['correo' => $correo, 'app' => 'cliente', 'codigo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+    foreach ($paginas as $pagina) {
+        $this->get($pagina)->assertOk()->assertDontSee('Ver calificación');
+    }
+});
+
+test('el enlace no se ofrece para una cuenta sin usuario', function () {
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'calificaciones.calificacion.ver']);
+
+    expect(app(EnlaceACalificacion::class)->para(Request::create('/panel'), 'cliente', [null], 'Clientes'))->toBe([]);
+});
+
+test('las cuatro tarjetas de la cuenta no comparten color en ningún nivel', function (int $reportes, int $dias, string $nivel) {
+    $cliente = clienteConActividad($dias);
+    DB::statement('PRAGMA defer_foreign_keys = ON');
+    foreach ($reportes === 0 ? [] : range(1, $reportes) as $n) {
+        $otro = clienteConActividad(1);
+        DB::table('neg_reportes')->insert([
+            'solicitud_id' => $n, 'reportante_usuario_id' => $otro->usuario_id, 'reportante_rol' => 'proveedor', 'reportado_usuario_id' => $cliente->usuario_id,
+            'objeto' => 'conversacion', 'motivo' => 'otro', 'consentimiento_lectura' => true, 'estado' => 'resuelto', 'resolucion' => 'advertencia', 'resuelto_en' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    panelConPermisos($this, ['solicitudes.cliente.ver', 'calificaciones.calificacion.ver']);
+
+    $html = (string) $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()->getContent();
+    preg_match_all('/class="ag-stat-card[^"]*"\s+data-state="([^"]+)"/', $html, $estados);
+
+    expect($estados[1])->toBe([$nivel, 'distintivo-1', 'info', 'distintivo-2'])
+        ->and(array_intersect(['distintivo-1', 'info', 'distintivo-2'], NivelesDelIndicador::TODOS))->toBe([]);
+})->with([
+    'activa' => [0, 1, 'activo'],
+    'en atención' => [1, 1, 'atencion'],
+    'en rojo' => [4, 1, 'bloquear'],
+]);
+
+test('los colores fijos de las tarjetas no coinciden con ningún color de nivel, en claro ni en oscuro', function (string $tema) {
+    $base = (string) file_get_contents(resource_path('css/tokens/primitives/base.css'));
+    $semantico = (string) file_get_contents(resource_path("css/tokens/semantic/{$tema}.css"));
+    $resolver = function (string $token) use ($base, $semantico): string {
+        preg_match('/--ag-color-'.$token.':\s*([^;]+);/', $semantico.$base, $valor);
+
+        return preg_match('/^var\(--ag-color-([\w-]+)\)$/', trim($valor[1]), $alias) === 1
+            ? (preg_match('/--ag-color-'.$alias[1].':\s*([^;]+);/', $base, $crudo) === 1 ? strtolower(trim($crudo[1])) : $alias[1])
+            : strtolower(trim($valor[1]));
+    };
+    preg_match_all('/--ag-color-semaforo-[\w-]+:\s*(#[0-9a-fA-F]{6});/', $base, $niveles);
+    $fijos = array_map($resolver, ['distintivo-1-contrast-fill', 'info-contrast-fill', 'distintivo-2-contrast-fill']);
+
+    expect($niveles[1])->toHaveCount(9)
+        ->and(array_unique($fijos))->toHaveCount(3)
+        ->and(array_intersect($fijos, array_map('strtolower', $niveles[1])))->toBe([]);
+})->with(['theme-light', 'theme-dark']);

@@ -151,6 +151,7 @@
                                     :modal-base="'operador-'.$fila->id"
                                     :href-ver="route('panel.cuentas.operadores.show', $fila)"
                                     :label-ver="__('proveedores.ver')"
+                                    :href-calificacion="$urlsCalificacion[$fila->usuario_id] ?? null"
                                 />
                             </span>
                         </div>

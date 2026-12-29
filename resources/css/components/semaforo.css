@@ -177,12 +177,12 @@
     }
 }
 
-/* Foto de la cuenta en la cabecera, con sus iniciales debajo. */
+/* Foto de la cuenta en su resumen, con sus iniciales debajo. */
 .ag-conducta__foto {
     position: relative;
     flex-shrink: 0;
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 5rem;
+    height: 5rem;
     border-radius: 50%;
     background: var(--ag-color-primary);
     color: var(--ag-color-primary-contrast);

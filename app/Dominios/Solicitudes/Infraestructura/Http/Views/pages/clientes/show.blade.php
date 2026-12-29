@@ -46,6 +46,9 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+                    @if ($urlCalificacion !== null)
+                        <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
+                    @endif
                     {{-- «Aprobar todo» (ADR 0103): la cuenta y sus documentos, aunque falte alguno. --}}
                     @if ($aprobarTodo !== null)
                         <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-aprobar-todo-modal" variant="primary" icon="done_all">

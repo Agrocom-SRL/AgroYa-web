@@ -128,7 +128,6 @@ final class CuentasPorRevisarController
             // Misma condición que la página: sin permiso de ver la cuenta no se llega aquí. Es la foto de perfil, nunca la selfie.
             'fotoUrl' => app(FotosDePerfil::class)->urlDe($usuario),
             'indicador' => $indicador,
-            'nivelDeUso' => $this->indicadores->nivelDeUso($indicador['ultima_actividad']),
             'calificaciones' => $calificaciones,
             'ultimaFecha' => $indicador['ultima_actividad']?->format('d/m/Y') ?? '—',
             'promedio' => $indicador['promedio']['valor'] ?? '—',
