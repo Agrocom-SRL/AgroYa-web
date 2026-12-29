@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
  * el peso final liviano lo garantiza esta conversión, no un rechazo al
  * usuario.
  *
- * Nombre, razón social, NIT, jurisdicción, correo, teléfono y dirección son también los que muestra el sitio
+ * Nombre, correo, teléfono y dirección son también los que muestra el sitio
  * público: al guardar se olvida la caché de {@see DatosPublicosDeLaEmpresa}.
  */
 final class GuardarDatosEmpresa
@@ -40,7 +40,7 @@ final class GuardarDatosEmpresa
     ) {}
 
     /**
-     * @param  array{nombre: string, rubro: string, email: ?string, telefono: ?string, direccion: ?string, razon_social?: ?string, nit?: ?string, jurisdiccion?: ?string}  $datos
+     * @param  array{nombre: string, rubro: string, email: ?string, telefono: ?string, direccion: ?string}  $datos
      */
     public function ejecutar(array $datos, ?UploadedFile $logo = null, bool $eliminarLogo = false): SecDatosEmpresa
     {
