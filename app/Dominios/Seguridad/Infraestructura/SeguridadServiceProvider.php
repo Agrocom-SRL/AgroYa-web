@@ -2,11 +2,14 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Aplicacion\BuscarEnElPanel;
 use App\Dominios\Seguridad\Aplicacion\CambiarCelularDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\CambiarCorreoDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
+use App\Dominios\Seguridad\Aplicacion\ConsultarActividadDeCuentas;
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\EliminacionDeContactosDeReferencia;
@@ -21,6 +24,7 @@ use App\Dominios\Seguridad\Aplicacion\PreferenciasDeApp;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
+use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
 use App\Dominios\Seguridad\Contratos\AltaDeContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
@@ -56,6 +60,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -91,6 +96,7 @@ final class SeguridadServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(ActividadDeCuentas::class, ConsultarActividadDeCuentas::class);
         $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un
         // controlador web de OTRO módulo (p. ej. Solicitudes) nunca
@@ -362,6 +368,33 @@ final class SeguridadServiceProvider extends ServiceProvider
                 'last_used_at' => now(),
                 'expires_at' => now()->addMinutes((int) config('sanctum.inactividad_minutos', 129600)),
             ])->saveQuietly();
+
+            self::registrarActividad($token);
         });
+    }
+
+    /** Última actividad de la cuenta (ADR 0111): una escritura al día como mucho, no una por petición. */
+    private static function registrarActividad(SecTokenDispositivo $token): void
+    {
+        /** @var SecUsuarioApp|null $usuario */
+        $usuario = $token->tokenable;
+
+        if ($usuario === null || ! array_key_exists('ultima_actividad_en', $usuario->getAttributes()) || str_starts_with((string) $usuario->getAttribute('ultima_actividad_en'), now()->toDateString())) {
+            return;
+        }
+
+        $usuarioId = (int) $usuario->getKey();
+
+        // Nunca tumba la petición de la app. La transacción es un punto de retorno si la petición ya tenía una abierta,
+        // y la condición de fecha va en el UPDATE: con varias peticiones a la vez escribe una sola.
+        $escritas = rescue(static fn (): int => DB::transaction(static fn (): int => DB::table('sec_usuarios')
+            ->where('id', $usuarioId)
+            ->whereNull('deleted_at')
+            ->where(static fn ($q) => $q->whereNull('ultima_actividad_en')->orWhere('ultima_actividad_en', '<', now()->startOfDay()))
+            ->update(['ultima_actividad_en' => now()])), 0);
+
+        if ($escritas > 0) {
+            RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $indicadores) => $indicadores->refrescar($usuarioId));
+        }
     }
 }

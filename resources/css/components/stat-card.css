@@ -257,3 +257,38 @@
         transform: none;
     }
 }
+
+/* Variante por nivel del indicador de cuenta: el color sale de `.ag-semaforo--*` (semaforo.css). */
+.ag-stat-card--nivel {
+    border-inline-start: 4px solid var(--ag-semaforo-color);
+}
+
+.ag-stat-card--nivel:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.ag-stat-card--nivel .ag-stat-card__icon-box {
+    background: var(--ag-semaforo-color);
+    color: var(--ag-semaforo-sobre);
+    border: 1px solid var(--ag-semaforo-borde, transparent);
+}
+
+.ag-stat-card--tinte {
+    background: color-mix(in srgb, var(--ag-semaforo-color) 14%, var(--ag-color-surface-card));
+    border-color: var(--ag-semaforo-borde, var(--ag-color-border-card));
+    border-inline-start-color: var(--ag-semaforo-borde, var(--ag-semaforo-color));
+}
+
+.ag-stat-card--solido {
+    background: var(--ag-semaforo-fondo, var(--ag-semaforo-color));
+    border-color: var(--ag-semaforo-borde, var(--ag-semaforo-color));
+    color: var(--ag-semaforo-sobre);
+}
+
+.ag-stat-card--solido .ag-stat-card__label,
+.ag-stat-card--solido .ag-stat-card__value,
+.ag-stat-card--solido .ag-stat-card__foot,
+.ag-stat-card--solido .ag-stat-card__foot a {
+    color: var(--ag-semaforo-sobre);
+}

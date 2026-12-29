@@ -1,0 +1,283 @@
+/*
+ * Indicador de cuenta (ADR 0111): punto, barra no editable y resumen. El color acompaña siempre a un texto, y el borde
+ * con el color del texto separa el negro y el blanco del fondo en los dos temas.
+ */
+.ag-semaforo-punto {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ag-semaforo-punto__color,
+.ag-semaforo__marcador {
+    display: inline-block;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--ag-color-text);
+    border-radius: 50%;
+    background: var(--ag-semaforo-color);
+}
+
+.ag-semaforo-punto__color--riesgo {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
+.ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); --ag-semaforo-borde: var(--ag-color-text-muted); }
+.ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); }
+.ag-semaforo--observacion {
+    --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro);
+    /* Un punto más oscuro de fondo: el blanco encima llega a contraste AA. */
+    --ag-semaforo-fondo: color-mix(in srgb, var(--ag-color-semaforo-naranja-oscuro) 88%, var(--ag-color-semaforo-negro));
+    --ag-semaforo-sobre: var(--ag-color-semaforo-blanco);
+}
+.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-amarillo-claro); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--activo { --ag-semaforo-color: var(--ag-color-semaforo-verde); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--nuevo,
+.ag-semaforo--poco_uso { --ag-semaforo-color: var(--ag-color-semaforo-lechuga); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--uso_escaso { --ag-semaforo-color: var(--ag-color-semaforo-pistacho); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--sin_actividad { --ag-semaforo-color: var(--ag-color-semaforo-blanco); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); --ag-semaforo-borde: var(--ag-color-text-muted); }
+
+.ag-semaforo__barra {
+    position: relative;
+    height: 0.75rem;
+    margin: 0.75rem 0.75rem 0.25rem;
+    border: 1px solid var(--ag-color-text);
+    border-radius: 0.375rem;
+    /* Cada color cae donde cae su posición: el verde pasto en el centro y el degradado suave hacia los dos extremos. */
+    background: linear-gradient(
+        to right,
+        var(--ag-color-semaforo-negro) 0%,
+        var(--ag-color-semaforo-rojo) 10%,
+        var(--ag-color-semaforo-naranja-oscuro) 20%,
+        var(--ag-color-semaforo-naranja) 30%,
+        var(--ag-color-semaforo-amarillo-claro) 40%,
+        var(--ag-color-semaforo-verde) 50%,
+        var(--ag-color-semaforo-lechuga) 62%,
+        var(--ag-color-semaforo-pistacho) 80%,
+        var(--ag-color-semaforo-blanco) 100%
+    );
+}
+
+.ag-semaforo__barra .ag-semaforo__marcador {
+    position: absolute;
+    top: 50%;
+    left: var(--ag-semaforo-posicion);
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translate(-50%, -50%);
+}
+
+.ag-semaforo__extremos {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+}
+
+.ag-semaforo__subtitulo {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ag-semaforo__nota {
+    margin-bottom: 0;
+    font-size: 0.75rem;
+}
+
+/* Mercado › Calificaciones. */
+.ag-conducta__kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--ag-space-3);
+}
+
+.ag-conducta__partes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--ag-space-2);
+}
+
+.ag-conducta__partes a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    text-decoration: underline;
+}
+
+.ag-conducta__partes a[aria-current] {
+    font-weight: var(--ag-font-weight-bold);
+    text-decoration-thickness: 3px;
+}
+
+.ag-conducta__ver-uso {
+    cursor: pointer;
+    color: var(--ag-color-primary-emphasis);
+}
+
+.ag-conducta__enlace,
+.ag-conducta__enlace:hover {
+    color: var(--ag-color-primary-emphasis);
+}
+
+.ag-conducta__explica {
+    margin: 0;
+    color: var(--ag-color-text-muted);
+}
+
+.ag-conducta__pestanas {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.ag-conducta__pestanas .ag-tabs__tab {
+    flex: none;
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        gap: var(--ag-space-3);
+        padding-inline: var(--ag-space-1) var(--ag-space-4);
+    }
+
+    .ag-conducta__pestanas .ag-tabs__tab {
+        min-height: 2.75rem;
+        font-size: 0.78125rem;
+    }
+
+    .ag-conducta__ver-uso {
+        min-height: 2.75rem;
+    }
+
+    .ag-conducta__ver-uso {
+        padding-block: var(--ag-space-3);
+    }
+}
+
+/* En el teléfono la lista manda: tabla angosta, menos aire y la explicación al final. */
+@media (max-width: 767.98px) {
+    .ag-solicitudes.ag-conducta {
+        gap: var(--ag-space-3);
+    }
+
+    .ag-solicitudes.ag-conducta > .ag-conducta__explica {
+        order: 1;
+    }
+
+    .ag-conducta__kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--ag-space-2);
+    }
+
+    .ag-conducta__kpis .ag-stat-card {
+        gap: 0;
+        padding: var(--ag-space-2) var(--ag-space-2) 0;
+    }
+
+    .ag-conducta__kpis .ag-stat-card__icon-box {
+        display: none;
+    }
+
+    .ag-conducta__kpis .ag-stat-card__value {
+        font-size: 1.25rem;
+    }
+
+    .ag-conducta__partes {
+        font-size: 0.75rem;
+    }
+}
+
+/* En el teléfono las pestañas saltan de línea: ninguna queda cortada. */
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        flex-wrap: wrap;
+    }
+}
+
+/* Tarjeta de un dato en texto: franja e ícono del color del nivel sobre un tinte suave. */
+.ag-tarjeta-estado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--ag-space-1) var(--ag-space-3);
+    height: 100%;
+    padding: var(--ag-space-4);
+    background: color-mix(in srgb, var(--ag-semaforo-color) 14%, var(--ag-color-surface-card));
+    border: 1px solid var(--ag-semaforo-borde, var(--ag-color-border-card));
+    border-inline-start: 4px solid var(--ag-semaforo-borde, var(--ag-semaforo-color));
+    border-radius: var(--ag-radius-md);
+    color: var(--ag-color-text);
+}
+
+.ag-tarjeta-estado__icono {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ag-semaforo-borde, transparent);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-semaforo-color);
+    color: var(--ag-semaforo-sobre);
+}
+
+.ag-tarjeta-estado__rotulo {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.ag-tarjeta-estado__valor {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+}
+
+/* El nombre del nivel va entero: salta de línea, no se recorta. */
+.ag-conducta__kpis .ag-stat-card__head {
+    align-items: flex-start;
+}
+
+.ag-conducta__kpis .ag-stat-card__label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+}
+
+.ag-conducta__ver-uso {
+    margin-top: var(--ag-space-2);
+}
+
+/* Con poco ancho de contenido las cinco no caben en fila sin apretarse. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .ag-conducta__kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Los filtros de la lista caben en una fila: el texto largo salta dentro de su botón. */
+@media (max-width: 767.98px) {
+    .ag-conducta .ag-tabs--segmented .ag-tabs__tab {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding-inline: var(--ag-space-1);
+        white-space: normal;
+        line-height: 1.2;
+        font-size: 0.75rem;
+        text-align: center;
+        justify-content: center;
+    }
+}

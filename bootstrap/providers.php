@@ -3,6 +3,7 @@
 use App\Dominios\Calificaciones\Infraestructura\CalificacionesServiceProvider;
 use App\Dominios\Compartido\Infraestructura\CompartidoServiceProvider;
 use App\Dominios\Flota\Infraestructura\FlotaServiceProvider;
+use App\Dominios\Indicadores\Infraestructura\IndicadoresServiceProvider;
 use App\Dominios\Legal\Infraestructura\LegalServiceProvider;
 use App\Dominios\Mantenimiento\Infraestructura\MantenimientoServiceProvider;
 use App\Dominios\Metricas\Infraestructura\MetricasServiceProvider;
@@ -39,5 +40,6 @@ return [
     ReclamosServiceProvider::class,
     SoporteServiceProvider::class,
     MetricasServiceProvider::class,
+    IndicadoresServiceProvider::class,
     VerificacionServiceProvider::class,
 ];

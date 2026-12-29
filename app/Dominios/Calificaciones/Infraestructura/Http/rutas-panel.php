@@ -24,7 +24,10 @@ Route::post('/panel/calificaciones/{calificacion}/restablecer', [CalificacionesC
     ->name('panel.calificaciones.restablecer');
 
 // Penalizaciones por rescisión y restricciones de cuenta (ADR 0058).
-Route::get('/panel/sanciones', [SancionesController::class, 'index'])
+Route::get('/panel/calificaciones/penalizaciones', [SancionesController::class, 'index'])
+    ->name('panel.calificaciones.penalizaciones');
+
+Route::get('/panel/sanciones', [SancionesController::class, 'anterior'])
     ->name('panel.sanciones.index');
 
 Route::post('/panel/sanciones/penalizaciones/{penalizacion}', [SancionesController::class, 'resolverPenalizacion'])

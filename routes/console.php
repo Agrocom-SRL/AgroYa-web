@@ -120,11 +120,23 @@ Schedule::command('cuentas:limpiar-verificaciones-telefono')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Indicador de color (ADR 0111): la inactividad avanza sola y los hechos salen de la ventana.
+Schedule::command('indicadores:recalcular')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 /*
  * Correos de avisos al administrador (ADR 0110): cada quince minutos vuelve a encolar lo no enviado de las últimas 24 horas
  * (correo caído o sin destinatarios). No duplica.
  */
 Schedule::command('notificaciones:reintentar-correos-administrador')
     ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Las cuentas sin posición (recién desplegado o recién creadas) no esperan al recálculo diario: el listado no calcula.
+Schedule::command('indicadores:recalcular --faltantes')
+    ->everyFiveMinutes()
     ->withoutOverlapping()
     ->onOneServer();

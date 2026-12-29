@@ -1,5 +1,5 @@
 {{--
-    Page: sanciones/index (GET /panel/sanciones, panel.sanciones.index)
+    Page: sanciones/index (GET /panel/calificaciones/penalizaciones)
     Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0058): arquetipo Listado, §6.2
     de docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tablas. Dos entidades relacionadas, cada una
     con su tabla. Cada decisión pide un motivo y queda como registro del administrador.
@@ -12,7 +12,7 @@
 
     Gateada por `calificaciones.sancion.ver`, verificado server-side; resolver exige `calificaciones.sancion.resolver`.
 --}}
-<x-templates.panel-shell :title="__('calificaciones.sanciones.titulo')" :tema="$tema">
+<x-templates.panel-shell :title="__('calificaciones.panel.titulo')" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
         :roles="$roles"
@@ -23,13 +23,14 @@
         :notifications="$notifications"
         :menu-badges="$menuBadges"
         :version="$version"
-        :vista-actual="__('calificaciones.sanciones.titulo')"
+        :vista-actual="__('calificaciones.panel.titulo')"
     >
         <div class="ag-solicitudes">
-            <x-organisms.page-header
-                :title="__('calificaciones.sanciones.titulo')"
-                :subtitle="__('calificaciones.sanciones.subtitulo')"
-            />
+            <x-organisms.page-header :title="__('calificaciones.panel.titulo')" />
+
+            <x-molecules.tabs :items="$pestanas" class="ag-conducta__pestanas" />
+
+            <p class="ag-conducta__explica">{{ __('calificaciones.sanciones.subtitulo') }}</p>
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
@@ -50,12 +51,12 @@
             @if ($hayFiltrosActivos || $penalizaciones->isNotEmpty() || $restricciones->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.sanciones.index')"
+                        :action="route('panel.calificaciones.penalizaciones')"
                         :active-count="0"
                     />
 
                     <x-molecules.table-search
-                        :action="route('panel.sanciones.index')"
+                        :action="route('panel.calificaciones.penalizaciones')"
                         :value="$filtros['q']"
                         :placeholder="__('calificaciones.sanciones.busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"

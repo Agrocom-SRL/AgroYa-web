@@ -34,6 +34,7 @@ function rutasDelPanelQueNoSonPagina(string $nombre): bool
     // `route('panel.cuentas.proveedores.*')` (ver RedireccionDeProveedorAOperador). El alta a mano
     // (ADR 0101, cierre) se mudó a `panel.cuentas.operadores.create`: la vieja también queda en `301`.
     $redireccionesConNombreConservado = [
+        'panel.sanciones.index',
         'panel.cuentas.proveedores.index',
         'panel.cuentas.proveedores.show',
         'panel.cuentas.proveedores.create',

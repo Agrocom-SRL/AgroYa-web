@@ -12,6 +12,7 @@ use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Calificaciones\Infraestructura\Http\Requests\OcultarCalificacionRequest;
 use App\Dominios\Calificaciones\Infraestructura\Http\Requests\RestablecerCalificacionRequest;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Indicadores\Contratos\PestanasDeConducta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
@@ -42,7 +43,7 @@ final class CalificacionesController
         private readonly LecturaServicios $servicios,
     ) {}
 
-    public function index(Request $request, ListarParaModeracion $listar): View
+    public function index(Request $request, ListarParaModeracion $listar, PestanasDeConducta $pestanas): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -55,6 +56,7 @@ final class CalificacionesController
 
         return view('calificaciones::pages.calificaciones.index', [
             ...$this->autorizacion->cascara($request),
+            'pestanas' => $pestanas->para($request, 'calificaciones'),
             'calificaciones' => $calificaciones,
             'nombres' => $this->nombres($calificaciones->getCollection()->all()),
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'sujeto' => $sujeto?->value],

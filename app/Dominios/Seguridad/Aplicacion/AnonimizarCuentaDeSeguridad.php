@@ -60,6 +60,8 @@ final class AnonimizarCuentaDeSeguridad
             'remember_token' => null,
             'state' => false,
             'updated_at' => now(),
+            // Cuándo usó la app (ADR 0111); la columna puede no estar en un esquema anterior.
+            ...(array_key_exists('ultima_actividad_en', $usuario->getAttributes()) ? ['ultima_actividad_en' => null] : []),
         ]);
 
         $personaId = $usuario->persona_id;
