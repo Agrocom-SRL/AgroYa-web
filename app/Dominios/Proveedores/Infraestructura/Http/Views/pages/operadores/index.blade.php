@@ -7,7 +7,7 @@
     Datos esperados (ver OperadoresController::index()): la cáscara de CascaraPanel,
     más $operadores (LengthAwarePaginator<Operador>), $nombres (array<int, DatosCuenta>),
     $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string, proveedor: ?int})
-    y $estadosFiltro (list<EstadoAprobacion>). F5: $empresaFiltrada (?Proveedor) cuando la ficha de un
+    y $estadosFiltro (list<EstadoAprobacion>). F5: $proveedorFiltrado (?Proveedor) cuando la ficha de un
     proveedor sin operador redirigió acá filtrado por su `?proveedor=`.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el controlador.
@@ -54,9 +54,9 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($empresaFiltrada)
+            @if ($proveedorFiltrado)
                 <x-molecules.alert-strip variant="info" icon="filter_alt">
-                    {{ __('proveedores.operadores.filtro_proveedor', ['nombre' => $empresaFiltrada->nombre]) }}
+                    {{ __('proveedores.operadores.filtro_proveedor', ['nombre' => $proveedorFiltrado->nombre]) }}
                 </x-molecules.alert-strip>
             @endif
 

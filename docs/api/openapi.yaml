@@ -966,7 +966,7 @@ paths:
         '404':
           description: 'El dron no existe o no es de esta cuenta.'
         '409':
-          description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador de la empresa. `operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.'
+          description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador del equipo. `operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.'
           content:
             application/json:
               schema:
@@ -2210,7 +2210,7 @@ paths:
       tags:
         - 'Moderación del chat'
       summary: 'Bloquear a la otra parte'
-      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero (la empresa), no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero, no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
       operationId: bloquearContraparte
       parameters:
         -
@@ -3380,7 +3380,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Mi proveedor y su estado de verificación'
-      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_proveedor` el de su proveedor.'
+      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, con su propio nombre si es un `tercero` del que no es titular, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_proveedor` el de su proveedor.'
       operationId: verMiProveedor
       responses:
         '200':
@@ -3406,7 +3406,7 @@ paths:
                       example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador de una empresa o de Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador vinculado a otro proveedor o a Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
@@ -3446,7 +3446,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Cambia mi disponibilidad'
-      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún operador suyo) y el operador de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
+      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún operador suyo) y el operador vinculado el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
       operationId: cambiarMiDisponibilidad
       requestBody:
         content:
@@ -3557,7 +3557,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Ruta retirada: ya no se registran operadores desde la app'
-      description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en vez de un `404` sin explicación.'
+      description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen proveedores `tercero` con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en vez de un `404` sin explicación.'
       operationId: registrarOperador
       responses:
         '401':
@@ -3608,7 +3608,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Cambia la disponibilidad de un operador de mi proveedor'
-      description: 'El encargado (titular del proveedor) marca a un operador suyo como `disponible`, `ocupado` o `en_trabajo`. Solo silencia o reactiva los avisos de ese operador. Gana el último cambio entre el encargado y el operador; la respuesta dice quién lo cambió y la app del operador lo muestra («Tu empresa te marcó como ocupado»). El operador de otro proveedor es 404.'
+      description: 'El encargado (titular del proveedor) marca a un operador suyo como `disponible`, `ocupado` o `en_trabajo`. Solo silencia o reactiva los avisos de ese operador. Gana el último cambio entre el encargado y el operador; la respuesta dice quién lo cambió y la app del operador lo muestra (que lo marcó el encargado). El operador de otro proveedor es 404.'
       operationId: cambiarDisponibilidadDeOperador
       parameters:
         -
@@ -5042,7 +5042,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Mis datos'
-      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador de empresa) y responde aunque la cuenta no esté aprobada. Un operador de empresa ve sus datos personales y el nombre de su empresa, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
+      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador vinculado) y responde aunque la cuenta no esté aprobada. Un operador vinculado que no es el titular ve sus datos personales y, como `nombre` del proveedor, el suyo, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
       operationId: verMisDatos
       responses:
         '200':
@@ -5067,7 +5067,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Editar mis datos'
-      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). `empresa` (ADR 0096, punto 3) es opcional, nula o hasta 150 caracteres, y la edita el cliente y el proveedor titular en cualquier estado; un operador de una empresa no tiene una propia y responde `422 no_editable`. Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta y, en `empresa`, su dato de referencia opcional). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
       operationId: editarMisDatos
       requestBody:
         content:
@@ -5111,7 +5111,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa), `correo_en_uso` (otra cuenta del mismo tipo tomó el correo mientras se guardaba) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable`, `correo_en_uso` (otra cuenta del mismo tipo tomó el correo mientras se guardaba) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -8886,7 +8886,7 @@ components:
     ResenaDelCliente:
       type: object
       title: 'Reseña que recibe el cliente'
-      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
+      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, el nombre visible del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
       properties:
         id:
           type: integer
@@ -10265,7 +10265,7 @@ components:
           example: 31
         cambiada_por_propia:
           type: boolean
-          description: '`true` si la cambió la propia cuenta, `false` si la cambió otra (el encargado de la empresa: la app muestra «Tu empresa te marcó como ocupado»); null si nunca se movió.'
+          description: '`true` si la cambió la propia cuenta, `false` si la cambió otra (el encargado del equipo: la app muestra que el encargado lo marcó); null si nunca se movió.'
           nullable: true
       required:
         - valor
@@ -10657,7 +10657,7 @@ components:
     LegalPendiente:
       type: object
       title: 'Documentos legales pendientes de aceptar'
-      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o una empresa y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
+      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o el titular de un proveedor y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
       properties:
         terminos:
           type: object
@@ -11018,7 +11018,7 @@ components:
           nullable: true
         aprobacion:
           type: object
-          description: 'Estado de aprobación de la ficha de la cuenta (la del operador de una empresa es la suya, no la de la empresa). `null` si la cuenta no tiene ficha.'
+          description: 'Estado de aprobación de la ficha de la cuenta (la del operador vinculado es la suya, no la del proveedor). `null` si la cuenta no tiene ficha.'
           nullable: true
           properties:
             estado:
@@ -11064,7 +11064,7 @@ components:
                 - cedula_reverso
             verificada_por_oficina:
               type: boolean
-              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
+              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador vinculado, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
               nullable: true
         cliente:
           type: object
@@ -11081,21 +11081,21 @@ components:
           properties:
             rol:
               type: string
-              description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).'
+              description: '`titular` (dueño del proveedor) u `operador` (vinculado a un proveedor).'
               enum:
                 - titular
                 - operador
               example: titular
             tipo:
               type: string
-              description: 'Tipo de proveedor del titular o de la empresa del operador.'
+              description: 'Tipo de proveedor del titular o del proveedor del operador.'
               example: independiente
             nombre:
               type: string
               example: 'Drones del Valle'
             siguiente_paso:
               type: string
-              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador de una empresa o de Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
+              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador vinculado a otro proveedor o a Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
               enum:
                 - listo
                 - subir_documentos
@@ -11138,7 +11138,7 @@ components:
             - cedula_reverso
         siguiente_paso:
           type: string
-          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, de una empresa o de Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
+          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, vinculado a otro proveedor o a Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
           nullable: true
           enum:
             - listo
@@ -11279,7 +11279,7 @@ components:
             - motivos
         edicion:
           type: object
-          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.'
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`.'
           properties:
             nombres:
               $ref: '#/components/schemas/CampoEditable'

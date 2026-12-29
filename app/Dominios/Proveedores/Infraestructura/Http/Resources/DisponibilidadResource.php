@@ -17,7 +17,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'valor', type: 'string', enum: ['disponible', 'ocupado', 'en_trabajo'], example: 'ocupado'),
         new OA\Property(property: 'cambiada_en', description: 'Último cambio; null si nunca se movió.', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'cambiada_por_usuario_id', description: 'Cuenta que hizo el último cambio; null si nunca se movió.', type: 'integer', example: 31, nullable: true),
-        new OA\Property(property: 'cambiada_por_propia', description: '`true` si la cambió la propia cuenta, `false` si la cambió otra (el encargado de la empresa: la app muestra «Tu empresa te marcó como ocupado»); null si nunca se movió.', type: 'boolean', nullable: true),
+        new OA\Property(property: 'cambiada_por_propia', description: '`true` si la cambió la propia cuenta, `false` si la cambió otra (el encargado del equipo: la app muestra que el encargado lo marcó); null si nunca se movió.', type: 'boolean', nullable: true),
     ],
     type: 'object',
 )]

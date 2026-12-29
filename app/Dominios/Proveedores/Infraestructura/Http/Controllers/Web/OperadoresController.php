@@ -72,7 +72,7 @@ final class OperadoresController
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;
-        $empresaFiltrada = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
+        $proveedorFiltrado = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
 
         $operadores = Operador::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
@@ -102,7 +102,7 @@ final class OperadoresController
             'proveedores' => $proveedores->pluck('nombre', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId, 'orden' => $orden],
-            'empresaFiltrada' => $empresaFiltrada,
+            'proveedorFiltrado' => $proveedorFiltrado,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
             // (`panel.cuentas.operadores.create`) sigue siendo la única puerta para eso — acá se ofrece

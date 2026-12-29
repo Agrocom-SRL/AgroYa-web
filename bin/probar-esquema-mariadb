@@ -44,6 +44,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 require __DIR__.'/../vendor/autoload.php';
 require_once __DIR__.'/lib/ConvencionEsquema.php';
@@ -245,6 +246,13 @@ try {
         ['el mismo nombre borrado' => ['nombre' => 'Cultivo de prueba', 'deleted_at' => $borrado]]);
 
     DB::statement('SET SESSION check_constraint_checks = 1');
+
+    // Solo personas (ADR 0115): las columnas y el CHECK retirados no quedan, y la columna se llama `nombre`.
+    echo "SOLO PERSONAS\n";
+    foreach (['sol_clientes' => ['razon_social', 'documento_fiscal', 'documento_fiscal_activo', 'empresa', 'tipo'], 'prv_proveedores' => ['razon_social', 'documento_fiscal', 'documento_fiscal_activo', 'empresa']] as $tabla => $retiradas) {
+        $columnas = Schema::getColumnListing($tabla);
+        $verificar("{$tabla} tiene nombre y ninguna columna de empresa", in_array('nombre', $columnas, true) && array_intersect($retiradas, $columnas) === [], implode(', ', $columnas));
+    }
 
     echo "CHECK\n";
     DB::statement('SAVEPOINT caso');

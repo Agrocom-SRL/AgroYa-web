@@ -170,7 +170,7 @@ final class DronesController
             new OA\Response(response: 404, description: 'El dron no existe o no es de esta cuenta.'),
             new OA\Response(
                 response: 409,
-                description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador de la empresa. '
+                description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador del equipo. '
                     .'`operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.',
                 content: new OA\JsonContent(required: ['message', 'codigo'], properties: [
                     new OA\Property(property: 'message', type: 'string', example: 'Solo un dron aprobado puede ser el principal.'),

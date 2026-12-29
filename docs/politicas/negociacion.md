@@ -28,8 +28,7 @@ La negociación es **asíncrona**, como una bandeja de entrada y no como un chat
 |---|---|---|
 | Cliente | Cambiar el precio propuesto mientras no está adjudicada; buscar también en otros departamentos (y volver a su departamento) mientras no está adjudicada; declarar la solicitud urgente con su fecha límite; elegir libremente; rechazar o cerrar una conversación sin motivo; marcar la solicitud «En acuerdo»; cancelar | Ver el precio de la oferta de un operador a otro; adjudicar a una oferta vencida; recibir más aceptaciones que el cupo a la vez; ver la cola |
 | Operador | Ofertar sobre cualquier solicitud abierta que le sea visible; retirar su oferta vigente; apagar los avisos de solicitudes urgentes | Ofertar sin estar aprobado y sin un dron aprobado con fotos; ver los datos de contacto antes de adjudicar; ofertar de nuevo tras un rechazo del cliente en esa solicitud; ver su posición en la cola ni las ofertas de otros operadores |
-| Encargado de una empresa | Ofertar por la empresa; delegar la oferta a operadores concretos (apagada por defecto); marcar a sus operadores como ocupados | Ofertar dos veces sobre la misma solicitud con la misma empresa |
-| Operador de una empresa | Ver el mapa; ofertar solo si el encargado le delegó la oferta | Ofertar sin delegación |
+| Operador vinculado a un proveedor con varios operadores (registro heredado) | Ver el mapa y ofertar por su proveedor | Ofertar dos veces sobre la misma solicitud con el mismo proveedor |
 | Administrador | Ver todas las negociaciones; cancelar una solicitud con motivo; avisar ahora a todos los elegibles del alcance autorizado, con motivo (queda en la bitácora) | Adjudicar por el cliente, cambiar un precio, editar la urgencia o las fechas del cliente ni ampliar el alcance por él (puede sugerírselo por teléfono) |
 
 ## Bloquear
@@ -98,10 +97,6 @@ Una solicitud es **urgente** cuando el cliente necesita el servicio antes de una
 - **Sin recargo.** La urgencia no lleva recargo ni cambia el precio: el precio lo negocian las partes. El cliente puede subir el que propuso. Si pasan varias olas sin que nadie acepte, la app le sugiere buscar también en otros departamentos, subir el precio, ampliar la fecha o quitar el requisito de dron; decide él.
 - **Cuando pasa la fecha límite sin trato**, la solicitud no se cancela ni vence: dejan de salir olas, se le avisa al cliente («Pasó tu fecha límite») y queda «Esperando operador» hasta que actualice la fecha, quite la urgencia o la cancele. Los operadores con quienes ya conversa siguen igual.
 - **El administrador.** Ve una tarjeta «Urgentes sin aceptación» con las que faltan menos de 48 horas y puede **avisar ahora a todos** los elegibles del alcance autorizado: una acción manual, con motivo y registrada en la bitácora, que abre un ciclo propio. Nunca avisa a quien está ocupado o en trabajo, ni salta los filtros del proveedor, ni amplía el alcance a otros departamentos (eso solo lo hace el cliente). El administrador no cambia el precio ni las fechas del cliente.
-
-## Una empresa ofrece por su encargado
-
-En una empresa con operadores, la oferta la envía el encargado. Puede delegarla a operadores concretos (opción apagada por defecto). Un operador sin delegación ve el mapa pero no ofrece. Los avisos de nuevas solicitudes llegan al encargado y a los operadores con delegación.
 
 ## Precios
 
