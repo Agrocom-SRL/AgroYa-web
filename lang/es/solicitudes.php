@@ -73,7 +73,6 @@ return [
         'sin_cliente' => 'Tu cuenta no tiene un perfil de cliente.',
         'cliente_ya_en_ese_estado' => 'El cliente ya está en ese estado.',
         'cliente_suspendido' => 'Tu cuenta de cliente está suspendida y no puede pedir servicios.',
-        'publicacion_limitada' => 'Tu publicación de solicitudes está limitada hasta una revisión por la calificación que reciben tus servicios. Contacta a soporte.',
         'terreno_ajeno' => 'El terreno no existe.',
         'foto_de_terreno_ajena' => 'La foto no existe.',
         'fotos_de_terreno_llenas' => 'Un terreno admite hasta :maximo fotos. Elimina una para subir otra.',
