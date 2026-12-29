@@ -122,7 +122,7 @@ return [
             'fuera_de_vigencia' => 'Tu equipo de operador y dron no está vigente. Escribe a soporte.',
         ],
         'panel' => [
-            'proveedor_no_aprobado' => 'La cuenta o su proveedor no está aprobado.',
+            'proveedor_no_aprobado' => 'La cuenta del operador no está aprobada.',
             'operador_no_aprobado' => 'El operador no está aprobado.',
             'dron_no_aprobado' => 'El dron no está aprobado.',
             'documentos_operador_incompletos' => 'Faltan documentos del operador.',

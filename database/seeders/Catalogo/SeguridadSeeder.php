@@ -46,8 +46,8 @@ class SeguridadSeeder extends Seeder
      */
     private const ROLES_DE_APP = [
         'operador' => 'Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
-        'cliente' => 'Cliente del marketplace: solicita servicios de fumigación y califica al proveedor.',
-        'proveedor' => 'Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app.',
+        'cliente' => 'Cliente del marketplace: solicita servicios de fumigación y califica al operador.',
+        'proveedor' => 'Operador del marketplace: gestiona sus drones y sus documentos desde la app.',
     ];
 
     /** @var array<string, string> */
@@ -87,8 +87,8 @@ class SeguridadSeeder extends Seeder
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel (queda pendiente; quien lo registra no lo aprueba)',
         'proveedores.operador.crear' => 'Registrar a mano a un operador adicional de una cuenta ya existente (queda pendiente)',
-        'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
-        'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
+        'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que entra a su app una cuenta de operador (queda sin verificar y se cierran sus sesiones)',
+        'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que entra a su app una cuenta de operador (queda sin verificar y se cierran sus sesiones)',
         'proveedores.operador.cambiar_celular' => 'Cargar o corregir el celular con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'proveedores.operador.cambiar_correo' => 'Cargar o corregir el correo con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'flota.dron.crear' => 'Registrar a mano el dron de un operador (queda pendiente)',
