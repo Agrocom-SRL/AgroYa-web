@@ -25,8 +25,9 @@
             <x-organisms.semaforo-resumen :resumen="$resumen" :filtros="$filtros" />
 
             <x-molecules.tabs variant="segmented" :items="[
-                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => ! $filtros['todas'] && $filtros['nivel'] === null],
+                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => ! $filtros['todas'] && ! $filtros['cerradas'] && $filtros['nivel'] === null],
                 ['id' => 'todas', 'label' => __('indicadores.ver_todas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'todas']), 'active' => $filtros['todas'] && $filtros['nivel'] === null],
+                ['id' => 'cerradas', 'label' => __('indicadores.ver_cerradas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'cerradas']), 'active' => $filtros['cerradas'] && $filtros['nivel'] === null],
             ]" />
 
             <div class="ag-table-toolbar">
@@ -35,7 +36,7 @@
                     :value="$filtros['q']"
                     :placeholder="__('indicadores.buscar')"
                     :clear-label="__('ui.tabla.buscador_limpiar')"
-                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['todas'] ? 'todas' : null]"
+                    :preserve="['tipo' => $filtros['tipo'], 'nivel' => $filtros['nivel'], 'ver' => $filtros['todas'] ? 'todas' : ($filtros['cerradas'] ? 'cerradas' : null)]"
                 />
             </div>
 
@@ -77,7 +78,11 @@
                         @endphp
                         <div class="ag-index-table__row" role="row">
                             <span role="cell"><a class="ag-conducta__enlace" href="{{ $destino }}">{{ $fichas[$cuenta->usuario_id]['nombre'] ?? '#'.$cuenta->usuario_id }}</a></span>
-                            <span role="cell"><x-atoms.semaforo-punto :nivel="$cuenta->nivel" /></span>
+                            <span role="cell"><x-atoms.semaforo-punto :nivel="$cuenta->nivel" />
+                                @if ($cuenta->suspendida)
+                                    <x-atoms.badge variant="neutral">{{ __('indicadores.suspendida') }}</x-atoms.badge>
+                                @endif
+                            </span>
                             <span role="cell">{{ __('indicadores.tipo.'.$cuenta->tipo) }}</span>
                             <span role="cell">{{ $partes->isEmpty() ? __('indicadores.sin_hechos_corto') : $partes->implode(' · ') }}</span>
                             <span role="cell">{{ $cuenta->ultima_actividad_en ? \Illuminate\Support\Carbon::parse($cuenta->ultima_actividad_en)->timezone('America/La_Paz')->format('d/m/Y') : __('indicadores.sin_ultima_actividad_corto') }}</span>

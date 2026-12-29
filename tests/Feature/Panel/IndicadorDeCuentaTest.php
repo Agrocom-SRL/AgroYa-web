@@ -252,10 +252,10 @@ test('la lista muestra de mayor a menor riesgo las que requieren atención, y to
     $indicadores = app(IndicadoresDeCuentas::class);
     $ids = fn (?string $nivel, bool $todas): array => array_map(fn (object $f): int => (int) $f->usuario_id, $indicadores->porRevisar(['cliente'], $nivel, $todas)->items());
 
-    expect($ids(null, false))->toBe([$vetado->usuario_id, $bloquear->usuario_id, $atencion->usuario_id])
+    expect($ids(null, false))->toBe([$bloquear->usuario_id, $atencion->usuario_id])
         ->and($ids(null, true))->toBe([$vetado->usuario_id, $bloquear->usuario_id, $atencion->usuario_id, $activo->usuario_id, $inactivo->usuario_id])
         ->and($ids('sin_actividad', false))->toBe([$inactivo->usuario_id])
-        ->and($indicadores->porAtender(['cliente']))->toBe(3)
+        ->and($indicadores->porAtender(['cliente']))->toBe(2)
         ->and($indicadores->porAtender(['operador']))->toBe(0);
 });
 
@@ -376,7 +376,7 @@ test('una cuenta vetada lo dice en la lista y no ofrece suspender', function () 
     DB::table('ind_posiciones')->insert(['usuario_id' => $cliente->usuario_id, 'tipo' => 'cliente', 'posicion' => -100, 'nivel' => 'vetado', 'calculado_en' => now(), 'vetado_en' => now()]);
     panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver', 'solicitudes.cliente.suspender']);
 
-    $this->get(route('panel.calificaciones.usuarios'))->assertOk()->assertSee('Vetada por un administrador')->assertDontSee('Sin hechos en contra');
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'cerradas']))->assertOk()->assertSee('Vetada por un administrador')->assertDontSee('Sin hechos en contra');
     $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()->assertDontSee('cuenta-suspender-modal');
 });
 
@@ -389,4 +389,32 @@ test('desde la ficha, Volver regresa a la página de la cuenta', function () {
     preg_match('/href="([^"]*\/cuentas\/clientes\/'.$cliente->id.'\?[^"]*)"/', $html, $enlace);
 
     $this->get(html_entity_decode($enlace[1]))->assertOk()->assertSee('href="'.$pagina.'?_volver=', false);
+});
+
+test('una suspendida lleva su insignia y deja de estar pendiente', function () {
+    $cliente = clienteConActividad(1);
+    reclamoEnContra($cliente);
+    $indicadores = app(IndicadoresDeCuentas::class);
+    $indicadores->refrescar($cliente->usuario_id);
+    expect($indicadores->porAtender(['cliente']))->toBe(1);
+
+    $cliente->forceFill(['estado' => 'suspendido'])->save();
+    panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
+
+    expect($indicadores->porAtender(['cliente']))->toBe(0);
+    $this->get(route('panel.calificaciones.usuarios'))->assertOk()->assertDontSee($cliente->razon_social);
+    foreach (['todas', 'cerradas'] as $ver) {
+        $this->get(route('panel.calificaciones.usuarios', ['ver' => $ver]))->assertOk()->assertSee($cliente->razon_social)->assertSee('Suspendida');
+    }
+});
+
+test('sin permiso de solicitudes el número de servicio va sin enlace', function () {
+    $cliente = clienteConActividad(1);
+    DB::statement('PRAGMA defer_foreign_keys = ON');
+    DB::table('cal_penalizaciones')->insert(['solicitud_id' => 77, 'parte' => 'cliente', 'cliente_id' => $cliente->id, 'proveedor_id' => 1, 'autor_usuario_id' => $cliente->usuario_id, 'cuenta_usuario_id' => $cliente->usuario_id, 'tipo' => 'rescision', 'motivo' => 'Prueba', 'tramo' => 'iniciada', 'peso' => 1, 'puntos' => 3, 'causa' => 'propia', 'estado' => 'firme', 'origen' => 'rescision', 'created_at' => now(), 'updated_at' => now()]);
+    panelConPermisos($this, ['calificaciones.sancion.ver', 'solicitudes.cliente.ver']);
+
+    $this->get(route('panel.calificaciones.usuarios.show', $cliente->usuario_id))->assertOk()
+        ->assertSee('Servicio #77')
+        ->assertDontSee(route('panel.solicitudes.show', 77), false);
 });

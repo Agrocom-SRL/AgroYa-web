@@ -21,9 +21,9 @@ final class DirectorioDeClientes implements DirectorioDeSujetos
 
     public function sujeto(int $usuarioId): ?SujetoDelIndicador
     {
-        $cliente = Cliente::query()->where('usuario_id', $usuarioId)->first(['id']);
+        $cliente = Cliente::query()->where('usuario_id', $usuarioId)->first(['id', 'estado']);
 
-        return $cliente === null ? null : new SujetoDelIndicador($usuarioId, $this->tipo(), clienteId: $cliente->id);
+        return $cliente === null ? null : new SujetoDelIndicador($usuarioId, $this->tipo(), clienteId: $cliente->id, suspendida: $cliente->estado === EstadoAprobacion::Suspendido);
     }
 
     public function usuarioDe(string $entidad, int $id): ?int

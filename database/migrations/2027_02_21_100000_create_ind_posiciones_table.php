@@ -21,6 +21,7 @@ return new class extends Migration
             $table->dateTime('calculado_en');
             $table->dateTime('vetado_en')->nullable();
             // Para la línea «qué pasó» de la lista, sin recalcular: cantidad por clase de hecho.
+            $table->boolean('suspendida')->default(false);
             $table->json('hechos')->nullable();
             $table->dateTime('ultima_actividad_en')->nullable();
             $table->datetimes();

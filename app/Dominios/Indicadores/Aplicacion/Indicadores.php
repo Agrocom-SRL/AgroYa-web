@@ -98,22 +98,29 @@ final class Indicadores implements IndicadoresDeCuentas
     /** Los niveles que piden que una persona mire la cuenta. */
     private const POR_ATENDER = ['vetado', 'bloquear', 'observacion', 'atencion'];
 
-    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20): LengthAwarePaginator
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false): LengthAwarePaginator
     {
         return $this->cuentas($tipos)
             ->when($nivel !== null, fn (QueryBuilder $c) => $c->where('nivel', $nivel))
             ->when($soloUsuarios !== null, fn (QueryBuilder $c) => $c->whereIn('usuario_id', $soloUsuarios))
-            ->when($nivel === null && ! $todas && $soloUsuarios === null, fn (QueryBuilder $c) => $c->whereIn('nivel', self::POR_ATENDER))
+            ->when($cerradas, fn (QueryBuilder $c) => $c->where(fn (QueryBuilder $q) => $q->where('suspendida', true)->orWhere('nivel', 'vetado')))
+            ->when($nivel === null && ! $todas && ! $cerradas && $soloUsuarios === null, fn (QueryBuilder $c) => $this->pendientes($c))
             // Mayor riesgo primero: el vetado y, después, de rojo a blanco.
             ->orderByRaw("CASE WHEN nivel = 'vetado' THEN -101 ELSE posicion END")
             ->orderBy('usuario_id')
-            ->paginate($porPagina, ['usuario_id', 'tipo', 'posicion', 'nivel', 'hechos', 'ultima_actividad_en'])
+            ->paginate($porPagina, ['usuario_id', 'tipo', 'posicion', 'nivel', 'suspendida', 'hechos', 'ultima_actividad_en'])
             ->withQueryString();
     }
 
     public function porAtender(array $tipos): int
     {
-        return (int) rescue(fn (): int => $this->cuentas($tipos)->whereIn('nivel', self::POR_ATENDER)->count(), 0);
+        return (int) rescue(fn (): int => $this->pendientes($this->cuentas($tipos))->count(), 0);
+    }
+
+    /** Una cuenta suspendida o vetada ya se decidió: no queda pendiente. */
+    private function pendientes(QueryBuilder $consulta): QueryBuilder
+    {
+        return $consulta->whereIn('nivel', self::POR_ATENDER)->where('nivel', '!=', 'vetado')->where('suspendida', false);
     }
 
     /** @param  list<string>  $tipos */
@@ -149,6 +156,11 @@ final class Indicadores implements IndicadoresDeCuentas
             $total = count($ficha['hechos']);
             $ficha['hechos'] = array_values(array_filter($ficha['hechos'], static fn (array $h): bool => $visible($h['tipo'])));
             $ocultos = $total - count($ficha['hechos']);
+
+            // El enlace de una rescisión va a la solicitud: sin ese permiso daría 403.
+            if ($puede === null || ! $puede('solicitudes.solicitud.ver')) {
+                $ficha['hechos'] = array_map(static fn (array $h): array => $h['tipo'] === 'rescision' ? [...$h, 'url' => null] : $h, $ficha['hechos']);
+            }
 
             if (($ficha['promedio']['puntos'] ?? 0) > 0 && ! $visible('promedio')) {
                 $ficha['promedio'] = null;
@@ -236,15 +248,16 @@ final class Indicadores implements IndicadoresDeCuentas
         usort($resumen, fn (array $a, array $b): int => $b['puntos'] <=> $a['puntos']);
 
         DB::table('ind_posiciones')->upsert(
-            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'hechos' => json_encode($resumen), 'ultima_actividad_en' => $ultima, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
+            [['usuario_id' => $usuarioId, 'tipo' => $sujeto->tipo, ...$resultado, 'suspendida' => $sujeto->suspendida, 'hechos' => json_encode($resumen), 'ultima_actividad_en' => $ultima, 'calculado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora]],
             ['usuario_id'],
-            ['tipo', 'posicion', 'nivel', 'hechos', 'ultima_actividad_en', 'calculado_en', 'updated_at'],
+            ['tipo', 'posicion', 'nivel', 'suspendida', 'hechos', 'ultima_actividad_en', 'calculado_en', 'updated_at'],
         );
 
         usort($cuentan, fn (array $a, array $b): int => $b['hecho']->fecha <=> $a['hecho']->fecha);
 
         return [
             ...$resultado,
+            'suspendida' => $sujeto->suspendida,
             'ultima_actividad' => $ultima,
             'hechos' => array_map(fn (array $c): array => [
                 'tipo' => $c['hecho']->tipo,

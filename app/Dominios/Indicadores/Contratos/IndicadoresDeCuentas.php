@@ -34,7 +34,7 @@ interface IndicadoresDeCuentas
      * @param  list<int>|null  $soloUsuarios  los que encontró el buscador; con él se mira cualquier nivel.
      * @return LengthAwarePaginator<int, \stdClass> de mayor a menor riesgo; sin `$todas` ni `$nivel`, solo las que requieren atención o más.
      */
-    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20): LengthAwarePaginator;
+    public function porRevisar(array $tipos, ?string $nivel, bool $todas, ?array $soloUsuarios = null, int $porPagina = 20, bool $cerradas = false): LengthAwarePaginator;
 
     /** @param  list<string>  $tipos */
     public function porAtender(array $tipos): int;

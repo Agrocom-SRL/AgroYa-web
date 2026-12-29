@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Solicitudes\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Solicitudes\Aplicacion\DirectorioDeClientes;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
@@ -33,6 +35,7 @@ use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
@@ -82,6 +85,11 @@ final class SolicitudesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // El indicador (ADR 0111) marca las suspendidas: se recalcula cuando cambia el estado.
+        Cliente::saved(static function (Cliente $sujeto): void {
+            $id = $sujeto->id;
+            RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $i) => $i->refrescarEntidad('cliente', $id));
+        });
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
 
         // ADR 0100, punto D.14: el cliente reenvía solo a revisión al completar sus documentos, igual que el

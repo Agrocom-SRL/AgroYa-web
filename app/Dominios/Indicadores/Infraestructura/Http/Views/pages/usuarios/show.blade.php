@@ -25,6 +25,11 @@
         @endphp
         <div class="ag-detalle">
             <x-organisms.page-header :title="$ficha['nombre']" :subtitle="__('indicadores.tipo.'.$sujeto->tipo)">
+                @if ($indicador['suspendida'])
+                    <x-slot:chip>
+                        <x-atoms.badge variant="neutral">{{ __('indicadores.suspendida') }}</x-atoms.badge>
+                    </x-slot:chip>
+                @endif
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.calificaciones.usuarios')" :label="__('indicadores.volver')" />
                     <x-atoms.button :href="$urlFicha" variant="outline" icon="badge">{{ __('indicadores.ver_ficha') }}</x-atoms.button>
@@ -39,7 +44,7 @@
             @endif
 
             <div class="ag-detalle__kpis">
-                <x-molecules.stat-card :label="__('indicadores.col_nivel')" icon="traffic" :value="__('indicadores.nivel.'.$indicador['nivel'])" />
+                <x-molecules.stat-card class="ag-conducta__nivel" :label="__('indicadores.col_nivel')" icon="traffic" :value="__('indicadores.nivel.'.$indicador['nivel'])" />
                 <x-molecules.stat-card :label="__('indicadores.col_actividad')" icon="schedule" :value="$indicador['ultima_actividad']?->format('d/m/Y') ?? __('indicadores.sin_ultima_actividad_corto')" />
             </div>
 
@@ -56,7 +61,12 @@
                             @foreach ($calificaciones as $c)
                                 <li>
                                     {{ $c['fecha']->format('d/m/Y') }} · {{ trans_choice('indicadores.estrellas', $c['estrellas']) }} · {{ __('indicadores.estado_calificacion.'.$c['estado']) }}
-                                    · <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $c['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}</a>
+                                    ·
+                                    @if ($puedeVerSolicitudes)
+                                        <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $c['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}</a>
+                                    @else
+                                        {{ __('indicadores.servicio', ['id' => $c['solicitud_id']]) }}
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>
@@ -75,7 +85,12 @@
                                 <li>
                                     {{ $p['fecha']->format('d/m/Y') }} · {{ __('indicadores.estado_penalizacion.'.$p['estado']) }} · {{ trans_choice('indicadores.puntos', $p['puntos']) }}
                                     @if ($p['motivo']) · {{ $p['motivo'] }} @endif
-                                    · <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $p['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}</a>
+                                    ·
+                                    @if ($puedeVerSolicitudes)
+                                        <a class="ag-conducta__enlace" href="{{ route('panel.solicitudes.show', $p['solicitud_id']) }}">{{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}</a>
+                                    @else
+                                        {{ __('indicadores.servicio', ['id' => $p['solicitud_id']]) }}
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>

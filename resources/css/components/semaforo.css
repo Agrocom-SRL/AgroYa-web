@@ -178,3 +178,14 @@
         width: 52%;
     }
 }
+
+.ag-conducta__nivel .ag-stat-card__value {
+    font-size: 1.125rem;
+}
+
+/* En el teléfono las pestañas saltan de línea: ninguna queda cortada. */
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        flex-wrap: wrap;
+    }
+}

@@ -11,5 +11,6 @@ final readonly class SujetoDelIndicador
         public ?int $clienteId = null,
         public ?int $proveedorId = null,
         public ?int $operadorId = null,
+        public bool $suspendida = false,
     ) {}
 }

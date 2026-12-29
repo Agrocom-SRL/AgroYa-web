@@ -26,7 +26,7 @@ final class DirectorioDeOperadores implements DirectorioDeSujetos
 
     public function sujeto(int $usuarioId): ?SujetoDelIndicador
     {
-        $operador = Operador::query()->where('usuario_id', $usuarioId)->orderByDesc('id')->first(['id']);
+        $operador = Operador::query()->where('usuario_id', $usuarioId)->orderByDesc('id')->first(['id', 'estado']);
 
         if ($operador === null) {
             return null;
@@ -34,7 +34,7 @@ final class DirectorioDeOperadores implements DirectorioDeSujetos
 
         $proveedor = Proveedor::query()->where('usuario_titular_id', $usuarioId)->first(['id']);
 
-        return new SujetoDelIndicador($usuarioId, $this->tipo(), proveedorId: $proveedor?->id, operadorId: $operador->id);
+        return new SujetoDelIndicador($usuarioId, $this->tipo(), proveedorId: $proveedor?->id, operadorId: $operador->id, suspendida: $operador->estado === EstadoAprobacion::Suspendido);
     }
 
     public function usuarioDe(string $entidad, int $id): ?int

@@ -43,6 +43,7 @@ final class CuentasPorRevisarController
         $tipo = in_array($request->query('tipo'), $tipos, true) ? (string) $request->query('tipo') : null;
         $nivel = in_array($request->query('nivel'), $this->indicadores->niveles(), true) ? (string) $request->query('nivel') : null;
         $todas = $request->query('ver') === 'todas';
+        $cerradas = $request->query('ver') === 'cerradas';
         $busqueda = trim((string) $request->query('q'));
         $encontrados = null;
         if ($busqueda !== '') {
@@ -52,7 +53,7 @@ final class CuentasPorRevisarController
             }
         }
 
-        $cuentas = $this->indicadores->porRevisar($tipo === null ? $tipos : [$tipo], $nivel, $todas, $encontrados);
+        $cuentas = $this->indicadores->porRevisar($tipo === null ? $tipos : [$tipo], $nivel, $todas, $encontrados, cerradas: $cerradas);
 
         $fichas = [];
         foreach ($this->directorios as $directorio) {
@@ -67,7 +68,7 @@ final class CuentasPorRevisarController
             'cuentas' => $cuentas,
             'fichas' => $fichas,
             'puede' => fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso),
-            'filtros' => ['tipo' => $tipo, 'nivel' => $nivel, 'todas' => $todas, 'q' => $busqueda],
+            'filtros' => ['tipo' => $tipo, 'nivel' => $nivel, 'todas' => $todas, 'cerradas' => $cerradas, 'q' => $busqueda],
         ]);
     }
 
@@ -95,6 +96,7 @@ final class CuentasPorRevisarController
             'calificaciones' => $puede('calificaciones.calificacion.ver') ? $this->historial->calificaciones($sujeto) : null,
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
+            'puedeVerSolicitudes' => $puede('solicitudes.solicitud.ver'),
             'puedeSuspender' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado' && $puede(self::PERMISO_SUSPENDER[$sujeto->tipo]),
         ]);
     }

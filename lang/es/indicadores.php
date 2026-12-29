@@ -47,6 +47,8 @@ return [
     'subtitulo' => 'Cómo se califica, cómo se penaliza y qué cuentas conviene revisar.',
     'ver_atencion' => 'Requieren atención',
     'ver_todas' => 'Todas las cuentas',
+    'ver_cerradas' => 'Suspendidas y vetadas',
+    'suspendida' => 'Suspendida',
     'filtrado_por' => 'Nivel: :nivel',
     'lista_vacia_titulo' => 'No hay cuentas para mostrar',
     'lista_vacia_detalle' => 'Elige otro tramo o mira todas las cuentas.',
