@@ -41,7 +41,7 @@
                 $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['categoria'] ?? null, $filtros['tipo_cuenta'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.estado.'.$opcion->value)])->all();
                 $opcionesCategoria = collect($categoriasFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.categoria.'.$opcion->value)])->all();
-                $opcionesTipoCuenta = collect($tiposCuentaFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.panel.filtro_tipo_cuenta_opcion_'.$opcion->value)])->all();
+                $opcionesTipoCuenta = collect($tiposCuentaFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.panel.filtro_tipo_cuenta_opcion_'.$opcion->value)])->put('web', __('soporte.panel.app_web'))->all();
             @endphp
 
             @if ($hayFiltrosActivos || $tickets->isNotEmpty())
@@ -124,7 +124,7 @@
                             <span role="cell">{{ __('soporte.categoria.'.$ticket->categoria->value) }}</span>
                             <span role="cell">
                                 <span class="ag-solicitudes__nombre">{{ $autores[$ticket->id] }}</span>
-                                <span class="ag-solicitudes__sub">{{ __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</span>
+                                <span class="ag-solicitudes__sub">{{ $ticket->tipo_cuenta === null ? __('soporte.panel.desde_la_web') : __('soporte.panel.autor_'.$ticket->tipo_cuenta->value) }}</span>
                             </span>
                             <span role="cell">{{ $ticket->ultima_actividad_en->format('d/m/Y H:i') }}</span>
                             <span role="cell">

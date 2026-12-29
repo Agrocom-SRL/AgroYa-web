@@ -104,6 +104,14 @@ Schedule::command('soporte:cerrar-sin-respuesta')
     ->onOneServer();
 
 /*
+ * Soporte desde la web (ADR 0112): a los 12 meses de cerrar un ticket sin cuenta borra nombre, contacto y mensajes.
+ */
+Schedule::command('soporte:borrar-datos-web')
+    ->dailyAt('03:45')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Verificación del teléfono (ADR 0071): cada hora borra el teléfono y los hashes de las verificaciones
  * vencidas hace más de un día. Idempotente.
  */

@@ -9,6 +9,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RecuperarContras
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RestablecerContrasenaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolActivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Web\FormularioDeSoporteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,8 @@ Route::get('/', function (AutorizacionPanelWeb $autorizacion, Request $request) 
 // fichas de Google Play y App Store (docs/politicas/tiendas-y-privacidad.md).
 // Leen la versión vigente de sus documentos del módulo `Legal` (ADR 0099 punto 7).
 Route::get('/soporte', [DocumentoPublicoController::class, 'soporte'])->name('sitio.soporte');
+// Formulario público de soporte (ADR 0112): los límites por IP y por contacto los aplica el controlador.
+Route::post('/soporte', [FormularioDeSoporteController::class, 'store'])->name('sitio.soporte.enviar');
 Route::get('/eliminar-cuenta', [DocumentoPublicoController::class, 'eliminarCuenta'])->name('sitio.eliminar-cuenta');
 
 // Entrada del panel: solo cuentas de tipo `panel` (ADR 0046). Las cuentas de

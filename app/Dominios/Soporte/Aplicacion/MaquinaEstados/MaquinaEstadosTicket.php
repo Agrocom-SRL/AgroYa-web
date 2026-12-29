@@ -22,7 +22,7 @@ final class MaquinaEstadosTicket
      *
      * @param  array<string, mixed>  $atributos  sin `estado`: lo fija esta clase.
      */
-    public function crear(array $atributos, int $actorUsuarioId, string $actorRol): Ticket
+    public function crear(array $atributos, ?int $actorUsuarioId, string $actorRol): Ticket
     {
         return DB::transaction(function () use ($atributos, $actorUsuarioId, $actorRol): Ticket {
             $ticket = new Ticket($atributos);

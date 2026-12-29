@@ -29,6 +29,7 @@ use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -109,6 +110,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+        $this->app->bind(CuentasPorContacto::class, CuentasPorContactoEloquent::class);
         $this->app->bind(LecturaContactosDeReferencia::class, LecturaContactosDeReferenciaEloquent::class);
         $this->app->bind(AltaDeContactosDeReferencia::class, GestionarContactosDeReferencia::class);
         $this->app->tag(EliminacionDeContactosDeReferencia::class, 'eliminacion.participantes');
