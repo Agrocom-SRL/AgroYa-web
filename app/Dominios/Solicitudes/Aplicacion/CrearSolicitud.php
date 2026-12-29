@@ -54,6 +54,11 @@ final class CrearSolicitud
         });
     }
 
+    /**
+     * @param  array{uuid_cliente: string, terreno_id: int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, amplia_a_otros_departamentos?: bool, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string, disposicion_lotes?: ?string, detalle_hectareas?: ?string}  $datos
+     *
+     * @return array{0: SolicitudServicio, 1: bool}
+     */
     private function crear(int $usuarioId, array $datos): array
     {
         $cliente = $this->clientes->activo($usuarioId);

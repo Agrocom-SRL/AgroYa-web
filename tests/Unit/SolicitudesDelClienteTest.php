@@ -2,6 +2,7 @@
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
@@ -109,6 +110,11 @@ function datosSolicitud(int $terrenoId, array $cambios = []): array
 }
 
 beforeEach(function () {
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     clienteEsquema();
     foreach (['neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
