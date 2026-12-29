@@ -28,3 +28,6 @@ Route::post('/panel/organizacion/legal/{documento}/vista-previa', [LegalControll
 Route::get('/panel/organizacion/legal/{documento}/versiones/{version}', [LegalController::class, 'verVersion'])
     ->whereNumber('version')
     ->name('panel.organizacion.legal.versiones.show');
+
+Route::get('/panel/organizacion/legal/{documento}/sesion', [LegalController::class, 'sesion'])
+    ->name('panel.organizacion.legal.sesion');

@@ -109,6 +109,10 @@
                                 <x-atoms.button variant="neutral-outline" size="sm" icon="undo">{{ __('legal.panel.visual.deshacer') }}</x-atoms.button>
                             </div>
                         </div>
+                        <p class="ag-editor-legal__nota ag-editor-legal__nota--error" data-editor-legal-sesion role="alert" hidden>
+                            {{ __('legal.panel.visual.sesion_vencida') }}
+                            <a href="{{ route('login.form') }}" target="_blank" rel="noopener">{{ __('legal.panel.visual.ingresar') }}</a>
+                        </p>
                         <p class="ag-visualmente-oculto" aria-live="polite" data-editor-legal-anuncio></p>
                         <noscript><p class="ag-editor-legal__nota">{{ __('legal.panel.visual.sin_js') }}</p></noscript>
 
@@ -118,6 +122,8 @@
                             action="{{ route('panel.organizacion.legal.borrador.store', $clave) }}"
                             class="ag-editor-legal"
                             data-ag-editor-legal
+                            data-url-sesion="{{ route('panel.organizacion.legal.sesion', $clave) }}"
+                            data-url-ingresar="{{ route('login.form') }}"
                             data-url-previa="{{ route('panel.organizacion.legal.vista-previa', $clave) }}"
                             data-sin-guardar="{{ $errors->any() ? '1' : '0' }}"
                             data-textos="{{ json_encode($textos) }}"
@@ -125,6 +131,8 @@
                             data-valores="{{ json_encode((object) $valoresCondicionales) }}"
                         >
                             @csrf
+                            {{-- Tras un error de validación se conserva la huella de lo abierto; tras un conflicto, la actual. --}}
+                            <input type="hidden" name="huella" value="{{ session('conflicto') ? $huella : old('huella', $huella) }}">
                             <p class="ag-editor-legal__nota ag-legal__solo-js">{{ __('legal.panel.visual.ayuda') }}</p>
                             <div class="ag-editor-legal__hoja">
                                 <div class="ag-editor-legal__campo" data-campo="titulo" data-error="{{ $errors->first('titulo') }}">
@@ -167,9 +175,32 @@
                                 <h2 id="ag-legal-publicar-titulo">{{ __('legal.panel.publicar', ['version' => $borrador->version]) }}</h2>
                                 <p>{{ __('legal.panel.visual.publicar_fija') }}</p>
                                 <p>{{ in_array($clave, ['terminos', 'privacidad'], true) ? __('legal.panel.visual.publicar_aceptacion') : __('legal.panel.visual.publicar_sin_aceptacion') }}</p>
+                                <div class="ag-legal__cambios" data-publicar-cambios>
+                                    <h3>{{ __('legal.panel.visual.cambios_titulo') }}</h3>
+                                    <ul>
+                                        @if ($cambios['cabecera'])
+                                            <li>{{ __('legal.panel.visual.cambios_cabecera') }}</li>
+                                        @endif
+                                        @foreach (['agregadas', 'quitadas', 'modificadas'] as $grupo)
+                                            @foreach ($cambios[$grupo] as $titulo)
+                                                <li>{{ __('legal.panel.visual.cambios_'.$grupo, ['titulo' => strtr($titulo, $marcas)]) }}</li>
+                                            @endforeach
+                                        @endforeach
+                                        @if ($cambios['orden'])
+                                            <li>{{ __('legal.panel.visual.cambios_orden') }}</li>
+                                        @endif
+                                        @foreach ($cambios['marcadores'] as $marcador => $veces)
+                                            <li class="ag-editor-legal__nota--error">{{ __('legal.panel.visual.cambios_marcador', ['dato' => ($marcas[$marcador] ?? '') ?: ltrim($marcador, ':'), 'veces' => $veces]) }}</li>
+                                        @endforeach
+                                        @if (! $cambios['cabecera'] && ! $cambios['orden'] && $cambios['agregadas'] === [] && $cambios['quitadas'] === [] && $cambios['modificadas'] === [] && $cambios['marcadores'] === [])
+                                            <li>{{ __('legal.panel.visual.cambios_ninguno') }}</li>
+                                        @endif
+                                    </ul>
+                                </div>
                                 <p class="ag-editor-legal__nota ag-editor-legal__nota--error" data-publicar-pendiente hidden>{{ __('legal.panel.visual.publicar_pendiente') }}</p>
                                 <form method="POST" action="{{ route('panel.organizacion.legal.publicar', ['documento' => $clave, 'version' => $borrador->id]) }}" class="ag-legal__botones">
                                     @csrf
+                                    <input type="hidden" name="huella" value="{{ $huella }}">
                                     <x-atoms.button type="submit" variant="primary" icon="publish" data-publicar-confirmar>{{ __('legal.panel.visual.confirmar_publicar') }}</x-atoms.button>
                                     <x-atoms.button variant="neutral-outline" data-cerrar>{{ __('legal.panel.visual.cancelar') }}</x-atoms.button>
                                 </form>
@@ -177,6 +208,7 @@
                             <noscript>
                                 <form method="POST" action="{{ route('panel.organizacion.legal.publicar', ['documento' => $clave, 'version' => $borrador->id]) }}">
                                     @csrf
+                                    <input type="hidden" name="huella" value="{{ $huella }}">
                                     <x-atoms.button type="submit" variant="success-outline" icon="publish">{{ __('legal.panel.publicar', ['version' => $borrador->version]) }}</x-atoms.button>
                                 </form>
                             </noscript>

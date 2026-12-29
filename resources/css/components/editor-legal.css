@@ -36,7 +36,20 @@
 .ag-legal__estado--pendiente { color: var(--ag-color-text); }
 .ag-legal__estado--pendiente::before { content: '● '; }
 .ag-legal__botones { display: flex; flex-wrap: wrap; gap: var(--ag-space-2); }
-.ag-legal__deshacer { display: flex; flex-basis: 100%; align-items: center; gap: var(--ag-space-3); }
+/* Flota bajo la barra: aparecer no empuja el documento. */
+.ag-legal__deshacer {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ag-space-3);
+    padding: var(--ag-space-2) var(--ag-space-4);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: var(--ag-radius-md);
+    background-color: var(--ag-color-surface-card);
+}
 .ag-legal__deshacer[hidden] { display: none; }
 .ag-legal:not(.ag-legal--visual) .ag-legal__solo-js { display: none; }
 
@@ -108,11 +121,16 @@
 
 /* Las herramientas de un elemento aparecen al tocarlo; con teclado siempre son alcanzables. */
 .ag-editor-legal__herramientas { display: flex; justify-content: flex-end; gap: var(--ag-space-1, 0.25rem); }
-.ag-editor-legal__elemento > .ag-editor-legal__herramientas { block-size: 0; overflow: hidden; opacity: 0; }
+/* La barra ocupa su lugar siempre: al aparecer no se mueve nada. */
+.ag-editor-legal__elementos { gap: var(--ag-space-1, 0.25rem); }
+.ag-editor-legal__elemento > .ag-editor-legal__herramientas { opacity: 0; pointer-events: none; }
+@media (hover: hover) {
+    .ag-editor-legal__elemento .ag-editor-legal__herramientas .ag-editor-legal__boton { inline-size: 2rem; block-size: 2rem; }
+}
 .ag-editor-legal__elemento:hover > .ag-editor-legal__herramientas,
-.ag-editor-legal__elemento:focus-within > .ag-editor-legal__herramientas { block-size: auto; overflow: visible; opacity: 1; }
+.ag-editor-legal__elemento:focus-within > .ag-editor-legal__herramientas { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
-    .ag-editor-legal__elemento > .ag-editor-legal__herramientas { block-size: auto; overflow: visible; opacity: 1; }
+    .ag-editor-legal__elemento > .ag-editor-legal__herramientas { opacity: 1; pointer-events: auto; }
 }
 .ag-editor-legal__boton {
     display: inline-flex;
@@ -170,3 +188,7 @@
     .ag-legal__barra .ag-legal__botones { flex-basis: 100%; }
     .ag-legal__barra .ag-button { flex: 1 1 8rem; min-block-size: 2.75rem; padding: 0 var(--ag-space-2); font-size: var(--ag-font-size-sm); }
 }
+.ag-legal__cambios { max-block-size: 30vh; overflow-y: auto; }
+.ag-legal__cambios h3 { margin: 0 0 var(--ag-space-2); font-size: 1rem; }
+.ag-legal__cambios ul { margin: 0; padding-inline-start: 1.25rem; }
+.ag-legal__dialogo { max-block-size: calc(100dvh - 2rem); }

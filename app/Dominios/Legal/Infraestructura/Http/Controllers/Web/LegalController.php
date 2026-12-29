@@ -3,10 +3,12 @@
 namespace App\Dominios\Legal\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Legal\Aplicacion\GuardarBorradorDeDocumento;
+use App\Dominios\Legal\Aplicacion\HuellaDelBorrador;
 use App\Dominios\Legal\Aplicacion\ListarDocumentosLegales;
 use App\Dominios\Legal\Aplicacion\PublicarVersionDeDocumento;
 use App\Dominios\Legal\Contratos\DocumentosLegalesPublicos;
 use App\Dominios\Legal\Contratos\VersionLegalVigente;
+use App\Dominios\Legal\Dominio\Excepciones\BorradorCambiado;
 use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
 use App\Dominios\Legal\Infraestructura\Http\FormularioLegal;
@@ -14,6 +16,7 @@ use App\Dominios\Legal\Infraestructura\Http\ReemplazosLegales;
 use App\Dominios\Legal\Infraestructura\Http\Requests\GuardarBorradorLegalRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -69,6 +72,12 @@ final class LegalController
                 'historial' => $fila['historial'],
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
                 'marcas' => ReemplazosLegales::de($empresa->todos()),
+                'huella' => HuellaDelBorrador::de($fila['documento']),
+                'cambios' => $fila['borrador'] === null ? null : FormularioLegal::cambios(
+                    $fila['vigente']->contenido ?? self::CONTENIDO_VACIO,
+                    $fila['borrador']->contenido,
+                    [...array_keys(ReemplazosLegales::de($empresa->todos())), ':valor'],
+                ),
                 'datosEmpresa' => $empresa->todos(),
                 'formulario' => FormularioLegal::aFormulario($version !== null ? $version->contenido : self::CONTENIDO_VACIO),
             ],
@@ -87,11 +96,31 @@ final class LegalController
         $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
         $anterior = ($fila['borrador'] ?? $fila['vigente'])->contenido ?? [];
 
-        $guardar->ejecutar($documento, FormularioLegal::conservarOrden($request->contenido(), $anterior));
+        try {
+            $guardar->ejecutar(
+                $documento,
+                FormularioLegal::conservarOrden($request->contenido(), $anterior),
+                (string) $request->input('huella'),
+            );
+        } catch (BorradorCambiado) {
+            return redirect()
+                ->route('panel.organizacion.legal.show', ['documento' => $documento])
+                ->withInput()
+                ->with('conflicto', true)
+                ->withErrors(['huella' => __('legal.panel.visual.conflicto_guardar')]);
+        }
 
         return redirect()
             ->route('panel.organizacion.legal.show', ['documento' => $documento])
             ->with('estado', __('legal.panel.borrador_guardado'));
+    }
+
+    /** Antes de enviar, el editor comprueba que la sesión sigue viva y toma el token vigente. */
+    public function sesion(Request $request, AutorizacionPanelWeb $autorizacion): JsonResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
+
+        return response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store, private');
     }
 
     /** La página pública con lo que hay en el editor, sin guardar nada. Solo para quien puede editar. */
@@ -168,7 +197,15 @@ final class LegalController
         abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
 
         try {
-            $publicar->ejecutar($version, (int) $request->user('interno')?->getAuthIdentifier());
+            $publicar->ejecutar(
+                $version,
+                (int) $request->user('interno')?->getAuthIdentifier(),
+                huella: (string) $request->input('huella'),
+            );
+        } catch (BorradorCambiado) {
+            return redirect()
+                ->route('panel.organizacion.legal.show', ['documento' => $documento])
+                ->withErrors(['huella' => __('legal.panel.visual.conflicto_publicar')]);
         } catch (VersionYaPublicada) {
             return redirect()
                 ->route('panel.organizacion.legal.show', ['documento' => $documento])

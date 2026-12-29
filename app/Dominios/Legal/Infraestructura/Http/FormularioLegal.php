@@ -145,6 +145,98 @@ final class FormularioLegal
     }
 
     /**
+     * Qué cambia al publicar `$nuevo` sobre `$anterior`, para confirmarlo antes. Las secciones se
+     * emparejan por título y, las que no, por posición (cambiaron de título).
+     *
+     * @param  array<string, mixed>  $anterior
+     * @param  array<string, mixed>  $nuevo
+     * @param  list<string>  $marcadores
+     * @return array{cabecera: bool, orden: bool, agregadas: list<string>, quitadas: list<string>, modificadas: list<string>, marcadores: array<string, int>}
+     */
+    public static function cambios(array $anterior, array $nuevo, array $marcadores): array
+    {
+        $igual = function (mixed $a, mixed $b): bool {
+            $ordenar = function (mixed $v) use (&$ordenar): mixed {
+                if (is_array($v)) {
+                    if (! array_is_list($v)) {
+                        ksort($v);
+                    }
+
+                    return array_map($ordenar, $v);
+                }
+
+                return $v;
+            };
+
+            return $ordenar($a) === $ordenar($b);
+        };
+
+        $antes = array_values($anterior['secciones'] ?? []);
+        $ahora = array_values($nuevo['secciones'] ?? []);
+        $pares = [];
+        $libres = $antes;
+
+        foreach ($ahora as $i => $seccion) {
+            foreach ($libres as $j => $previa) {
+                if (($previa['titulo'] ?? '') === ($seccion['titulo'] ?? '')) {
+                    $pares[$i] = $j;
+                    unset($libres[$j]);
+                    break;
+                }
+            }
+        }
+
+        $agregadas = [];
+        $modificadas = [];
+
+        foreach ($ahora as $i => $seccion) {
+            if (! isset($pares[$i]) && isset($libres[$i])) {
+                $pares[$i] = $i;
+                unset($libres[$i]);
+            }
+
+            if (! isset($pares[$i])) {
+                $agregadas[] = (string) ($seccion['titulo'] ?? '');
+            } elseif (! $igual($antes[$pares[$i]], $seccion)) {
+                $modificadas[] = (string) ($seccion['titulo'] ?? '');
+            }
+        }
+
+        ksort($pares);
+        $posiciones = array_values($pares);
+        $ordenadas = $posiciones;
+        sort($ordenadas);
+
+        // Más largos primero: `:sitio` no debe contarse dentro de `:sitio_empresa`.
+        usort($marcadores, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        $patron = '/'.implode('|', array_map(fn (string $m): string => preg_quote($m, '/'), $marcadores)).'/';
+        $contar = function (array $contenido) use ($patron): array {
+            preg_match_all($patron, (string) json_encode($contenido, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $hallados);
+
+            return array_count_values($hallados[0]);
+        };
+        $despues = $contar($nuevo);
+        $faltan = [];
+
+        foreach ($contar($anterior) as $marcador => $veces) {
+            if ($veces > ($despues[$marcador] ?? 0)) {
+                $faltan[$marcador] = $veces - ($despues[$marcador] ?? 0);
+            }
+        }
+
+        $cabecera = fn (array $c): array => [$c['titulo'] ?? '', $c['titulo_pestana'] ?? '', $c['introduccion'] ?? []];
+
+        return [
+            'cabecera' => $cabecera($anterior) !== $cabecera($nuevo),
+            'orden' => $posiciones !== $ordenadas,
+            'agregadas' => $agregadas,
+            'quitadas' => array_values(array_map(fn (array $s): string => (string) ($s['titulo'] ?? ''), $libres)),
+            'modificadas' => $modificadas,
+            'marcadores' => $faltan,
+        ];
+    }
+
+    /**
      * Errores de forma que las reglas del FormRequest no ven: una pregunta sin respuesta o
      * condicionales que no son la lista `{si, texto}` que vino del servidor.
      *

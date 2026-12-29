@@ -22,8 +22,10 @@ function iniciar(formulario) {
     const patron = new RegExp(`(${[...Object.keys(marcas), ':valor'].sort((a, b) => b.length - a.length).join('|')})`, 'g');
     let sucio = false;
     let enviando = false;
+    const FORMATO = 'application/x-ag-legal';
     let siguiente = Date.now();
-    let restaurar = null;
+    const pila = [];
+    const barra = raiz.querySelector('[data-editor-legal-barra]');
 
     const el = (etiqueta, clase, texto) => {
         const nodo = document.createElement(etiqueta);
@@ -65,26 +67,128 @@ function iniciar(formulario) {
         return texto.replace(/\u00a0/g, ' ').replace(/[\r\n]+/g, ' ');
     }
 
-    function editable(etiqueta, texto, nombre, alCambiar) {
+    const contarMarcas = (texto) => texto.match(patron)?.length ?? 0;
+
+    function editable(etiqueta, texto, nombre, alCambiar, partirEn = {}) {
         const nodo = el(etiqueta, 'ag-editor-legal__texto');
         nodo.contentEditable = 'true';
         nodo.setAttribute('role', 'textbox');
         nodo.setAttribute('aria-label', nombre);
         nodo.dataset.vacio = nombre;
         pintar(nodo, texto);
-        nodo.addEventListener('input', () => { alCambiar(); marcarSucio(); });
-        // Solo texto: ni saltos, ni formato, ni HTML pegado o soltado.
-        nodo.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-        nodo.addEventListener('beforeinput', (e) => { if (e.inputType.startsWith('format')) e.preventDefault(); });
-        const insertar = (e, datos) => {
-            e.preventDefault();
-            const plano = (datos?.getData('text/plain') ?? '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t/g, ' ');
+        let previo = leer(nodo);
+        let alEnfocar = previo;
+        const volverA = (valor) => () => {
+            pintar(nodo, valor);
+            previo = valor;
+            alCambiar();
+            marcarSucio();
             nodo.focus();
-            document.execCommand('insertText', false, plano);
         };
-        nodo.addEventListener('paste', (e) => insertar(e, e.clipboardData));
+        nodo.releer = () => { previo = leer(nodo); };
+        nodo.addEventListener('focus', () => { alEnfocar = leer(nodo); });
+        nodo.addEventListener('input', () => {
+            const ahora = leer(nodo);
+            // Vaciar un texto o borrar un dato automático se avisa, con vuelta atrás.
+            if (!ahora.trim() && previo.trim()) {
+                avisar(t.vaciado.replace(':que', nombre), volverA(alEnfocar.trim() ? alEnfocar : previo));
+            } else if (contarMarcas(ahora) < contarMarcas(previo)) {
+                avisar(t.sin_marca, volverA(previo));
+            }
+            previo = ahora;
+            alCambiar();
+            marcarSucio();
+        });
+        // Solo texto: ni saltos, ni formato, ni HTML pegado o soltado.
+        nodo.addEventListener('beforeinput', (e) => {
+            if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+                e.preventDefault();
+                partirEn.enter?.(nodo);
+            } else if (e.inputType.startsWith('format')) {
+                e.preventDefault();
+            }
+        });
+        nodo.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && partirEn.unir && alInicio(nodo) && partirEn.unir(nodo)) e.preventDefault();
+        });
+        nodo.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const propio = e.clipboardData.getData(FORMATO);
+            const plano = e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t/g, ' ');
+            nodo.focus();
+            if (!propio) {
+                document.execCommand('insertText', false, plano);
+                return;
+            }
+            // Lo copiado dentro del editor vuelve con sus datos automáticos.
+            const molde = el('span');
+            pintar(molde, propio);
+            const ultimo = molde.lastChild;
+            const rango = getSelection().getRangeAt(0);
+            rango.deleteContents();
+            const trozo = document.createDocumentFragment();
+            trozo.append(...molde.childNodes);
+            rango.insertNode(trozo);
+            if (ultimo) rango.setStartAfter(ultimo);
+            rango.collapse(true);
+            getSelection().removeAllRanges();
+            getSelection().addRange(rango);
+            nodo.dispatchEvent(new Event('input', { bubbles: true }));
+        });
         nodo.addEventListener('drop', (e) => e.preventDefault());
+        const copiar = (e) => {
+            const seleccion = getSelection();
+            if (!seleccion.rangeCount || seleccion.isCollapsed) return;
+            const rango = seleccion.getRangeAt(0).cloneRange();
+            const marcaDe = (n) => (n.nodeType === Node.TEXT_NODE ? n.parentElement : n).closest?.('[data-marca]');
+            if (marcaDe(rango.startContainer)) rango.setStartBefore(marcaDe(rango.startContainer));
+            if (marcaDe(rango.endContainer)) rango.setEndAfter(marcaDe(rango.endContainer));
+            const trozo = rango.cloneContents();
+            e.preventDefault();
+            e.clipboardData.setData('text/plain', trozo.textContent);
+            e.clipboardData.setData(FORMATO, leer(trozo));
+            if (e.type === 'cut') {
+                seleccion.removeAllRanges();
+                seleccion.addRange(rango);
+                rango.deleteContents();
+                nodo.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        };
+        nodo.addEventListener('copy', copiar);
+        nodo.addEventListener('cut', copiar);
         return nodo;
+    }
+
+    // ¿El cursor está al principio del texto?
+    function alInicio(nodo) {
+        const seleccion = getSelection();
+        if (!seleccion.rangeCount || !seleccion.isCollapsed) return false;
+        const rango = document.createRange();
+        rango.selectNodeContents(nodo);
+        rango.setEnd(seleccion.anchorNode, seleccion.anchorOffset);
+        return leer(rango.cloneContents()) === '';
+    }
+
+    function ponerCursor(nodo, despuesDe) {
+        nodo.focus();
+        const rango = document.createRange();
+        if (despuesDe) rango.setStartAfter(despuesDe);
+        else rango.setStart(nodo, 0);
+        rango.collapse(true);
+        getSelection().removeAllRanges();
+        getSelection().addRange(rango);
+    }
+
+    // ---------- Deshacer, varios niveles ----------
+    function mostrarDeshacer() {
+        cajaDeshacer.hidden = pila.length === 0;
+        cajaDeshacer.querySelector('span').textContent = pila.at(-1)?.mensaje ?? '';
+    }
+
+    function avisar(mensaje, deshacer) {
+        pila.push({ mensaje, deshacer });
+        mostrarDeshacer();
+        anunciar(mensaje);
     }
 
     // ---------- Botones, mover, quitar ----------
@@ -121,23 +225,19 @@ function iniciar(formulario) {
         nodo.remove();
         cambio();
         marcarSucio();
-        restaurar = () => {
+        avisar(t.quitado.replace(':que', que), () => {
             padre.insertBefore(nodo, despues?.parentElement === padre ? despues : null);
             cambio();
             marcarSucio();
             nodo.querySelector('[contenteditable=true]')?.focus();
-            anunciar(t.restaurado);
-        };
-        cajaDeshacer.querySelector('span').textContent = t.quitado.replace(':que', que);
-        cajaDeshacer.hidden = false;
-        anunciar(t.quitado.replace(':que', que));
-        cajaDeshacer.querySelector('button').focus();
+        });
+        cajaDeshacer.querySelector('button').focus({ preventScroll: true });
     }
 
     cajaDeshacer.querySelector('button').addEventListener('click', () => {
-        cajaDeshacer.hidden = true;
-        restaurar?.();
-        restaurar = null;
+        pila.pop()?.deshacer();
+        mostrarDeshacer();
+        anunciar(t.restaurado);
     });
 
     // Arrastre con ratón, dedo o lápiz (Pointer Events), y flechas sobre el asa.
@@ -151,11 +251,12 @@ function iniciar(formulario) {
             if (e.button !== 0) return;
             e.preventDefault();
             const padre = nodo.parentElement;
+            const siguienteAntes = nodo.nextElementSibling;
             const antes = [...padre.children].indexOf(nodo);
-            let y = e.clientY;
-            nodo.classList.add('ag-editor-legal--arrastrando');
-            if (nodo.matches('[data-editor-legal-seccion]')) lista.classList.add('ag-editor-legal__lista--plegada');
-            asa.scrollIntoView({ block: 'nearest' });
+            const contenedor = nodo.closest('.ag-panel__content') ?? document.scrollingElement;
+            const inicio = { x: e.clientX, y: e.clientY };
+            let { clientX: x, clientY: y } = e;
+            let reloj = null;
 
             const colocar = () => {
                 const otros = [...padre.children].filter((h) => h !== nodo);
@@ -165,32 +266,60 @@ function iniciar(formulario) {
                 }) ?? null;
                 if (nodo.nextElementSibling !== destino) padre.insertBefore(nodo, destino);
             };
-            const contenedor = nodo.closest('.ag-panel__content') ?? document.scrollingElement;
-            const reloj = setInterval(() => {
-                if (y < 170) contenedor.scrollBy(0, -14);
-                else if (y > window.innerHeight - 90) contenedor.scrollBy(0, 14);
-                else return;
+            // Recién al mover se pliegan las secciones, sin que el asa se vaya de debajo del puntero.
+            const empezar = () => {
+                nodo.classList.add('ag-editor-legal--arrastrando');
+                if (nodo.matches('[data-editor-legal-seccion]')) {
+                    const arriba = asa.getBoundingClientRect().top;
+                    lista.classList.add('ag-editor-legal__lista--plegada');
+                    contenedor.scrollTop += asa.getBoundingClientRect().top - arriba;
+                    const resto = arriba - asa.getBoundingClientRect().top;
+                    if (resto > 1) lista.style.paddingBlockStart = `${resto}px`;
+                }
+                reloj = setInterval(() => {
+                    if (y < 170) contenedor.scrollBy(0, -14);
+                    else if (y > window.innerHeight - 90) contenedor.scrollBy(0, 14);
+                    else return;
+                    colocar();
+                }, 16);
+            };
+            const alMover = (ev) => {
+                x = ev.clientX;
+                y = ev.clientY;
+                if (!reloj && Math.hypot(x - inicio.x, y - inicio.y) < 6) return;
+                if (!reloj) empezar();
                 colocar();
-            }, 16);
-            const alMover = (ev) => { y = ev.clientY; colocar(); };
-            const fin = () => {
-                clearInterval(reloj);
+            };
+            const terminar = (cancelado) => {
                 window.removeEventListener('pointermove', alMover);
-                window.removeEventListener('pointerup', fin);
-                window.removeEventListener('pointercancel', fin);
+                window.removeEventListener('pointerup', soltar);
+                window.removeEventListener('pointercancel', cancelar);
+                window.removeEventListener('keydown', escape);
+                if (!reloj) return;
+                clearInterval(reloj);
+                const r = padre.getBoundingClientRect();
+                const fuera = x < r.left - 30 || x > r.right + 30 || y < r.top - 60 || y > r.bottom + 60
+                    || x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
+                if (cancelado || fuera) padre.insertBefore(nodo, siguienteAntes);
+                const arriba = asa.getBoundingClientRect().top;
                 nodo.classList.remove('ag-editor-legal--arrastrando');
                 lista.classList.remove('ag-editor-legal__lista--plegada');
+                lista.style.paddingBlockStart = '';
+                contenedor.scrollTop += asa.getBoundingClientRect().top - arriba;
                 asa.focus({ preventScroll: true });
-                asa.scrollIntoView({ block: 'center' });
                 if ([...padre.children].indexOf(nodo) !== antes) {
                     posicion(nodo, que);
                     cambio();
                     marcarSucio();
                 }
             };
+            const soltar = (ev) => { x = ev.clientX; y = ev.clientY; terminar(false); };
+            const cancelar = () => terminar(true);
+            const escape = (ev) => { if (ev.key === 'Escape') terminar(true); };
             window.addEventListener('pointermove', alMover);
-            window.addEventListener('pointerup', fin);
-            window.addEventListener('pointercancel', fin);
+            window.addEventListener('pointerup', soltar);
+            window.addEventListener('pointercancel', cancelar);
+            window.addEventListener('keydown', escape);
         });
     }
 
@@ -217,13 +346,13 @@ function iniciar(formulario) {
             que: t.parrafo,
             partir: (v) => bloques(v).map((b) => b.replace(/\s*\n\s*/g, ' ')),
             unir: (els) => els.map((e) => leer(e.querySelector('[contenteditable=true]')).trim()).filter(Boolean).join('\n\n'),
-            cuerpo: (dato, cambio) => editable('p', dato ?? '', t.parrafo, cambio),
+            cuerpo: (dato, cambio, partirEn) => editable('p', dato ?? '', t.parrafo, cambio, partirEn),
         },
         items: {
             que: t.item,
             partir: lineas,
             unir: (els) => els.map((e) => leer(e.querySelector('[contenteditable=true]')).trim()).filter(Boolean).join('\n'),
-            cuerpo: (dato, cambio) => editable('div', dato ?? '', t.item, cambio),
+            cuerpo: (dato, cambio, partirEn) => editable('div', dato ?? '', t.item, cambio, partirEn),
         },
         preguntas: {
             que: t.pregunta,
@@ -255,9 +384,49 @@ function iniciar(formulario) {
         const caja = el('div', `ag-editor-legal__zona ag-editor-legal__zona--${tipo}`);
         const elementos = el('div', 'ag-editor-legal__elementos');
         const cambio = () => { campo.value = def.unir([...elementos.children]); };
+        const texto = (elemento) => elemento.querySelector('[contenteditable=true]');
+        const partirEn = tipo === 'preguntas' ? {} : {
+            enter(nodo) {
+                const seleccion = getSelection();
+                if (!seleccion.rangeCount) return;
+                const rango = seleccion.getRangeAt(0);
+                rango.deleteContents();
+                rango.setEnd(nodo, nodo.childNodes.length);
+                const cola = leer(rango.extractContents());
+                const elemento = nodo.closest('.ag-editor-legal__elemento');
+                const nuevo = crear(cola);
+                elemento.after(nuevo);
+                // Si el corte fue dentro de una palabra, al unir no se agrega espacio.
+                if (!/\s$/.test(leer(nodo)) && !/^\s/.test(cola)) texto(nuevo).dataset.pegado = '1';
+                nodo.releer();
+                cambio();
+                marcarSucio();
+                ponerCursor(texto(nuevo));
+            },
+            unir(nodo) {
+                const elemento = nodo.closest('.ag-editor-legal__elemento');
+                const anterior = elemento.previousElementSibling;
+                if (!anterior) return false;
+                const destino = texto(anterior);
+                const a = leer(destino);
+                const b = leer(nodo);
+                const espacio = a && b && !/\s$/.test(a) && !/^\s/.test(b) && !nodo.dataset.pegado ? ' ' : '';
+                pintar(destino, a);
+                const corte = destino.lastChild;
+                const cola = el('span');
+                pintar(cola, espacio + b);
+                destino.append(...cola.childNodes);
+                destino.releer();
+                elemento.remove();
+                cambio();
+                marcarSucio();
+                ponerCursor(destino, corte);
+                return true;
+            },
+        };
         const crear = (dato) => {
             const elemento = el('div', 'ag-editor-legal__elemento');
-            elemento.append(def.cuerpo(dato, cambio), herramientas(elemento, def.que, cambio));
+            elemento.append(def.cuerpo(dato, cambio, partirEn), herramientas(elemento, def.que, cambio));
             return elemento;
         };
         def.partir(campo.value).forEach((dato) => elementos.append(crear(dato)));
@@ -351,7 +520,43 @@ function iniciar(formulario) {
     formulario.querySelector('[name="titulo_pestana"]').addEventListener('input', marcarSucio);
     if (formulario.dataset.sinGuardar === '1') marcarSucio();
 
-    formulario.addEventListener('submit', () => { enviando = true; });
+    // Antes de salir de la página se comprueba la sesión: si venció, no se envía y no se pierde nada.
+    const avisoSesion = raiz.querySelector('[data-editor-legal-sesion]');
+    async function sesionViva() {
+        try {
+            const r = await fetch(formulario.dataset.urlSesion, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            const { token } = await r.json();
+            if (!r.ok || !token) throw new Error();
+            raiz.querySelectorAll('input[name="_token"]').forEach((i) => { i.value = token; });
+            avisoSesion.hidden = true;
+            return true;
+        } catch {
+            avisoSesion.hidden = false;
+            avisoSesion.scrollIntoView({ block: 'center' });
+            return false;
+        }
+    }
+    const enviarConSesion = (f) => f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!(await sesionViva())) {
+            f.closest('dialog')?.close();
+            return;
+        }
+        enviando = true;
+        f.submit();
+    });
+    enviarConSesion(formulario);
+    raiz.querySelectorAll('[data-editor-legal-dialogo-publicar] form').forEach(enviarConSesion);
+
+    // El foco nunca queda debajo de la barra fija.
+    raiz.addEventListener('focusin', (e) => {
+        if (barra.contains(e.target) || e.target.closest('dialog') || raiz.querySelector('.ag-editor-legal--arrastrando')) return;
+        requestAnimationFrame(() => {
+            const tapado = barra.getBoundingClientRect().bottom + 8 - e.target.getBoundingClientRect().top;
+            const contenedor = raiz.closest('.ag-panel__content');
+            if (tapado > 0 && contenedor) contenedor.scrollTop -= tapado;
+        });
+    });
     window.addEventListener('beforeunload', (e) => {
         if (sucio && !enviando) e.preventDefault();
     });
@@ -363,6 +568,7 @@ function iniciar(formulario) {
     raiz.querySelector('[data-editor-legal-previa]').addEventListener('click', async () => {
         fallo.hidden = true;
         marco.srcdoc = '';
+        if (!(await sesionViva())) return;
         previa.showModal();
         try {
             const r = await fetch(formulario.dataset.urlPrevia, {
