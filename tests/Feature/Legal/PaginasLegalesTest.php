@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-17', '2026-12-28'],
-    'privacidad' => ['privacidad', '2026-15', '2026-12-28'],
+    'términos' => ['terminos', '2026-18', '2026-12-29'],
+    'privacidad' => ['privacidad', '2026-16', '2026-12-29'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -113,7 +113,7 @@ it('muestra los datos de contacto cuando están configurados', function (string 
         ->assertSee('Agrocom Ejemplo S.R.L.')
         ->assertSee('123456')
         ->assertSee('Facebook (agroya.bo)')
-        ->assertDontSee('WhatsApp');
+        ->assertDontSee('<strong>WhatsApp', false);
 })->with('documentos legales');
 
 it('los términos dicen que el uso es sin costo por ahora y que los precios se avisarán', function () {
@@ -122,7 +122,7 @@ it('los términos dicen que el uso es sin costo por ahora y que los precios se a
         ->assertSee('Por ahora, usar AgroYa no tiene costo')
         ->assertSee('Aceptas estos términos y la política de privacidad una sola vez')
         ->assertSee('Cada trabajo se rige por la versión que estaba publicada el día en que se adjudicó')
-        ->assertSee('con anticipación');
+        ->assertSee('los publicará en una versión nueva de estos términos antes de que empiecen a aplicarse');
 });
 
 it('la política da los plazos de eliminación y conservación del código', function () {
@@ -188,11 +188,12 @@ it('cada documento enlaza al otro y el pie del login enlaza a los dos', function
 it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones ni fecha de nacimiento', function () {
     $this->get('/terminos')
         ->assertOk()
-        ->assertSee('muestra primero las ofertas de los operadores')
+        ->assertSee('tiene en cuenta la calificación del operador y otros criterios del servicio')
+        ->assertDontSee('muestra primero las ofertas de los operadores')
         ->assertSee('menor precio, por mejor calificación o por más reciente')
         ->assertSee('no pedimos tu fecha de nacimiento')
         ->assertDontSee('hasta tres operadores')
-        ->assertDontSee('no tienen prioridad');
+        ->assertDontSee('tienen prioridad');
 });
 
 it('la política dice qué se guarda de las fotos del avance, quién las ve y cuándo se borran', function () {
@@ -202,7 +203,7 @@ it('la política dice qué se guarda de las fotos del avance, quién las ve y cu
         ->assertSee('Las fotos del avance las ve además, en el panel, el personal autorizado de Agrocom')
         ->assertSee('las fotos de su avance y el texto de sus reclamos se borran 12 meses')
         ->assertSee('las fotos del avance que subiste')
-        ->assertSee('en cada solicitud, el cultivo, los obstáculos del terreno');
+        ->assertSee('en cada solicitud, el cultivo, el detalle de las hectáreas si lo escribes, los obstáculos del terreno');
 
     $this->get('/eliminar-cuenta')
         ->assertOk()
@@ -218,13 +219,20 @@ it('la política nombra solo al correo como canal del código, las preferencias 
         ->assertSee('tu celular como dato de contacto (sin verificar)')
         ->assertDontSee('Firebase Authentication')
         ->assertDontSee('SMS')
-        ->assertDontSee('WhatsApp')
-        ->assertDontSee('Meta')
+        ->assertSee('la oficina puede llamarte o escribirte por WhatsApp, un servicio de Meta')
+        ->assertSee('siempre por correo')
         ->assertSee('mostrar sobre otras apps')
         ->assertSee('preferencias de notificaciones')
         ->assertSee('la pides y la oficina la prepara a mano')
         ->assertSee('en un plazo máximo de 30 días')
         ->assertDontSee('tu fecha de nacimiento, si no tienes otra cuenta');
+});
+
+it('WhatsApp y Meta solo aparecen en la frase del formulario web', function () {
+    $pagina = (string) $this->get('/privacidad')->assertOk()->getContent();
+
+    expect(substr_count($pagina, 'WhatsApp'))->toBe(1)
+        ->and(preg_match_all('/\bMeta\b/', $pagina))->toBe(1);
 });
 
 it('los términos, soporte y eliminación de cuenta dicen que el código llega solo por correo', function (string $ruta) {
@@ -238,7 +246,7 @@ it('los términos, soporte y eliminación de cuenta dicen que el código llega s
 it('los términos no prometen pedir de nuevo la aceptación ni guardar su constancia', function () {
     $this->get('/terminos')
         ->assertOk()
-        ->assertSee('No te pediremos aceptarla de nuevo en la app')
+        ->assertSee('No te avisaremos en la app ni te pediremos aceptarla de nuevo')
         ->assertDontSee('la app te pedirá aceptarla')
         ->assertDontSee('como prueba de tu aceptación')
         ->assertSee('salvo mientras haya un reclamo abierto')
