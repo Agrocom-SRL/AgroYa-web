@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Aplicacion\EnviarCorreoDePrueba;
 use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
 use App\Dominios\Compartido\Aplicacion\ListarConfiguracionPorGrupo;
+use App\Dominios\Notificaciones\Contratos\LecturaDestinatariosDeAvisosPorCorreo;
 use App\Dominios\Seguridad\Aplicacion\CuentasDeRevision;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -49,6 +50,7 @@ final class ConfiguracionController
         CascaraPanel $cascara,
         ListarConfiguracionPorGrupo $listar,
         CuentasDeRevision $revision,
+        LecturaDestinatariosDeAvisosPorCorreo $avisosPorCorreo,
     ): View {
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -69,6 +71,8 @@ final class ConfiguracionController
                 'filasPorGrupo' => collect((array) config('configuracion.grupos'))
                     ->mapWithKeys(fn (string $grupo): array => [$grupo => $listar->ejecutar($grupo)])
                     ->all(),
+                // ADR 0110: aviso visible cuando los correos del sistema no le llegan a nadie.
+                'avisosSinDestinatario' => ! $avisosPorCorreo->alguienLosRecibe(),
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
                 // Pestaña «Cuentas de revisión» (ADR 0097): solo con su permiso; los códigos se muestran para copiarlos a las tiendas.
                 'puedeGestionarRevision' => $puedeRevision = $autorizacion->tienePermiso($request, self::PERMISO_REVISION),

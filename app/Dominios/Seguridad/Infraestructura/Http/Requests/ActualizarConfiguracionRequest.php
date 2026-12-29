@@ -133,6 +133,18 @@ final class ActualizarConfiguracionRequest extends FormRequest
 
             $propio->fails();
 
+            foreach (preg_split('/[\s,;]+/', (string) ($valores['correo.avisos_destinatarios'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $direccion) {
+                if (filter_var($direccion, FILTER_VALIDATE_EMAIL) === false) {
+                    $validador->errors()->add('valores.correo.avisos_destinatarios', __('configuracion.correo.destinatarios_invalidos'));
+
+                    break;
+                }
+            }
+
+            if (! in_array($valores['correo.avisos_activos'] ?? null, [null, '0', '1'], true)) {
+                $validador->errors()->add('valores.correo.avisos_activos', __('validation.in', ['attribute' => 'avisos']));
+            }
+
             foreach ($propio->errors()->messages() as $campo => $mensajes) {
                 foreach ($mensajes as $mensaje) {
                     $validador->errors()->add("valores.correo.{$campo}", $mensaje);

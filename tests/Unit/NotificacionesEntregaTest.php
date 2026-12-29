@@ -9,10 +9,13 @@ use App\Dominios\Compartido\Contratos\Eventos\SolicitudDeCambioDeDatosResuelta;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModoSoloLectura;
+use App\Dominios\Flota\Contratos\Eventos\DronEnviadoARevision;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatAbierto;
 use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\AbrirNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
+use App\Dominios\Notificaciones\Aplicacion\CorreoAlAdministrador;
 use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
@@ -33,20 +36,24 @@ use App\Dominios\Operaciones\Contratos\Eventos\TrabajoCerrado;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoAbierto;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoApelado;
+use App\Dominios\Reclamos\Contratos\Eventos\ReclamoConRespuesta;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoResuelto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\Eventos\CambioDeDatosSolicitado;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteAvisadoPorCalificacion;
+use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
 use App\Dominios\Solicitudes\Contratos\Eventos\PublicacionDeClienteLimitada;
 use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
 use App\Dominios\Soporte\Contratos\Eventos\TicketCreado;
 use App\Dominios\Soporte\Contratos\Eventos\TicketRespondido;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoPorVencer;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoRechazado;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoVencido;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -461,6 +468,7 @@ test('un error al repartir se reporta pero nunca llega a quien anunció el hecho
         app(DispositivosPush::class),
         app(ArmarPush::class),
         app(PreferenciasDeAvisos::class),
+        app(CorreoAlAdministrador::class),
     ));
 
     $listener->handle(new TrabajoCerrado(1, 1, '1'));
@@ -522,6 +530,13 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         SolicitudDeCambioDeDatosResuelta::class,
         // Reportes del chat revisados.
         ReporteDelChatRevisado::class,
+        // Lo que entra a revisión o a atención (ADR 0110).
+        ClienteRegistrado::class,
+        DocumentosDeSujetoActualizados::class,
+        DronEnviadoARevision::class,
+        CambioDeDatosSolicitado::class,
+        ReclamoConRespuesta::class,
+        ReporteDelChatAbierto::class,
     ];
 
     foreach ($eventos as $evento) {

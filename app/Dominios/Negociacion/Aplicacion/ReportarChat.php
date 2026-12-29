@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatAbierto;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\MotivoDeReporte;
 use App\Dominios\Negociacion\Dominio\ObjetoDeReporte;
@@ -82,7 +83,7 @@ final class ReportarChat
         }
 
         try {
-            return [Reporte::query()->create([
+            $reporte = Reporte::query()->create([
                 'solicitud_id' => $solicitudId,
                 'reportante_usuario_id' => $usuarioId,
                 'reportante_rol' => $lado,
@@ -93,7 +94,11 @@ final class ReportarChat
                 'detalle' => $detalle === '' ? null : $detalle,
                 'consentimiento_lectura' => true,
                 'clave_abierta' => $clave,
-            ])->refresh(), true];
+            ])->refresh();
+
+            event(new ReporteDelChatAbierto($reporte->id, $solicitudId, $usuarioId));
+
+            return [$reporte, true];
         } catch (UniqueConstraintViolationException) {
             return [Reporte::query()->where('reportante_usuario_id', $usuarioId)->where('clave_abierta', $clave)->firstOrFail(), false];
         }

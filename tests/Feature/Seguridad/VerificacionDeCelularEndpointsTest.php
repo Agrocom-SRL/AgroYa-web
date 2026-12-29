@@ -85,7 +85,7 @@ it('responde codigo_invalido igual para un id inexistente y un código errado', 
     expect($b->json())->toBe($a->json());
 });
 
-it('responde 429 con Retry-After al reenviar antes de 30 segundos', function () {
+it('responde 429 con Retry-After al reenviar antes de 60 segundos', function () {
     iniciarCelular(POR_CORREO)->assertStatus(202);
 
     $r = iniciarCelular(POR_CORREO)->assertStatus(429);
@@ -190,11 +190,11 @@ it('responde igual para un correo con cuenta y uno sin cuenta (anti-sondeo)', fu
 
 it('limita el inicio a 5 por hora por correo normalizado, con Retry-After', function () {
     foreach (range(1, 5) as $n) {
-        $this->travel(31)->seconds();
+        $this->travel(61)->seconds();
         iniciarCelular(['correo' => $n % 2 ? 'ANA@example.com' : 'ana@example.com'], '10.1.0.'.$n)->assertStatus(202);
     }
 
-    $this->travel(31)->seconds();
+    $this->travel(61)->seconds();
     iniciarCelular(['correo' => 'ana@example.com'], '10.1.0.9')->assertStatus(429)->assertHeader('Retry-After');
 });
 

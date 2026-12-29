@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.cuentas.clientes.index')"
-                        :active-count="$filtros['estado'] ? 1 : 0"
+                        :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['orden'] ? 1 : 0)"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -68,6 +68,14 @@
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="orden"
+                            id="filtro-orden"
+                            :label="__('ui.tabla.orden_registro')"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos')]"
+                            :value="$filtros['orden']"
+                            :placeholder="__('ui.tabla.orden_por_estado')"
                         />
                     </x-organisms.filter-panel>
 
@@ -124,7 +132,7 @@
                                     {{ __('solicitudes.clientes.sin_calificaciones') }}
                                 @endif
                             </span>
-                            <span role="cell">{{ $cliente->created_at->format('d/m/Y') }}</span>
+                            <span role="cell">{{ $cliente->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                             <span role="cell" class="ag-index-table__acciones">
                                 @php
                                     $esPendiente = $cliente->estado->value === 'pendiente';

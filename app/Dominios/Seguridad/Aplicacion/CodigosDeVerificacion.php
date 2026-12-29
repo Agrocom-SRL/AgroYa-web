@@ -20,9 +20,9 @@ use Throwable;
  * los confirma. Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de la cuenta (la recuperación
  * del acceso y el cambio de contraseña se retiraron con la etapa 3 del ADR 0082).
  *
- * El código tiene 6 dígitos, se guarda con HMAC (nunca en claro), vence a los 20 minutos, se usa una vez y admite 5
- * intentos. Hay un solo código vigente por cuenta y propósito: pedir otro anula el anterior. Cada cuenta puede pedir 3 por
- * hora y 10 por día, y entre dos por el mismo canal pasan al menos 30 segundos (429 con `Retry-After` en ambos casos). El código no se escribe en logs ni en respuestas.
+ * El código tiene 6 dígitos, se guarda con HMAC (nunca en claro), vence a los 10 minutos, se usa una vez y admite 5
+ * intentos. Hay un solo código vigente por cuenta y propósito: pedir otro anula el anterior. Cada cuenta puede pedir 5 por
+ * hora y 10 por día, y entre dos por el mismo canal pasan al menos 60 segundos (429 con `Retry-After` en ambos casos). El código no se escribe en logs ni en respuestas.
  */
 final class CodigosDeVerificacion
 {
@@ -112,7 +112,7 @@ final class CodigosDeVerificacion
                 'destino_enmascarado' => $this->enmascarar($canal, $valor),
                 'codigo_hash' => $this->hash($usuario->id, $proposito, $codigo, $destinoAlterno),
                 'intentos' => 0,
-                'vence_en' => now()->addMinutes((int) config('verificacion.codigo.vigencia_minutos', 20)),
+                'vence_en' => now()->addMinutes((int) config('verificacion.codigo.vigencia_minutos', 10)),
             ]);
         });
 
@@ -176,12 +176,19 @@ final class CodigosDeVerificacion
         $porHora = SecCodigoVerificacion::query()->where('usuario_id', $usuario->id)->where('created_at', '>', now()->subHour())->count();
         $porDia = SecCodigoVerificacion::query()->where('usuario_id', $usuario->id)->where('created_at', '>', now()->subDay())->count();
 
-        if ($porHora >= (int) config('verificacion.codigo.envios_por_hora', 3)) {
-            throw new DemasiadosCodigos($this->segundosHasta($usuario, now()->subHour()));
+        $esperas = [];
+
+        if ($porHora >= (int) config('verificacion.codigo.envios_por_hora', 5)) {
+            $esperas[] = $this->segundosHasta($usuario, now()->subHour());
         }
 
         if ($porDia >= (int) config('verificacion.codigo.envios_por_dia', 10)) {
-            throw new DemasiadosCodigos($this->segundosHasta($usuario, now()->subDay(), 86400));
+            $esperas[] = $this->segundosHasta($usuario, now()->subDay(), 86400);
+        }
+
+        // Con los dos cupos agotados manda el que tarda más: reintentar antes volvería a responder 429.
+        if ($esperas !== []) {
+            throw new DemasiadosCodigos(max($esperas));
         }
     }
 
@@ -192,7 +199,7 @@ final class CodigosDeVerificacion
      */
     private function exigirIntervalo(SecUser $usuario, CanalDeCodigo $canal): void
     {
-        $intervalo = (int) config('verificacion.codigo.intervalo_reenvio_segundos', 30);
+        $intervalo = (int) config('verificacion.codigo.intervalo_reenvio_segundos', 60);
 
         if ($intervalo <= 0) {
             return;
@@ -219,7 +226,7 @@ final class CodigosDeVerificacion
             return $ventana;
         }
 
-        return max(1, (int) now()->diffInSeconds(Carbon::parse($primero)->addSeconds($ventana), false));
+        return max(1, (int) ceil(now()->diffInSeconds(Carbon::parse($primero)->addSeconds($ventana), false)));
     }
 
     private function hash(int $usuarioId, PropositoDeCodigo $proposito, string $codigo, ?string $destino = null): string

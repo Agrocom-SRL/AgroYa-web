@@ -4242,7 +4242,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para verificar mi correo'
-      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 20 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (3 por hora y 10 por día, 30 segundos entre envíos por correo).'
+      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (5 por hora y 10 por día, 60 segundos entre envíos por correo).'
       operationId: pedirCodigoParaVerificarCorreo
       requestBody:
         content:
@@ -4294,7 +4294,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -4660,7 +4660,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
       security:
         -
           tokenDispositivo: []
@@ -4719,14 +4719,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '429':
-          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
+          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 5 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 60 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -5364,7 +5364,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Iniciar la verificación del correo por código de un solo uso'
-      description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 20 minutos y hay un solo código vigente por correo y app. Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Responde igual para cualquier correo, tenga o no cuenta. Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. `503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.'
+      description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Responde igual para cualquier correo, tenga o no cuenta. Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. `503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5430,14 +5430,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
         '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 60 segundos; reintentar tras `Retry-After` segundos.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar.'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
         '503':
           description: '`canal_no_disponible`.'
           content:
