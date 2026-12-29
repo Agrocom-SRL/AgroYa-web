@@ -57,8 +57,8 @@ final class RegistrarProveedor
     {
         $tipo = TipoProveedor::from($datos['tipo']);
 
-        if (! $tipo->seRegistraPorSiMismo()) {
-            throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
+        if (! in_array($tipo, TipoProveedor::registrables(), true)) {
+            throw new \InvalidArgumentException("No se registran proveedores de tipo «{$tipo->value}».");
         }
 
         $proveedor = DB::transaction(function () use ($datos, $tipo, $constancia): Proveedor {

@@ -9,6 +9,7 @@ use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 
 /**
@@ -27,6 +28,7 @@ final class ListarResenasDelCliente
     public const POR_PAGINA = 20;
 
     public function __construct(
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly ReputacionDeClientes $clientes,
         private readonly LecturaProveedores $proveedores,
     ) {}
@@ -102,7 +104,7 @@ final class ListarResenasDelCliente
                     }
                 }
 
-                $porUsuario[0] = $proveedor->nombre;
+                $porUsuario[0] = $this->nombreVisible->de($proveedor);
             }
 
             $nombres[$proveedorId] = $porUsuario;

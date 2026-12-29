@@ -20,6 +20,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Requests\CambiarDisponibilidad
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\DisponibilidadResource;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\ProveedorResource;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ final class MiProveedorController
         private readonly LecturaDrones $drones,
         private readonly ReenviarARevision $reenviar,
         private readonly CambiarDisponibilidad $disponibilidad,
+        private readonly LecturaCuentas $cuentas,
     ) {}
 
     #[OA\Get(
@@ -230,7 +232,7 @@ final class MiProveedorController
         $porSubir = $this->estadoDocumental->sinSubir(TipoSujeto::Operador->value, $operador->id);
 
         return response()->json([
-            'proveedor' => (new ProveedorResource($proveedor))->resolve($request),
+            'proveedor' => $this->proveedorParaElOperador($proveedor, $request),
             'documentos_faltantes' => $faltantes,
             'documentos_por_subir' => $porSubir,
             // Decisión del dueño (2026-12-21, ADR 0101): la cuenta operador es la unidad, también para el dron,
@@ -240,5 +242,23 @@ final class MiProveedorController
             'disponibilidad' => DisponibilidadResource::de($operador),
             'disponibilidad_proveedor' => DisponibilidadResource::de($proveedor),
         ]);
+    }
+
+    /**
+     * El proveedor como lo ve un operador vinculado: en un `tercero` del que no es titular, el nombre es el suyo y no el de
+     * la persona titular (ADR 0115).
+     *
+     * @return array<string, mixed>
+     */
+    private function proveedorParaElOperador(Proveedor $proveedor, Request $request): array
+    {
+        $datos = (new ProveedorResource($proveedor))->resolve($request);
+        $usuarioId = $this->usuarioId($request);
+
+        if ($proveedor->tipo === TipoProveedor::Tercero && $proveedor->usuario_titular_id !== $usuarioId) {
+            $datos['nombre'] = $this->cuentas->porIds([$usuarioId])[$usuarioId]->nombre ?? $datos['nombre'];
+        }
+
+        return $datos;
     }
 }

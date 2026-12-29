@@ -14,12 +14,6 @@ enum TipoProveedor: string
     case Independiente = 'independiente';
     case Tercero = 'tercero';
 
-    /** Tipos que una persona puede pedir al registrarse por su cuenta. */
-    public function seRegistraPorSiMismo(): bool
-    {
-        return $this !== self::Propio;
-    }
-
     /** Quien se registra como independiente es también el operador de su proveedor. */
     public function titularEsOperador(): bool
     {

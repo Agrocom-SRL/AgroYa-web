@@ -9,6 +9,7 @@ use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use Brick\Math\BigDecimal;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class ConsultarOfertas
 {
     public function __construct(
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly PasosDeSolicitud $solicitudes,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaIntegrantesDeEquipo $integrantes,
@@ -245,7 +247,7 @@ final class ConsultarOfertas
 
         return [
             'id' => $proveedorId,
-            'nombre' => $proveedor?->nombre,
+            'nombre' => $proveedor === null ? null : $this->nombreVisible->de($proveedor, $operador?->id),
             'tipo' => $proveedor?->tipo,
             'foto_url' => $fotoUrl,
             'calificacion_promedio' => $proveedor?->calificacionPromedio,

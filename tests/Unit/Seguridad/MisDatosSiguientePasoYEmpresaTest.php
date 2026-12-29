@@ -187,3 +187,18 @@ it('siguiente_paso coincide con el estado de la ficha para cliente y proveedor',
 ]);
 
 // --------------------------------------------------------------------------------------------- edición de `empresa`
+
+// --------------------------------------------------------------------------------------------- nombre visible (ADR 0115)
+
+it('al corregir el nombre, la ficha muestra el nuevo', function (string $ruta, string $app, string $tabla, string $columna) {
+    spRegistrar($ruta, 'rosa.nombre', '+59170000501', '7845999');
+    $sesion = spEntrar('rosa.nombre', $app);
+
+    comoDispositivo($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Rosaura', 'apellidos' => 'Condori Paz'])->assertOk();
+
+    $usuarioId = DB::table('sec_usuarios')->where('username', 'rosa.nombre')->value('id');
+    expect(DB::table($tabla)->where($columna, $usuarioId)->value('nombre'))->toBe('Rosaura Condori Paz');
+})->with([
+    'cliente' => ['/api/clientes/registro', 'cliente', 'sol_clientes', 'usuario_id'],
+    'operador' => ['/api/proveedores/registro', 'proveedor', 'prv_proveedores', 'usuario_titular_id'],
+]);

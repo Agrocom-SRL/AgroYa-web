@@ -4,8 +4,10 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
+use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
@@ -18,6 +20,8 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 final class CompletarListadoDeSolicitudes
 {
     public function __construct(
+        private readonly LecturaIntegrantesDeEquipo $integrantesDeEquipo,
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly LecturaProveedores $proveedores,
         private readonly OfertasVigentesPorSolicitud $ofertas,
         private readonly PuntajesDelClienteEnSolicitudes $puntajes,
@@ -68,7 +72,7 @@ final class CompletarListadoDeSolicitudes
             $solicitud->setAttribute('oferta_adjudicada', $proveedor === null ? null : [
                 'id' => $solicitud->oferta_adjudicada_id,
                 'proveedor_id' => $proveedor->id,
-                'proveedor_nombre' => $proveedor->nombre,
+                'proveedor_nombre' => $this->nombreVisible->de($proveedor, $solicitud->equipo_id === null ? null : $this->integrantesDeEquipo->integrantes($solicitud->equipo_id)?->operadorId),
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
             $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId, in_array($solicitud->id, $vencidas, true) ? [] : $contactos);

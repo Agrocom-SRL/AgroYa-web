@@ -5,6 +5,7 @@ namespace App\Dominios\Calificaciones\Aplicacion;
 use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
 
 /**
@@ -15,6 +16,7 @@ use App\Dominios\Solicitudes\Contratos\DatosServicio;
 final class SujetosDelServicio
 {
     public function __construct(
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly LecturaIntegrantesDeEquipo $equipos,
         private readonly LecturaProveedores $proveedores,
     ) {}
@@ -31,9 +33,9 @@ final class SujetosDelServicio
         }
 
         $proveedor = $this->proveedores->proveedor($servicio->proveedorId);
-        $sujetos[SujetoCalificacion::Proveedor->value] = ['id' => $servicio->proveedorId, 'nombre' => $proveedor->nombre ?? "#{$servicio->proveedorId}"];
-
         $equipo = $servicio->equipoId === null ? null : $this->equipos->integrantes($servicio->equipoId);
+        $nombre = $proveedor === null ? "#{$servicio->proveedorId}" : $this->nombreVisible->de($proveedor, $equipo?->operadorId);
+        $sujetos[SujetoCalificacion::Proveedor->value] = ['id' => $servicio->proveedorId, 'nombre' => $nombre];
 
         if ($equipo !== null) {
             $sujetos[SujetoCalificacion::Operador->value] = [

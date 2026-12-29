@@ -14,6 +14,7 @@ use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Carbon;
 
@@ -25,6 +26,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly LecturaDrones $drones,
         private readonly FlotaDeLaCuenta $flota,
+        private readonly LecturaCuentas $cuentas,
     ) {}
 
     public function de(int $usuarioId): ?DatosPropiosDelProveedor
@@ -68,7 +70,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         return new DatosPropiosDelProveedor(
             rol: 'operador',
             tipo: $operador->proveedor->tipo->value,
-            nombre: $operador->proveedor->nombre,
+            nombre: $this->nombreParaElOperador($operador->proveedor, $usuarioId),
             estado: $operador->estado->value,
             motivoEstado: $this->motivo($operador->estado, $operador->motivo_estado),
             aprobadoEn: $operador->aprobado_en?->toIso8601String(),
@@ -151,5 +153,15 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
     private function motivo(EstadoAprobacion $estado, ?string $motivo): ?string
     {
         return $estado === EstadoAprobacion::Aprobado || $estado === EstadoAprobacion::Pendiente ? null : $motivo;
+    }
+
+    /** Un operador vinculado a un `tercero` que no es su titular ve su propio nombre, no el de la persona titular (ADR 0115). */
+    private function nombreParaElOperador(Proveedor $proveedor, int $usuarioId): string
+    {
+        if ($proveedor->tipo !== TipoProveedor::Tercero || $proveedor->usuario_titular_id === $usuarioId) {
+            return $proveedor->nombre;
+        }
+
+        return $this->cuentas->porIds([$usuarioId])[$usuarioId]->nombre ?? $proveedor->nombre;
     }
 }

@@ -183,11 +183,13 @@ function ccpCliente(string $telefono = '72288410'): int
  */
 function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
-    return app(RegistrarProveedor::class)->ejecutar([
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
+    $proveedor = app(RegistrarProveedor::class)->ejecutar([
+        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
         'registrado_por' => CCP_OFICINA,
-    ])->id;
+    ]);
+
+    return ($tipo === 'tercero' ? Autorregistro::comoTerceroHeredado($proveedor) : $proveedor)->id;
 }
 
 /**

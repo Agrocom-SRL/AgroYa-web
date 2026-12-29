@@ -153,11 +153,12 @@ function cccCliente(string $telefono = '72288410'): int
  */
 function cccProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
-    $id = app(RegistrarProveedor::class)->ejecutar([
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
+    $proveedor = app(RegistrarProveedor::class)->ejecutar([
+        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
         'registrado_por' => CCC_OFICINA,
-    ])->id;
+    ]);
+    $id = ($tipo === 'tercero' ? Autorregistro::comoTerceroHeredado($proveedor) : $proveedor)->id;
 
     DB::table('sec_usuarios')->where('id', DB::table('prv_proveedores')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
 

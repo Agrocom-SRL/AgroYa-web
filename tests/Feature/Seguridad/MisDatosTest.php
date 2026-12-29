@@ -164,7 +164,7 @@ it('un operador de empresa ve sus datos personales y su empresa, no los de otros
         ->and($datos['apellidos'])->toBe('Piloto')
         ->and($datos['documento_identidad']['numero'])->toBe('2222222')
         ->and($datos['proveedor']['rol'])->toBe('operador')
-        ->and($datos['proveedor']['nombre'])->toBe('Titular Empresa')
+        ->and($datos['proveedor']['nombre'])->toBe('Uno Piloto')
         ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['aprobacion']['estado'])->toBe('pendiente')
         ->and(json_encode($datos))->not->toContain('Ayudante')->not->toContain('3333333')->not->toContain('Titular')->not->toContain('1111111');
