@@ -585,7 +585,7 @@ test('relanzar la solicitud abre un ciclo nuevo que vuelve a empezar por el anil
         ->and(olaUsuarios($solicitud, 2))->toBe(['1:'.AVS_TITULAR_7]);
 });
 
-test('quien tiene prioridad baja se avisa al final, cuando ya no queda nadie más', function () {
+test('quien acumula puntos por rescisión entra en la misma oleada y en el mismo orden que sin ellos', function () {
     avsMundo();
     $real = app(RestriccionesDeCuenta::class);
     app()->instance(RestriccionesDeCuenta::class, new class($real) implements RestriccionesDeCuenta
@@ -620,14 +620,15 @@ test('quien tiene prioridad baja se avisa al final, cuando ya no queda nadie má
     $oleadas = olaOleadas();
     $solicitud = avsAvisarAbierta();
 
-    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_OPERADOR_7]);
+    // Sin puntos, el titular 7 va primero por su calificación; con la insignia de cumplimiento bajo, también (ADR 0113).
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7]);
 
     foreach (['09:05:00', '09:10:00'] as $hora) {
         Carbon::setTestNow(Carbon::parse("2026-12-10 {$hora}"));
         $oleadas->avanzar();
     }
 
-    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_OPERADOR_7, '2:'.AVS_TITULAR_8, '3:'.AVS_TITULAR_7]);
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7, '2:'.AVS_OPERADOR_7, '3:'.AVS_TITULAR_8]);
 });
 
 test('el aviso sin respuesta pasa a en visto a las 24 horas y no al vencer el paso, y quien omitió no', function () {

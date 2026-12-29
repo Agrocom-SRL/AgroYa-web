@@ -389,13 +389,14 @@ function peReincidir(int $cantidad): void
     }
 }
 
-test('1 o 2 puntos avisan, 3 a 5 bajan la prioridad y nada restringe todavía', function () {
+test('de 1 a 5 puntos solo avisan; desde 3 marcan cumplimiento bajo y nada restringe', function () {
     peReincidir(1);
     expect(app(ReincidenciaDeLaCuenta::class)->nivel(PE_TITULAR)->value)->toBe('aviso')
         ->and(app(ReincidenciaDeLaCuenta::class)->tienePrioridadBaja(PE_TITULAR))->toBeFalse();
 
     peReincidir(1);
     expect(app(ReincidenciaDeLaCuenta::class)->puntosFirmes(PE_TITULAR))->toBe(4)
+        ->and(app(ReincidenciaDeLaCuenta::class)->nivel(PE_TITULAR)->value)->toBe('aviso')
         ->and(app(ReincidenciaDeLaCuenta::class)->tienePrioridadBaja(PE_TITULAR))->toBeTrue()
         ->and(app(CalcularCumplimiento::class)->deProveedor(7, PE_TITULAR)['nivel'])->toBe('bajo')
         ->and(Restriccion::query()->count())->toBe(0);

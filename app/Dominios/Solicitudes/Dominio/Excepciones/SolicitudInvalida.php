@@ -41,11 +41,6 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.cliente_ya_en_ese_estado'));
     }
 
-    public static function publicacionLimitada(): self
-    {
-        return new self(Texto::de('solicitudes.errores.publicacion_limitada'));
-    }
-
     public static function terrenoAjeno(): self
     {
         return new self(Texto::de('solicitudes.errores.terreno_ajeno'), true);

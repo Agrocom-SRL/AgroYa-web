@@ -54,10 +54,6 @@ final class PublicarSolicitud
         // Un administrador la puso «en espera» (ADR 0066): no publica solicitudes nuevas; lo que ya tiene en curso sigue.
         $this->clientes->exigirSinEspera($cliente);
 
-        if ($cliente->publicacion_limitada_en !== null) {
-            throw SolicitudInvalida::publicacionLimitada();
-        }
-
         if (trim((string) $cliente->telefono) === '') {
             throw SolicitudInvalida::sinTelefono();
         }

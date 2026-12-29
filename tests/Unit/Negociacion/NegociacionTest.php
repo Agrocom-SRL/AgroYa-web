@@ -1301,6 +1301,29 @@ test('una cuenta con suspensión confirmada no ofrece ni publica: 403 cuenta_res
     expect($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
 });
 
+/** @return array<string, mixed> una penalización firme con `$puntos` puntos de reincidencia */
+function negPenalizacion(int $proveedorId, int $usuario, int $puntos): array
+{
+    return [
+        'solicitud_id' => 1, 'parte' => 'proveedor', 'cliente_id' => 1, 'proveedor_id' => $proveedorId, 'cuenta_usuario_id' => $usuario,
+        'autor_usuario_id' => $usuario, 'motivo' => 'Rescisión de prueba.', 'puntos' => $puntos, 'created_at' => now(), 'updated_at' => now(),
+    ];
+}
+
+test('los puntos por rescisión no bajan a un proveedor en el comparador (ADR 0113)', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '110');
+    $orden = fn (): array => array_map(fn (array $fila): int => $fila['proveedor_id'], app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud));
+    $antes = $orden();
+
+    DB::table('cal_penalizaciones')->insert(negPenalizacion(7, NEG_TITULAR_7, 6));
+
+    expect(app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud)[0]['proveedor']['cumplimiento']['nivel'])->toBe('bajo')
+        ->and($orden())->toBe($antes);
+});
+
 test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el del cliente', function () {
     negMundo();
     $solicitud = negAbierta();

@@ -99,7 +99,7 @@ No hay zonas, radio ni distancia. El único filtro geográfico es el departament
 El alcance parte siempre de la cuenta (invariante 5): un id ajeno responde 404.
 
 ### 3.5 Cancelaciones y reputación
-Sin penalidad en dinero ni restricción automática. `neg_cancelaciones` alimenta `tasa_cancelacion` (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días), visible al cliente en la oferta y al proveedor en `GET /reputacion`. Si la calificación o la tasa pasa un umbral (`calificaciones.umbral_alerta`, `negociacion.umbral_cancelacion_alerta`), se emite una alerta al panel; el administrador decide.
+Sin penalidad en dinero ni restricción automática. Ni la calificación baja del cliente limita su publicación ni los puntos por rescisión del proveedor cambian los avisos o el orden del comparador (ADR 0113): las oleadas y el orden sugerido siguen solo los propios primero y la calificación. `neg_cancelaciones` alimenta `tasa_cancelacion` (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días), visible al cliente en la oferta y al proveedor en `GET /reputacion`. Si la calificación o la tasa pasa un umbral (`calificaciones.umbral_alerta`, `negociacion.umbral_cancelacion_alerta`), se emite una alerta al panel; el administrador decide.
 
 ### 3.6 Elegibilidad al adjudicar
 Antes de adjudicar se revalida bajo bloqueo: proveedor aprobado, equipo apto y sin otra solicitud `adjudicada` o `en_ejecucion` cuyo rango de fecha deseada se cruce con la de esta. Si falla, 409 `equipo_no_disponible` y la oferta sigue vigente.
