@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
@@ -99,6 +100,8 @@ final class DarDeBajaTodosMisTrabajos
 
         try {
             $this->republicar->ejecutar($rescindida->cliente->usuario_id, $rescindida->id, true);
+        } catch (CuentaNoVigente) {
+            // La cuenta del cliente está vetada o eliminada: no se republica, y no es una falla.
         } catch (CuentaRestringida) {
             // La copia queda en borrador: se publica al levantarse la restricción.
         } catch (\Throwable $falla) {
