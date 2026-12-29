@@ -29,6 +29,7 @@ function ecMundo(): void
         'create_flo_drones_table',
         'create_prv_documentos_table',
         'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
+        'create_sol_cliente_cambios_estado_table', 'agrega_cuenta_en_espera_a_sol_clientes',
     ]);
 
     foreach (['ver_documentos', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {

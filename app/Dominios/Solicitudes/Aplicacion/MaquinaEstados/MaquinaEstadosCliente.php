@@ -11,6 +11,7 @@ use App\Dominios\Compartido\Dominio\OrigenCambio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Única clase que crea y cambia el `estado` de un cliente (invariante 7 de CLAUDE.md): el
@@ -62,6 +63,16 @@ final class MaquinaEstadosCliente
         $cliente->save();
 
         return $this->historial($cliente, $anterior, $destino, $accion, $origen, $actorUsuarioId, $motivo);
+    }
+
+    /**
+     * Al eliminar la cuenta: quita el motivo del estado vigente sin cambiar el estado.
+     *
+     * @param  list<int>  $clienteIds
+     */
+    public function borrarMotivo(array $clienteIds): void
+    {
+        DB::table('sol_clientes')->whereIn('id', $clienteIds)->update(['motivo_estado' => null]);
     }
 
     private function historial(Cliente $cliente, ?EstadoAprobacion $anterior, EstadoAprobacion $nuevo, AccionAprobacion $accion, OrigenCambio $origen, ?int $actorUsuarioId, ?string $motivo): ClienteHistorialEstado

@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
+use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -51,7 +52,20 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
             'nombres' => null,
             'apellidos' => null,
             'telefono' => null,
+            'en_espera_motivo' => null,
         ]);
+        DB::table('prv_operadores')->whereIn('id', $operadores)->update(['en_espera_motivo' => null, 'verificada_por_oficina_motivo' => null]);
+        app(MaquinaEstadosAprobacion::class)->borrarMotivos($proveedores, $operadores);
+
+        // Los motivos de suspender, rechazar o poner en espera los escribe la oficina y pueden nombrar a la persona.
+        $historial = [];
+        foreach ([TipoSujetoProveedor::Proveedor->value => $proveedores, TipoSujetoProveedor::Operador->value => $operadores] as $tipo => $ids) {
+            $historial = [...$historial, ...DB::table('prv_cambios_estado')->where('sujeto_tipo', $tipo)->whereIn('sujeto_id', $ids)->whereNotNull('motivo')->pluck('id')->map(static fn ($id): int => (int) $id)->all()];
+        }
+        DB::table('prv_cambios_estado')->whereIn('id', $historial)->update(['motivo' => __('seguridad.eliminacion.motivo_borrado')]);
+        $this->bitacora->registros('prv_cambios_estado', $historial, ['motivo']);
+        $this->bitacora->registros('prv_proveedores', $proveedores, ['motivo_estado', 'en_espera_motivo']);
+        $this->bitacora->registros('prv_operadores', $operadores, ['motivo_estado', 'en_espera_motivo', 'verificada_por_oficina_motivo']);
 
         $this->avisos->delRecurso('proveedor', $proveedores);
         $this->avisos->delRecurso('operador', $operadores);

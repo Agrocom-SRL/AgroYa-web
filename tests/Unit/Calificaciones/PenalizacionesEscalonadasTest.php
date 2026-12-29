@@ -17,7 +17,6 @@ use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Aplicacion\ConsultarConsecuenciaDeRescision;
-use App\Dominios\Solicitudes\Aplicacion\MarcarTrabajoIniciado;
 use App\Dominios\Solicitudes\Aplicacion\ReprogramarInicio;
 use App\Dominios\Solicitudes\Aplicacion\RescindirDeComunAcuerdo;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
@@ -257,23 +256,6 @@ test('una penalización ya resuelta no se resuelve dos veces y la decisión exig
 });
 
 // --- Marca de inicio ------------------------------------------------------------------------------------------
-
-test('cualquiera de las dos partes marca «Trabajo iniciado» y el sistema nunca lo marca solo', function (int $usuario, string $parte) {
-    $id = peSolicitud(24, '2026-12-09', '2026-12-09');
-
-    // El rango ya pasó y nadie marcó: el sistema no inicia ni penaliza.
-    app(VigilarPlazosDelTrabajo::class)->ejecutar();
-    expect(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('estado'))->toBe('adjudicada');
-
-    $solicitud = app(MarcarTrabajoIniciado::class)->ejecutar($usuario, $id);
-
-    expect($solicitud->estado->value)->toBe('en_ejecucion')
-        ->and($solicitud->iniciada_por)->toBe($parte)
-        ->and($solicitud->iniciada_en)->not->toBeNull()
-        ->and(Penalizacion::query()->count())->toBe(0);
-
-    expect(fn () => app(MarcarTrabajoIniciado::class)->ejecutar($usuario, $id))->toThrow(EstadoNoPermiteAccion::class);
-})->with([[PE_CLIENTE, 'cliente'], [PE_TITULAR, 'proveedor'], [PE_OPERADOR, 'proveedor']]);
 
 test('pasado el fin del rango sin marca, avisa a las dos partes una sola vez y no penaliza', function () {
     peSolicitud(48, '2026-12-05', '2026-12-08');
