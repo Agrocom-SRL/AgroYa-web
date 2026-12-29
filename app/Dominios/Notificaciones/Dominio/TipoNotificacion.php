@@ -94,6 +94,7 @@ enum TipoNotificacion: string
     case CambioDeDatosSolicitado = 'cambio_de_datos_solicitado';
     case ReclamoConRespuesta = 'reclamo_con_respuesta';
     case ReporteDelChatAbierto = 'reporte_del_chat_abierto';
+    case TicketReabierto = 'ticket_reabierto';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -163,6 +164,7 @@ enum TipoNotificacion: string
             self::CambioDeDatosSolicitado => 'pending_actions',
             self::ReclamoConRespuesta => 'report',
             self::ReporteDelChatAbierto => 'flag',
+            self::TicketReabierto => 'support_agent',
         };
     }
 

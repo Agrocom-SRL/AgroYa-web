@@ -58,7 +58,7 @@ enum CategoriaDeAviso: string
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes, TipoNotificacion::DronPrincipalCambiado,
             TipoNotificacion::CambioDeDatosAprobado, TipoNotificacion::CambioDeDatosRechazado, TipoNotificacion::ClienteRegistrado, TipoNotificacion::DocumentosPorRevisar, TipoNotificacion::DronPorRevisar, TipoNotificacion::CambioDeDatosSolicitado => self::Cuenta,
             TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta,
-            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado, TipoNotificacion::ReclamoConRespuesta, TipoNotificacion::ReporteDelChatAbierto => self::Soporte,
+            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado, TipoNotificacion::ReclamoConRespuesta, TipoNotificacion::ReporteDelChatAbierto, TipoNotificacion::TicketReabierto => self::Soporte,
         };
     }
 
