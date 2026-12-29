@@ -162,6 +162,6 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             return $proveedor->nombre;
         }
 
-        return $this->cuentas->porIds([$usuarioId])[$usuarioId]->nombre ?? $proveedor->nombre;
+        return $this->cuentas->porIds([$usuarioId])[$usuarioId]->nombre ?? (string) __('proveedores.nombre_sin_operador');
     }
 }

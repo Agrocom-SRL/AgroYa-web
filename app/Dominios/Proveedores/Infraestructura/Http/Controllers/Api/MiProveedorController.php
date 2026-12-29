@@ -245,8 +245,8 @@ final class MiProveedorController
     }
 
     /**
-     * El proveedor como lo ve un operador vinculado: en un `tercero` del que no es titular, el nombre es el suyo y no el de
-     * la persona titular (ADR 0115).
+     * El proveedor como lo ve un operador vinculado: en un `tercero` del que no es titular, el nombre y el teléfono son
+     * los suyos y no los de la persona titular (ADR 0115).
      *
      * @return array<string, mixed>
      */
@@ -256,7 +256,9 @@ final class MiProveedorController
         $usuarioId = $this->usuarioId($request);
 
         if ($proveedor->tipo === TipoProveedor::Tercero && $proveedor->usuario_titular_id !== $usuarioId) {
-            $datos['nombre'] = $this->cuentas->porIds([$usuarioId])[$usuarioId]->nombre ?? $datos['nombre'];
+            $cuenta = $this->cuentas->porIds([$usuarioId])[$usuarioId] ?? null;
+            $datos['nombre'] = $cuenta->nombre ?? (string) __('proveedores.nombre_sin_operador');
+            $datos['telefono'] = $cuenta?->telefono;
         }
 
         return $datos;

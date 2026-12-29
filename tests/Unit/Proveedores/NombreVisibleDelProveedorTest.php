@@ -4,8 +4,11 @@ use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
+use Tests\TestCase;
 
 /* ADR 0115: en un `tercero` las apps ven a la persona operadora que atiende, nunca a la titular. */
+
+uses(TestCase::class);
 
 function nvpSujeto(): NombreVisibleDelProveedor
 {
@@ -29,3 +32,10 @@ it('en un tercero muestra al operador del equipo y, sin equipo, a uno que no sea
 it('en los demás muestra el nombre de la ficha', function (string $tipo) {
     expect(nvpSujeto()->de(new DatosProveedor(7, 100, $tipo, 'Nombre de la ficha', 'aprobado'), 2))->toBe('Nombre de la ficha');
 })->with(['independiente', 'propio']);
+
+it('un tercero sin operadores no muestra el nombre de la persona titular', function () {
+    $lectura = Mockery::mock(LecturaProveedores::class);
+    $lectura->shouldReceive('operadoresDe')->andReturn([]);
+
+    expect((new NombreVisibleDelProveedor($lectura))->de(new DatosProveedor(7, 100, 'tercero', 'Persona Titular', 'aprobado')))->toBe('Operador');
+});

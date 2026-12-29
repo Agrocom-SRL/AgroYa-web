@@ -11,6 +11,7 @@ use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\DatosCuenta;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 
 /** Implementación del contrato de lectura de proveedores para `Flota` y la asignación. */
@@ -43,7 +44,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     {
         $operador = Operador::query()->find($id);
 
-        return $operador === null ? null : $this->datosOperador($operador, $this->nombres([$operador->usuario_id]));
+        return $operador === null ? null : $this->datosOperador($operador, $this->cuentas->porIds([$operador->usuario_id]));
     }
 
     public function registrosDeCuenta(int $usuarioId): array
@@ -56,9 +57,9 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     public function operadoresDe(int $proveedorId): array
     {
         $operadores = Operador::query()->where('proveedor_id', $proveedorId)->orderBy('id')->get();
-        $nombres = $this->nombres($operadores->pluck('usuario_id')->all());
+        $cuentas = $this->cuentas->porIds($operadores->pluck('usuario_id')->all());
 
-        return $operadores->map(fn (Operador $operador): DatosOperador => $this->datosOperador($operador, $nombres))->all();
+        return $operadores->map(fn (Operador $operador): DatosOperador => $this->datosOperador($operador, $cuentas))->all();
     }
 
     public function admitenAltas(): array
@@ -201,17 +202,18 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
         );
     }
 
-    /** @param  array<int, string>  $nombres */
-    private function datosOperador(Operador $operador, array $nombres): DatosOperador
+    /** @param  array<int, DatosCuenta>  $cuentas */
+    private function datosOperador(Operador $operador, array $cuentas): DatosOperador
     {
         return new DatosOperador(
             $operador->id,
             $operador->proveedor_id,
             $operador->usuario_id,
-            $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}",
+            $cuentas[$operador->usuario_id]->nombre ?? "#{$operador->usuario_id}",
             $operador->estado->value,
             ($operador->disponibilidad ?? Disponibilidad::Disponible)->value,
             $operador->verificada_por_oficina_en !== null,
+            $cuentas[$operador->usuario_id]->telefono ?? null,
         );
     }
 

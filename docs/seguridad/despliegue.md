@@ -33,7 +33,7 @@ Lecciones del release v2.2.0 (2026-12-11). Se revisan **antes** de abrir el PR `
 - [ ] **Tag**: lo crea el dueño con la cuenta admin (trampa 3).
 - [ ] **Rutas y datos del servidor** (trampa 8): todo comando del PR o de las notas sale de este runbook o de [`puesta-en-marcha.md`](puesta-en-marcha.md), o se verificó en el servidor.
 
-- **ADR 0115 (solo personas):** respalda la base y verifica el respaldo **antes** de desplegar. Las migraciones `2027_02_24_*` borran empresa, razón social y documento fiscal de los usuarios y no se deshacen. Después corre `php artisan proveedores:revisar-terceros`.
+- **ADR 0115 (solo personas):** respalda la base y verifica el respaldo **antes** de desplegar. Deja terminar la cola antes de migrar (`php artisan down`, `php artisan queue:work --stop-when-empty`): no se borra ningún trabajo pendiente. Las migraciones `2027_02_24_*` borran empresa, razón social y documento fiscal de los usuarios y no se deshacen. Después corre `php artisan clientes:revisar-nombres` y `php artisan proveedores:revisar-terceros`.
 
 ### Trampas conocidas
 

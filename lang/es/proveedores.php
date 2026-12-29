@@ -6,6 +6,7 @@
  * del ciclo de aprobación (estados, acciones) vive en `aprobacion.php`.
  */
 return [
+    'nombre_sin_operador' => 'Operador',
     'filtro_todos' => 'Todos',
     'filtro_estado' => 'Estado',
     'ver' => 'Ver',

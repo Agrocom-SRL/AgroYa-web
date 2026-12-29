@@ -51,3 +51,32 @@ it('el contrato de la API no tiene campos de empresa de un usuario', function ()
 
     expect($contrato)->not->toMatch('/^\s+(documento_fiscal|razon_social|disponibilidad_empresa|empresa):\s*$/m');
 });
+
+/** Lo que se lee en una vista: sin comentarios, PHP ni etiquetas, más los atributos que se muestran. */
+function spgTextoVisible(string $blade): string
+{
+    $blade = (string) preg_replace('/\{\{--.*?--\}\}|<!--.*?-->|@php\b.*?@endphp|<\?php.*?\?>|<(script|style)\b.*?<\/\1>|\{\{.*?\}\}|\{!!.*?!!\}/s', ' ', $blade);
+    preg_match_all('/\s(?:label|placeholder|title|titulo|subtitulo|aria-label|alt|ayuda|texto)="([^"]*)"/', $blade, $atributos);
+    // Las etiquetas (con sus atributos entre comillas, que pueden traer `>`) y las directivas no se leen.
+    $texto = preg_replace(['/<\/?[a-zA-Z](?:"[^"]*+"|\'[^\']*+\'|[^>"\']++)*+>/s', '/@[a-zA-Z]++(\s*+\((?:[^()]++|(?1))*+\))?+/'], ' ', $blade)
+        ?? throw new RuntimeException('No se pudo leer la vista.');
+
+    return $texto.' '.implode(' ', $atributos[1]);
+}
+
+const SPG_EMPRESA_EN_VISTA = '/\bempresas?\b|raz[oó]n social|documento fiscal|\bNIT\b/iu';
+
+it('ninguna vista de usuarios escribe empresa, razón social ni NIT directamente', function () {
+    $vistas = array_filter(spgArchivos('app', 'resources/views'), static fn (string $ruta): bool => str_ends_with($ruta, '.blade.php') && ! preg_match('#/(sitio|legal)/|sitio-layout#', $ruta));
+    $hallazgos = array_filter($vistas, static fn (string $ruta): bool => preg_match(SPG_EMPRESA_EN_VISTA, spgTextoVisible((string) file_get_contents($ruta))) === 1);
+
+    expect(array_values($hallazgos))->toBe([])->and(count($vistas))->toBeGreaterThan(50);
+});
+
+it('la guardiana de vistas detecta el texto escrito en un Blade', function (string $blade, int $esperado) {
+    expect(preg_match(SPG_EMPRESA_EN_VISTA, spgTextoVisible($blade)))->toBe($esperado);
+})->with([
+    'texto suelto' => ['<p class="x">Razón social / NIT de la empresa</p>', 1],
+    'atributo' => ['<x-campo label="NIT" />', 1],
+    'comentario y código' => ['{{-- NIT de la empresa --}} <div id="empresa">{{ $empresa[\'nit\'] }}</div>', 0],
+]);

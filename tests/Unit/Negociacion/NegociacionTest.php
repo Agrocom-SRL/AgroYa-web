@@ -1845,3 +1845,38 @@ test('saber qué trabajos vencieron no hace una consulta por trabajo', function 
 
     expect($consultas)->toBe(3);
 });
+
+// ADR 0115: en un `tercero` el cliente ve a quien opera, nunca el teléfono, los contactos ni la foto del titular.
+test('en un tercero el cliente recibe los datos del operador y ninguno de la persona titular', function () {
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table']);
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [7 => new DatosProveedor(7, NEG_TITULAR_7, 'tercero', 'Persona Titular', 'aprobado', telefono: '+59176000777')],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Persona Operadora', 'aprobado', telefono: '+59176000888')],
+    ));
+    app()->instance(FotosDePerfil::class, new class implements FotosDePerfil
+    {
+        public function urlDe(int $usuarioId): ?string
+        {
+            return "/foto/{$usuarioId}";
+        }
+    });
+    foreach ([NEG_TITULAR_7 => '+59176000701', NEG_OPERADOR_7 => '+59176000711'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => "Referencia {$telefono}", 'telefono' => $telefono]);
+    }
+
+    $solicitud = negAbierta();
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    $ofertas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
+
+    $fila = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->ejecutar([$fila]);
+    $listado = $fila->getAttributes();
+
+    expect($listado['oferta_adjudicada']['proveedor_nombre'])->toBe('Persona Operadora')
+        ->and($listado['oferta_adjudicada']['proveedor_telefono'])->toBe('+59176000888')
+        ->and(array_column($listado['contactos_del_operador'], 'telefono'))->toBe(['+59176000711'])
+        ->and(json_encode([$ofertas, $listado]))->not->toContain('Persona Titular')->not->toContain('76000777')
+        ->not->toContain('76000701')->not->toContain('/foto/'.NEG_TITULAR_7);
+});

@@ -223,3 +223,15 @@ test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cua
     expect($datos['documentos_por_subir'])->toBe([])
         ->and($datos['siguiente_paso'])->toBe('en_revision');
 });
+test('el operador de un tercero del que no es titular ve su nombre y su teléfono, nunca los del titular', function () {
+    pvMundo();
+    DB::table('prv_proveedores')->where('id', 2)->update(['nombre' => 'Persona Titular', 'telefono' => '+59170000999']);
+    DB::table('sec_usuarios')->insert(['id' => PV_OTRO_OPERADOR, 'name' => 'Persona Operadora', 'password' => 'x', 'telefono' => '+59170000303', 'created_at' => now(), 'updated_at' => now()]);
+
+    $respuesta = (string) pvMi(PV_OTRO_OPERADOR, ['proveedores.cuenta.ver'])->getContent();
+    $datos = json_decode($respuesta, true, 512, JSON_THROW_ON_ERROR);
+
+    expect($datos['proveedor']['nombre'])->toBe('Persona Operadora')
+        ->and($datos['proveedor']['telefono'])->toBe('+59170000303')
+        ->and($respuesta)->not->toContain('Persona Titular')->not->toContain('70000999');
+});

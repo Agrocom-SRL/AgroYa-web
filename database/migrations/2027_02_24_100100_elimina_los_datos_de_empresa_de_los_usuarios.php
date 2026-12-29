@@ -1,36 +1,19 @@
 <?php
 
-use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Clientes y operadores son solo personas (ADR 0115): se borran el documento fiscal, la empresa y el tipo de cliente, y se
- * redactan sus valores anteriores en la bitácora. Los datos de la titular (`sec_datos_empresa`) y la fila `propio` no se
- * tocan en la bitácora. Borrado decidido por el dueño, con respaldo previo al desplegar. Reentrante: cada paso comprueba
+ * Clientes y operadores son solo personas (ADR 0115): se borran el documento fiscal, la empresa y el tipo de cliente (sus
+ * valores en la bitácora los redacta la migración 100010). Los datos de la titular (`sec_datos_empresa`) no se tocan. Borrado decidido por el dueño, con respaldo previo al desplegar. Reentrante: cada paso comprueba
  * si ya está hecho. `down()` recrea las columnas VACÍAS (los datos no vuelven; salen del respaldo).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        $redactar = app(RedactarBitacora::class);
-        $claves = ['razon_social', 'documento_fiscal', 'empresa'];
-
-        foreach (['sol_clientes', 'prv_proveedores'] as $tabla) {
-            if (! Schema::hasTable($tabla) || ! Schema::hasTable('plt_bitacoras')) {
-                continue;
-            }
-
-            $ids = DB::table($tabla)->when($tabla === 'prv_proveedores', fn ($q) => $q->where('tipo', '!=', 'propio'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
-
-            foreach (array_chunk($ids, 500) as $lote) {
-                $redactar->registros($tabla, $lote, $claves);
-            }
-        }
-
         if (DB::getDriverName() === 'mariadb' && Schema::hasTable('sol_clientes')) {
             $p = DB::getTablePrefix();
             DB::statement("ALTER TABLE `{$p}sol_clientes` DROP CONSTRAINT IF EXISTS `{$p}sol_clientes_tipo_check`");
