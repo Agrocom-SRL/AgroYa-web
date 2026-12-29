@@ -9,6 +9,7 @@ use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
 use App\Dominios\Indicadores\Dominio\AccionRechazada;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ final class AccionesDeCuentaController
         private readonly AccionesSobreCuenta $acciones,
         private readonly Indicadores $indicadores,
         private readonly Pestanas $pestanas,
+        private readonly VetosDeCuentas $vetos,
         private readonly iterable $directorios,
     ) {}
 
@@ -47,17 +49,47 @@ final class AccionesDeCuentaController
 
     public function vetar(Request $request, int $usuario): RedirectResponse
     {
-        return $this->conMotivo($request, $usuario, 'seguridad.cuenta.vetar', 'vetada', $this->acciones->vetar(...));
+        $sujeto = $this->sujeto($request, $usuario);
+        $this->exigir($request, 'seguridad.cuenta.vetar');
+        $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255'], 'tambien_otra' => ['nullable', 'boolean']]);
+        $sujetos = [$sujeto];
+        $otra = ($datos['tambien_otra'] ?? false) ? $this->vetos->otraCuenta($usuario) : null;
+
+        if ($otra !== null) {
+            $sujetos[] = $this->sujeto($request, $otra);
+        }
+
+        return $this->hacer($usuario, 'vetada', fn () => $this->acciones->vetar($sujetos, $datos['motivo'], $this->actor()));
     }
 
     public function quitarVeto(Request $request, int $usuario): RedirectResponse
     {
-        return $this->conMotivo($request, $usuario, 'seguridad.cuenta.vetar', 'veto_quitado', $this->acciones->quitarVeto(...));
+        return $this->sobreElVeto($request, $usuario, 'veto_quitado', $this->acciones->quitarVeto(...));
     }
 
     public function renovarVeto(Request $request, int $usuario): RedirectResponse
     {
-        return $this->conMotivo($request, $usuario, 'seguridad.cuenta.vetar', 'veto_renovado', $this->acciones->renovarVeto(...));
+        return $this->sobreElVeto($request, $usuario, 'veto_renovado', $this->acciones->renovarVeto(...));
+    }
+
+    /**
+     * No necesita la ficha: la cuenta vetada puede estar eliminada. Vuelve a donde estaba el botón.
+     *
+     * @param  \Closure(int, string, int): void  $accion
+     */
+    private function sobreElVeto(Request $request, int $usuario, string $aviso, \Closure $accion): RedirectResponse
+    {
+        abort_if($this->pestanas->tipos($request) === [], 403);
+        $this->exigir($request, 'seguridad.cuenta.vetar');
+        $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255']]);
+
+        try {
+            $accion($usuario, $datos['motivo'], $this->actor());
+        } catch (AccionRechazada $rechazo) {
+            return back()->withErrors(['estado' => $rechazo->getMessage()]);
+        }
+
+        return back()->with('estado', __('indicadores.hecho_accion.'.$aviso));
     }
 
     public function eliminar(Request $request, int $usuario): RedirectResponse
@@ -84,16 +116,6 @@ final class AccionesDeCuentaController
         $datos = $request->validate(['texto' => ['required', 'string', 'max:500'], 'clave' => ['required', 'uuid']]);
 
         return $this->hacer($usuario, 'mensaje_enviado', fn () => $this->acciones->escribir($sujeto, trim(strip_tags($datos['texto'])), $datos['clave'], $this->actor()));
-    }
-
-    /** @param  \Closure(SujetoDelIndicador, string, int): void  $accion */
-    private function conMotivo(Request $request, int $usuario, string $permiso, string $aviso, \Closure $accion): RedirectResponse
-    {
-        $sujeto = $this->sujeto($request, $usuario);
-        $this->exigir($request, $permiso);
-        $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255']]);
-
-        return $this->hacer($usuario, $aviso, fn () => $accion($sujeto, $datos['motivo'], $this->actor()));
     }
 
     private function hacer(int $usuario, string $aviso, \Closure $accion): RedirectResponse

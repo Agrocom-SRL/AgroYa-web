@@ -2,15 +2,18 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\DB;
 
 final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
 {
     /** @param  iterable<ParticipanteDeEliminacion>  $participantes */
-    public function __construct(private readonly iterable $participantes, private readonly AnonimizarCuentaDeSeguridad $seguridad) {}
+    public function __construct(private readonly iterable $participantes, private readonly AnonimizarCuentaDeSeguridad $seguridad,
+        private readonly MaquinaEstadosEliminacion $estados) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -39,15 +42,13 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
             }
             $this->seguridad->ejecutar($usuarioId);
 
-            // Un pedido propio en curso queda resuelto por esta eliminación.
-            DB::table('sec_eliminaciones')->where('usuario_id', $usuarioId)->whereIn('estado', ['solicitada', 'pospuesta'])
-                ->update(['estado' => 'ejecutada', 'ejecutada_en' => now(), 'updated_at' => now()]);
-            if (! DB::table('sec_eliminaciones')->where('usuario_id', $usuarioId)->where('estado', 'ejecutada')->exists()) {
-                DB::table('sec_eliminaciones')->insert([
-                    'usuario_id' => $usuarioId, 'tipo_cuenta' => $usuario->tipo_cuenta?->value, 'origen' => 'oficina', 'estado' => 'ejecutada',
-                    'solicitada_en' => now(), 'ejecutar_desde' => now(), 'ejecutada_en' => now(), 'created_at' => now(), 'updated_at' => now(),
+            // Un pedido propio en curso queda resuelto por esta eliminación; sin pedido, se registra como de la oficina.
+            $pedido = SecEliminacion::query()->where('usuario_id', $usuarioId)->whereIn('estado', ['solicitada', 'pospuesta'])->first()
+                ?? $this->estados->solicitar([
+                    'usuario_id' => $usuarioId, 'tipo_cuenta' => $usuario->tipo_cuenta->value, 'origen' => 'oficina',
+                    'solicitada_en' => now(), 'ejecutar_desde' => now(),
                 ]);
-            }
+            $this->estados->ejecutar($pedido);
         });
     }
 
@@ -56,7 +57,7 @@ final class EliminarCuentaDesdeElPanel implements EliminacionPorAdministrador
         $cuenta = SecUser::query()->find($usuarioId);
         $actor = SecUser::query()->find($actorUsuarioId);
 
-        return $cuenta === null || $usuarioId === $actorUsuarioId || $cuenta->tipo_cuenta?->esDeApp() !== true
+        return $cuenta === null || $usuarioId === $actorUsuarioId || $cuenta->tipo_cuenta->esDeApp() !== true
             || ($cuenta->persona_id !== null && $cuenta->persona_id === $actor?->persona_id);
     }
 }

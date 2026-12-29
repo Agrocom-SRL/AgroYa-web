@@ -15,11 +15,14 @@ final class EstadoDeClienteDesdeConducta implements CambioDeEstadoDeCuenta
         return 'cliente';
     }
 
-    public function suspender(int $id, string $motivo, int $actorUsuarioId): void
+    public function suspender(int $id, string $motivo, int $actorUsuarioId): bool
     {
-        if (Cliente::query()->find($id)?->estado === EstadoAprobacion::Aprobado) {
-            $this->cambiar->suspender($id, $motivo, $actorUsuarioId);
+        if (Cliente::query()->find($id)?->estado !== EstadoAprobacion::Aprobado) {
+            return false;
         }
+        $this->cambiar->suspender($id, $motivo, $actorUsuarioId);
+
+        return true;
     }
 
     public function reactivar(int $id, ?int $actorUsuarioId): void

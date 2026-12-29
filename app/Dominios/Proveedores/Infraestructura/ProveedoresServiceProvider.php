@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Proveedores\Infraestructura;
 
-use App\Dominios\Proveedores\Aplicacion\EstadoDeOperadorDesdeConducta;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Proveedores\Aplicacion\ActualizarCalificacionDeProveedor;
@@ -10,6 +9,7 @@ use App\Dominios\Proveedores\Aplicacion\ActualizarTasasDeProveedor;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\DirectorioDeOperadores;
 use App\Dominios\Proveedores\Aplicacion\EliminacionDeProveedor;
+use App\Dominios\Proveedores\Aplicacion\EstadoDeOperadorDesdeConducta;
 use App\Dominios\Proveedores\Aplicacion\ReaccionDeAprobacionADocumentos;
 use App\Dominios\Proveedores\Aplicacion\ReenviarSiEstaCompleto;
 use App\Dominios\Proveedores\Aplicacion\ResolverFichaDeSujetoProveedor;

@@ -17,11 +17,14 @@ final class EstadoDeOperadorDesdeConducta implements CambioDeEstadoDeCuenta
         return 'operador';
     }
 
-    public function suspender(int $id, string $motivo, int $actorUsuarioId): void
+    public function suspender(int $id, string $motivo, int $actorUsuarioId): bool
     {
-        if (Operador::query()->find($id)?->estado === EstadoAprobacion::Aprobado) {
-            $this->resolver->ejecutar(TipoSujeto::Operador, $id, AccionAprobacion::Suspender, $actorUsuarioId, $motivo);
+        if (Operador::query()->find($id)?->estado !== EstadoAprobacion::Aprobado) {
+            return false;
         }
+        $this->resolver->ejecutar(TipoSujeto::Operador, $id, AccionAprobacion::Suspender, $actorUsuarioId, $motivo);
+
+        return true;
     }
 
     public function reactivar(int $id, ?int $actorUsuarioId): void

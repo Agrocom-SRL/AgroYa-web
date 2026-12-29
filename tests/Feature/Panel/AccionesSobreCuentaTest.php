@@ -2,21 +2,16 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
-use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
-use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\RegistroNoDisponible;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
-use App\Dominios\Seguridad\Infraestructura\SeguridadServiceProvider;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
-use Database\Seeders\Catalogo\CatalogoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +112,7 @@ test('vetar impide registrar el mismo celular, guarda solo huellas y quitar el v
         ->and(DB::table('sec_veto_identificadores')->where('huella', 'like', '%'.substr($telefono, -8).'%')->exists())->toBeFalse()
         ->and($vetos->estaVetado($telefono, null, null, null))->toBeTrue();
 
-    expect(fn () => app(RegistroCuentas::class)->crear('Otra Persona', null, null, null, TipoCuenta::Operador, [], $telefono))
+    expect(fn () => app(RegistroCuentas::class)->crear('Otra Persona', null, null, null, TipoCuenta::Proveedor, [], $telefono))
         ->toThrow(RegistroNoDisponible::class);
 
     $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error'])->assertSessionHasNoErrors();
@@ -163,4 +158,49 @@ test('el mensaje llega a la campana una sola vez, en texto plano y con tope', fu
 
     expect(DB::table('ind_acciones')->where('accion', 'escribir')->pluck('texto')->all())->toBe(['Hola, revisa tu cuenta'])
         ->and(DB::table('ntf_notificaciones')->where('tipo', 'mensaje_del_administrador')->count())->toBe(1);
+});
+
+test('quitar el veto a una cuenta que ya estaba suspendida la deja suspendida', function () {
+    $cliente = cuentaParaAcciones();
+    administradorActuando($this, ['solicitudes.cliente.suspender', 'seguridad.cuenta.vetar']);
+    $this->post(route('panel.calificaciones.usuarios.suspender', $cliente->usuario_id), ['motivo' => 'Insultos']);
+    $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
+
+    $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error'])->assertSessionHasNoErrors();
+
+    expect(estadoDe($cliente))->toBe('suspendido');
+});
+
+test('quitar el veto a una cuenta que estaba aprobada la devuelve aprobada', function () {
+    $cliente = cuentaParaAcciones();
+    administradorActuando($this, ['seguridad.cuenta.vetar']);
+    $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
+    expect(estadoDe($cliente))->toBe('suspendido');
+
+    $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error']);
+
+    expect(estadoDe($cliente))->toBe('aprobado');
+});
+
+test('el veto de una cuenta eliminada se ve sin datos personales y se puede quitar', function () {
+    $cliente = cuentaParaAcciones();
+    $nombre = $cliente->razon_social;
+    administradorActuando($this, ['seguridad.cuenta.vetar']);
+    $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
+    app(EliminacionPorAdministrador::class)->eliminar($cliente->usuario_id);
+
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee('Fraude')->assertDontSee($nombre);
+    $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error'])->assertSessionHasNoErrors();
+
+    expect(app(VetosDeCuentas::class)->vigente($cliente->usuario_id))->toBeNull();
+});
+
+test('las huellas sobreviven al cambio de APP_KEY si la clave anterior se conserva', function () {
+    $cliente = cuentaParaAcciones();
+    $telefono = (string) DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('telefono');
+    app(VetosDeCuentas::class)->vetar($cliente->usuario_id, 'Fraude', SecUser::factory()->create()->id);
+
+    config(['app.previous_keys' => [config('app.key')], 'app.key' => 'base64:'.base64_encode(str_repeat('n', 32))]);
+
+    expect(app(VetosDeCuentas::class)->estaVetado($telefono, null, null, null))->toBeTrue();
 });

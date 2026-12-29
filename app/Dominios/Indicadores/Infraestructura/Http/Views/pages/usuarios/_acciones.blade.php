@@ -38,6 +38,10 @@
         </form>
         <x-molecules.confirm-modal id="cuenta-vetar-modal" form-id="cuenta-vetar-form" :title="__('indicadores.vetar_titulo', ['nombre' => $ficha['nombre']])" :message="__('indicadores.vetar_titulo_detalle')" :confirm-label="__('indicadores.vetar')" tone="danger">
             <x-atoms.textarea name="motivo" id="cuenta-vetar-motivo" form="cuenta-vetar-form" :label="__('indicadores.motivo')" :rows="3" required />
+            @if ($otraCuenta !== null)
+                <p>{{ __('indicadores.otra_cuenta.'.$otraCuenta['tipo']) }} <a class="ag-conducta__enlace" href="{{ $otraCuenta['url'] }}">{{ __('indicadores.otra_cuenta_ver') }}</a></p>
+                <x-atoms.checkbox name="tambien_otra" id="cuenta-vetar-otra" form="cuenta-vetar-form" :label="__('indicadores.otra_cuenta_vetar')" />
+            @endif
         </x-molecules.confirm-modal>
         @endif
     @elseif ($puedeVetar)

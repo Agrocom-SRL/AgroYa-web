@@ -25,11 +25,15 @@
             <x-organisms.semaforo-resumen :resumen="$resumen" :filtros="$filtros" />
 
             <x-molecules.tabs variant="segmented" :items="[
-                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => ! $filtros['todas'] && ! $filtros['cerradas'] && $filtros['nivel'] === null],
+                ['id' => 'atencion', 'label' => __('indicadores.ver_atencion'), 'url' => route('panel.calificaciones.usuarios'), 'active' => $vetos === null && ! $filtros['todas'] && ! $filtros['cerradas'] && $filtros['nivel'] === null],
                 ['id' => 'todas', 'label' => __('indicadores.ver_todas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'todas']), 'active' => $filtros['todas'] && $filtros['nivel'] === null],
                 ['id' => 'cerradas', 'label' => __('indicadores.ver_cerradas'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'cerradas']), 'active' => $filtros['cerradas'] && $filtros['nivel'] === null],
+                ...($puedeVetar ? [['id' => 'vetos', 'label' => __('indicadores.ver_vetos'), 'url' => route('panel.calificaciones.usuarios', ['ver' => 'vetos']), 'active' => $vetos !== null]] : []),
             ]" />
 
+            @if ($vetos !== null)
+                @include('indicadores::pages.usuarios._vetos')
+            @else
             <div class="ag-table-toolbar">
                 <x-molecules.table-search
                     :action="route('panel.calificaciones.usuarios')"
@@ -91,6 +95,7 @@
                 </x-molecules.index-table>
 
                 <x-molecules.pagination :paginator="$cuentas" :aria-label="__('indicadores.paginacion')" />
+            @endif
             @endif
         </div>
     </x-templates.panel-layout>

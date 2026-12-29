@@ -5,6 +5,7 @@ use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\MensajeDelAdministradorEnviado;
 use App\Dominios\Compartido\Contratos\Eventos\SolicitudDeCambioDeDatosResuelta;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
@@ -537,6 +538,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         ReclamoConRespuesta::class,
         ReporteDelChatAbierto::class,
         TicketReabierto::class,
+        // Mensaje de un administrador (ADR 0116).
+        MensajeDelAdministradorEnviado::class,
     ];
 
     foreach ($eventos as $evento) {

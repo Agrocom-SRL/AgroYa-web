@@ -32,50 +32,87 @@ final class AccionesSobreCuenta
 
     public function suspender(SujetoDelIndicador $sujeto, string $motivo, ?Carbon $hasta, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
+        $this->exigirAjena($sujeto->usuarioId, $actor);
         DB::transaction(function () use ($sujeto, $motivo, $hasta, $actor): void {
-            $this->estadoDe($sujeto)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
+            $this->estadoDe($sujeto->tipo)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
             $this->cerrarProgramadas($sujeto->usuarioId);
             $this->anotar($sujeto, 'suspender', $actor, $motivo, ['hasta' => $hasta]);
         });
         $this->indicadores->refrescar($sujeto->usuarioId);
     }
 
-    public function vetar(SujetoDelIndicador $sujeto, string $motivo, int $actor): void
+    /**
+     * Vetar exige resolver antes los trabajos en marcha: se comprueban todas las cuentas antes de tocar ninguna.
+     *
+     * @param  list<SujetoDelIndicador>  $sujetos  la cuenta y, si se pidió, la de la otra app.
+     */
+    public function vetar(array $sujetos, string $motivo, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
-        if (in_array(self::TRABAJO, $this->eliminacion->impedimentos($sujeto->usuarioId), true)) {
-            throw new AccionRechazada(__('indicadores.rechazo.trabajo_en_marcha'));
+        foreach ($sujetos as $sujeto) {
+            $this->exigirAjena($sujeto->usuarioId, $actor);
+            if (in_array(self::TRABAJO, $this->eliminacion->impedimentos($sujeto->usuarioId), true)) {
+                throw new AccionRechazada(__('indicadores.rechazo.trabajo_en_marcha'));
+            }
         }
-        if ($this->vetos->vigente($sujeto->usuarioId) !== null) {
-            return;
-        }
-        DB::transaction(function () use ($sujeto, $motivo, $actor): void {
-            $this->estadoDe($sujeto)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
-            $this->cerrarProgramadas($sujeto->usuarioId);
-            $this->vetos->vetar($sujeto->usuarioId, $motivo, $actor);
-            $this->anotar($sujeto, 'vetar', $actor, $motivo);
+
+        DB::transaction(function () use ($sujetos, $motivo, $actor): void {
+            foreach ($sujetos as $sujeto) {
+                if ($this->vetos->vigente($sujeto->usuarioId) !== null) {
+                    continue;
+                }
+                $suspendio = $this->estadoDe($sujeto->tipo)->suspender($this->idDeFicha($sujeto), $motivo, $actor);
+                $this->vetos->vetar($sujeto->usuarioId, $motivo, $actor);
+                $this->anotar($sujeto, 'vetar', $actor, $motivo, ['suspendio' => $suspendio]);
+            }
         });
-        $this->indicadores->refrescar($sujeto->usuarioId);
+
+        foreach ($sujetos as $sujeto) {
+            $this->indicadores->refrescar($sujeto->usuarioId);
+        }
     }
 
-    public function quitarVeto(SujetoDelIndicador $sujeto, string $motivo, int $actor): void
+    /** La cuenta vuelve a como estaba antes del veto: si ya estaba suspendida, sigue suspendida. Vale también para una eliminada. */
+    public function quitarVeto(int $usuarioId, string $motivo, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
-        if ($this->vetos->vigente($sujeto->usuarioId) === null) {
+        $this->exigirAjena($usuarioId, $actor);
+        if ($this->vetos->vigente($usuarioId) === null) {
             return;
         }
-        $this->vetos->quitar($sujeto->usuarioId, $motivo, $actor);
-        DB::table('ind_posiciones')->where('usuario_id', $sujeto->usuarioId)->update(['vetado_en' => null]);
-        $this->anotar($sujeto, 'quitar_veto', $actor, $motivo);
-        $this->indicadores->refrescar($sujeto->usuarioId);
+        $veto = $this->accionDeVeto($usuarioId);
+        DB::transaction(function () use ($usuarioId, $motivo, $actor, $veto): void {
+            $this->vetos->quitar($usuarioId, $motivo, $actor);
+            DB::table('ind_posiciones')->where('usuario_id', $usuarioId)->update(['vetado_en' => null]);
+            if ($veto?->getAttribute('suspendio')) {
+                $this->estadoDe((string) $veto->getAttribute('sujeto_tipo'))->reactivar((int) $veto->getAttribute('sujeto_id'), $actor);
+            }
+            $this->anotarSobre($veto, $usuarioId, 'quitar_veto', $actor, $motivo);
+        });
+        $this->indicadores->refrescar($usuarioId);
     }
 
-    public function renovarVeto(SujetoDelIndicador $sujeto, string $motivo, int $actor): void
+    public function renovarVeto(int $usuarioId, string $motivo, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
-        $this->vetos->renovar($sujeto->usuarioId, $motivo, $actor);
-        $this->anotar($sujeto, 'renovar_veto', $actor, $motivo);
+        $this->exigirAjena($usuarioId, $actor);
+        if ($this->vetos->vigente($usuarioId) === null) {
+            return;
+        }
+        $this->vetos->renovar($usuarioId, $motivo, $actor);
+        $this->anotarSobre($this->accionDeVeto($usuarioId), $usuarioId, 'renovar_veto', $actor, $motivo);
+    }
+
+    private function accionDeVeto(int $usuarioId): ?Accion
+    {
+        return Accion::query()->where('usuario_id', $usuarioId)->where('accion', 'vetar')->orderByDesc('id')->first();
+    }
+
+    private function anotarSobre(?Accion $veto, int $usuarioId, string $accion, int $actor, string $motivo): void
+    {
+        if ($veto !== null) {
+            Accion::query()->create([
+                'usuario_id' => $usuarioId, 'sujeto_tipo' => $veto->getAttribute('sujeto_tipo'), 'sujeto_id' => $veto->getAttribute('sujeto_id'),
+                'accion' => $accion, 'actor_usuario_id' => $actor, 'motivo' => $motivo,
+            ]);
+        }
     }
 
     /** @return list<string> por qué no se puede eliminar hoy. */
@@ -94,7 +131,7 @@ final class AccionesSobreCuenta
 
     public function eliminar(SujetoDelIndicador $sujeto, string $nivel, string $motivo, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
+        $this->exigirAjena($sujeto->usuarioId, $actor);
         $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
         if ($motivos !== []) {
             throw new AccionRechazada(implode(' ', array_map(fn (string $m): string => __('indicadores.rechazo.'.$m), $motivos)));
@@ -108,7 +145,7 @@ final class AccionesSobreCuenta
     /** `$clave` viene del formulario: reenviarlo no manda el mensaje dos veces. */
     public function escribir(SujetoDelIndicador $sujeto, string $texto, string $clave, int $actor): void
     {
-        $this->exigirAjena($sujeto, $actor);
+        $this->exigirAjena($sujeto->usuarioId, $actor);
         DB::transaction(function () use ($sujeto, $texto, $clave, $actor): void {
             if (Accion::query()->where('clave', $clave)->lockForUpdate()->exists()) {
                 return;
@@ -125,17 +162,15 @@ final class AccionesSobreCuenta
         $hechas = 0;
 
         foreach ($vencidas as $accion) {
+            // Mientras haya veto la suspensión con fecha queda pendiente.
+            if ($this->vetos->vigente((int) $accion->getAttribute('usuario_id')) !== null) {
+                continue;
+            }
             rescue(function () use ($accion, &$hechas): void {
                 DB::transaction(function () use ($accion, &$hechas): void {
-                    if ($this->vetos->vigente($accion->getAttribute('usuario_id')) === null) {
-                        foreach ($this->estados as $estado) {
-                            if ($estado->tipo() === $accion->getAttribute('sujeto_tipo')) {
-                                $estado->reactivar((int) $accion->getAttribute('sujeto_id'), null);
-                            }
-                        }
-                        $hechas++;
-                    }
+                    $this->estadoDe((string) $accion->getAttribute('sujeto_tipo'))->reactivar((int) $accion->getAttribute('sujeto_id'), null);
                     $accion->fill(['cumplida_en' => now()])->save();
+                    $hechas++;
                 });
                 $this->indicadores->refrescar((int) $accion->getAttribute('usuario_id'));
             });
@@ -151,9 +186,9 @@ final class AccionesSobreCuenta
     }
 
     /** Nadie actúa sobre sí mismo ni sobre una cuenta del panel. */
-    private function exigirAjena(SujetoDelIndicador $sujeto, int $actor): void
+    private function exigirAjena(int $usuarioId, int $actor): void
     {
-        if ($this->eliminacion->esPropiaODelPanel($sujeto->usuarioId, $actor)) {
+        if ($this->eliminacion->esPropiaODelPanel($usuarioId, $actor)) {
             throw new AccionRechazada(__('indicadores.rechazo.cuenta_propia'));
         }
     }
@@ -163,15 +198,15 @@ final class AccionesSobreCuenta
         return (int) ($sujeto->tipo === 'cliente' ? $sujeto->clienteId : $sujeto->operadorId);
     }
 
-    private function estadoDe(SujetoDelIndicador $sujeto): CambioDeEstadoDeCuenta
+    private function estadoDe(string $tipo): CambioDeEstadoDeCuenta
     {
         foreach ($this->estados as $estado) {
-            if ($estado->tipo() === $sujeto->tipo) {
+            if ($estado->tipo() === $tipo) {
                 return $estado;
             }
         }
 
-        throw new \LogicException("Sin cambio de estado para {$sujeto->tipo}.");
+        throw new \LogicException("Sin cambio de estado para {$tipo}.");
     }
 
     /** @param  array<string, mixed>  $extra */

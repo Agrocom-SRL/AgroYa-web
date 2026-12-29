@@ -2,16 +2,16 @@
 
 namespace App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web;
 
-use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
-use App\Dominios\Seguridad\Contratos\LecturaCuentas;
-use App\Dominios\Indicadores\Infraestructura\Eloquent\Accion;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Indicadores\Contratos\DirectorioDeSujetos;
 use App\Dominios\Indicadores\Contratos\HistorialDeCuenta;
 use App\Dominios\Indicadores\Contratos\SujetoDelIndicador;
+use App\Dominios\Indicadores\Infraestructura\Eloquent\Accion;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -68,7 +68,14 @@ final class CuentasPorRevisarController
             $fichas += $ids === [] ? [] : $directorio->fichas($ids);
         }
 
+        $puedeVetar = $this->autorizacion->tienePermiso($request, 'seguridad.cuenta.vetar');
+        $vetos = $puedeVetar && $request->query('ver') === 'vetos' ? $this->vetos->vigentes() : null;
+        $autores = $vetos === null ? [] : $this->personas->porIds(array_values(array_unique(array_map(fn (object $v): int => (int) $v->vetada_por, $vetos->items()))));
+
         return view('indicadores::pages.usuarios.index', [
+            'puedeVetar' => $puedeVetar,
+            'vetos' => $vetos,
+            'autores' => $autores,
             ...$this->autorizacion->cascara($request),
             'pestanas' => $this->pestanas->para($request, 'usuarios'),
             'resumen' => array_intersect_key($this->indicadores->resumen(), array_flip($tipos)),
@@ -95,6 +102,15 @@ final class CuentasPorRevisarController
 
         $ficha = $directorio->fichas([$usuario])[$usuario];
 
+        $otra = $puede('seguridad.cuenta.vetar') ? $this->vetos->otraCuenta($usuario) : null;
+        $otraCuenta = null;
+        if ($otra !== null) {
+            [$otroSujeto] = $this->sujeto($otra);
+            if ($otroSujeto !== null && in_array($otroSujeto->tipo, $tipos, true)) {
+                $otraCuenta = ['tipo' => $otroSujeto->tipo, 'url' => route('panel.calificaciones.usuarios.show', $otra)];
+            }
+        }
+
         $impedimentos = $this->acciones->impedimentosParaEliminar($sujeto, $indicador['nivel']);
         $registro = Accion::query()->where('usuario_id', $usuario)->orderByDesc('id')->limit(20)->get();
         $actores = $this->personas->porIds(array_values(array_filter($registro->pluck('actor_usuario_id')->all())));
@@ -109,6 +125,7 @@ final class CuentasPorRevisarController
             'penalizaciones' => $puede('calificaciones.sancion.ver') ? $this->historial->penalizaciones($sujeto) : null,
             'suspendible' => $ficha['suspendible'] && $indicador['nivel'] !== 'vetado',
             'veto' => $this->vetos->vigente($usuario),
+            'otraCuenta' => $otraCuenta,
             'puedeVetar' => $puede('seguridad.cuenta.vetar'),
             'puedeEliminar' => $puede('seguridad.cuenta.eliminar'),
             'puedeEscribir' => $puede('seguridad.cuenta.escribir'),

@@ -2,19 +2,19 @@
 
 namespace App\Dominios\Indicadores\Infraestructura;
 
-use App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web\AccionesDeCuentaController;
-use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
-use App\Dominios\Indicadores\Infraestructura\Console\ReactivarSuspendidasCommand;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
 use App\Dominios\Indicadores\Aplicacion\BorrarIndicadorAlEliminar;
 use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Indicadores\Contratos\FuenteDeCalificaciones;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\PestanasDeConducta;
+use App\Dominios\Indicadores\Infraestructura\Console\ReactivarSuspendidasCommand;
 use App\Dominios\Indicadores\Infraestructura\Console\RecalcularIndicadoresCommand;
+use App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web\AccionesDeCuentaController;
 use App\Dominios\Indicadores\Infraestructura\Http\Controllers\Web\CuentasPorRevisarController;
 use App\Dominios\Indicadores\Infraestructura\Http\Pestanas;
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;

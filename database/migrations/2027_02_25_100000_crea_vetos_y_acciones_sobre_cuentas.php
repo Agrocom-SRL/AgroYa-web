@@ -16,15 +16,21 @@ return new class extends Migration
             $table->unsignedBigInteger('vetada_por');
             $table->dateTime('vetada_en');
             $table->dateTime('vence_en');
+            // A qué vuelve la cuenta al quitar el veto.
+            $table->boolean('estaba_activa')->default(true);
             $table->dateTime('retirado_en')->nullable();
             $table->unsignedBigInteger('retirado_por')->nullable();
             $table->string('motivo_retiro', 255)->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
+            $table->softDeletesDatetime();
         });
         Schema::create('sec_veto_identificadores', function (Blueprint $table) {
             $table->id();
             $table->foreignId('veto_id')->constrained('sec_vetos')->cascadeOnDelete();
             $table->string('clase', 10);
+            $table->string('version', 4);
             $table->char('huella', 64);
             $table->index(['huella'], 'sec_veto_identificadores_huella_index');
         });
@@ -40,7 +46,12 @@ return new class extends Migration
             $table->uuid('clave')->nullable()->unique('ind_acciones_clave_unique');
             $table->dateTime('hasta')->nullable();
             $table->dateTime('cumplida_en')->nullable();
+            // Si el veto fue quien suspendió la ficha.
+            $table->boolean('suspendio')->default(false);
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
+            $table->softDeletesDatetime();
             $table->index(['accion', 'hasta'], 'ind_acciones_accion_hasta_index');
         });
     }

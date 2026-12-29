@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Seguridad\Contratos;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
 /**
  * Veto de una cuenta de las apps (ADR 0116): sus identificadores no pueden volver a registrarse durante 5 años.
  * Solo se guarda su HMAC con la clave de la aplicación.
@@ -18,6 +20,16 @@ interface VetosDeCuentas
     public function vigente(int $usuarioId): ?array;
 
     public function estaVetado(?string $telefono, ?string $correo, ?string $documentoTipo, ?string $documentoNumero): bool;
+
+    /** La cuenta de la otra app de la misma persona, si existe y no está vetada. */
+    public function otraCuenta(int $usuarioId): ?int;
+
+    /**
+     * Los vetos vigentes, sin datos personales: cuenta (número), motivo, quién y fechas.
+     *
+     * @return LengthAwarePaginator<int, \stdClass>
+     */
+    public function vigentes(int $porPagina = 20): LengthAwarePaginator;
 
     /** Borra las huellas de los vetos cumplidos. @return int cuántos vetos terminaron. */
     public function purgar(): int;

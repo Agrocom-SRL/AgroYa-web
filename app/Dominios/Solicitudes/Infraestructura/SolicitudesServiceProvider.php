@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
-use App\Dominios\Solicitudes\Aplicacion\EstadoDeClienteDesdeConducta;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
 use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Solicitudes\Aplicacion\AccionesParaElIndicador;
@@ -10,6 +9,7 @@ use App\Dominios\Solicitudes\Aplicacion\DirectorioDeClientes;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
+use App\Dominios\Solicitudes\Aplicacion\EstadoDeClienteDesdeConducta;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
 use App\Dominios\Solicitudes\Aplicacion\ReenviarClienteSiEstaCompleto;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;

@@ -555,3 +555,11 @@ $C exec app php artisan agroya:limpiar-base              # pide escribir el nomb
 **Nunca lo corras contra producción sin confirmar primero el nombre de la base que vas a vaciar**:
 no hay respaldo de lo que este comando borra, porque es justamente el reseteo de datos de prueba
 que la excepción del invariante 15 permite mientras no haya datos reales.
+
+## Clave de las cuentas vetadas (ADR 0116)
+
+Las huellas de los celulares, correos y documentos vetados se calculan con una clave derivada de `VETOS_CLAVE` (variable **nueva y opcional**) o, si no está, de `APP_KEY`. Sin las claves con las que se calcularon, los vetos dejan de reconocerse y no se pueden recalcular.
+
+- Lo recomendado en producción es definir `VETOS_CLAVE` (32 bytes aleatorios) una sola vez, guardarla con los demás secretos y no rotarla. Los vetos hechos antes, con `APP_KEY`, siguen valiendo.
+- Al rotar `APP_KEY`, la clave anterior va en `APP_PREVIOUS_KEYS`.
+- Si `VETOS_CLAVE` se cambia, los vetos hechos con la anterior dejan de reconocerse.

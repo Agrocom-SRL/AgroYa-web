@@ -56,7 +56,8 @@ final class Esquema
             fn (string $nombre): array => match ($nombre) {
                 'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
                 // La factory de cuentas llena `contrasena_cambiada_en` (ADR 0083): toda prueba con cuentas la necesita.
-                'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios', 'crea_sec_contactos_referencia'],
+                // Registrar o cambiar un celular o correo consulta las huellas vetadas (ADR 0116).
+                'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios', 'crea_sec_contactos_referencia', 'crea_vetos_y_acciones_sobre_cuentas'],
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table', 'agrega_silencio_a_ntf_preferencias_avisos'],
                 'create_ntf_preferencias_avisos_table' => [$nombre, 'agrega_silencio_a_ntf_preferencias_avisos'],

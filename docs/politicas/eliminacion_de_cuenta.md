@@ -35,7 +35,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 
 | Dato | Qué pasa |
 |---|---|
-| Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres |
+| Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres, salvo en una cuenta vetada (ADR 0116) |
 | Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
 | Mensajes y fotos que enviaste al chat | Se borra el texto y se borran las fotos (también de la nube); los de la otra parte siguen en su historial hasta que vence la retención del servicio |
 | Fotos del avance que subiste (ADR 0104) | Se borran, con sus archivos. Eliminar la cuenta del cliente no borra las que subió el operador: siguen hasta que vence la retención del servicio |

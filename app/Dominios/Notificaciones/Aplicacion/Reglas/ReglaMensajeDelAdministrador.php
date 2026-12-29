@@ -2,13 +2,13 @@
 
 namespace App\Dominios\Notificaciones\Aplicacion\Reglas;
 
+use App\Dominios\Compartido\Contratos\Eventos\MensajeDelAdministradorEnviado;
 use App\Dominios\Notificaciones\Dominio\Destinatario;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use InvalidArgumentException;
-use App\Dominios\Compartido\Contratos\Eventos\MensajeDelAdministradorEnviado;
 
 final class ReglaMensajeDelAdministrador implements ReglaNotificacion
 {
