@@ -18,7 +18,15 @@ final readonly class DatosProveedor
         public string $disponibilidad = 'disponible',
         /** Teléfono del proveedor: dato de contacto, solo para quien tiene un servicio adjudicado con él. */
         public ?string $telefono = null,
+        /** Marca «equipo Agrocom» (ADR 0119). Es interna: no se entrega a la API ni a las apps. */
+        public bool $esDeAgrocom = false,
     ) {}
+
+    /** Va primero en las oleadas de avisos y en el orden recomendado: el proveedor `propio` y los del equipo Agrocom. */
+    public function tienePrioridad(): bool
+    {
+        return $this->tipo === 'propio' || $this->esDeAgrocom;
+    }
 
     /** Los estados de la cuenta que ven el mapa y el detalle de las solicitudes abiertas (ADR 0094); ofertar exige `aprobado`. */
     public const ESTADOS_QUE_VEN_EL_MERCADO = ['aprobado', 'pendiente', 'rechazado'];

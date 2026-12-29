@@ -1127,6 +1127,25 @@ test('la justificación del precio tiene un máximo de 500 caracteres en todas l
     }
 });
 
+test('el comparador pone primero al equipo Agrocom sin decirlo (ADR 0119)', function () {
+    negMundo();
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'independiente', 'Proveedor Ocho', 'aprobado', esDeAgrocom: true),
+        ],
+        [],
+    ));
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '110');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '118');
+
+    $filas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+
+    expect(array_column($filas, 'proveedor_id'))->toBe([8, 7])
+        ->and(strtolower(json_encode($filas, JSON_THROW_ON_ERROR)))->not->toContain('agrocom');
+});
+
 test('el comparador ordena y filtra en el servidor sin exponer contacto', function () {
     negMundo();
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(

@@ -55,6 +55,8 @@ final class ProveedoresController
 
     private const PERMISO_CAMBIAR_CORREO = 'proveedores.proveedor.cambiar_correo';
 
+    private const PERMISO_MARCAR_AGROCOM = 'proveedores.operador.marcar_agrocom';
+
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
     /**
@@ -82,6 +84,7 @@ final class ProveedoresController
         return view('proveedores::pages.proveedores.create', [
             ...$this->autorizacion->cascara($request),
             'tipos' => [TipoProveedor::Independiente],
+            'puedeMarcarAgrocom' => $this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM),
         ]);
     }
 
@@ -96,6 +99,7 @@ final class ProveedoresController
         // RegistrarProveedor::ejecutar() a partir de nombres + apellidos — no este controlador.
         $datos = $request->validated();
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
+        abort_if(! empty($datos['es_de_agrocom']) && ! $this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM), 403);
 
         try {
             $proveedor = $registrar->ejecutar($datos);

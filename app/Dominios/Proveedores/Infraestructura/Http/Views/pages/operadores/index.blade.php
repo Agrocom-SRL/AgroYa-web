@@ -62,7 +62,7 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado', 'orden'])
+                $filtrosPanelActivos = collect(['estado', 'equipo', 'orden'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
@@ -84,6 +84,14 @@
                             :label="__('proveedores.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
+                            :placeholder="__('proveedores.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="equipo"
+                            id="filtro-equipo"
+                            :label="__('proveedores.agrocom.filtro')"
+                            :options="['agrocom' => __('proveedores.agrocom.equipo'), 'otros' => __('proveedores.agrocom.filtro_otros')]"
+                            :value="$filtros['equipo']"
                             :placeholder="__('proveedores.filtro_todos')"
                         />
                         <x-atoms.select
@@ -137,6 +145,9 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? ($proveedores[$fila->proveedor_id] ?? "#{$fila->usuario_id}") }}</span>
+                                @if (($proveedoresObjetos[$fila->proveedor_id]->es_de_agrocom ?? false) || ($proveedoresObjetos[$fila->proveedor_id]->tipo->value ?? null) === 'propio')
+                                    <x-atoms.badge variant="primary-2">{{ __('proveedores.agrocom.equipo') }}</x-atoms.badge>
+                                @endif
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
