@@ -7005,7 +7005,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '422':
-          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.'
+          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno); en ese caso la copia queda en `borrador`.'
           content:
             application/json:
               schema:
@@ -12028,7 +12028,7 @@ components:
             - prioridad_baja
             - suspension_propuesta
             - revision
-          example: prioridad_baja
+          example: aviso
         nivel_resultante:
           type: string
           enum:
@@ -12319,7 +12319,7 @@ components:
           example: 0
         publicacion_limitada:
           type: boolean
-          description: 'Verdadero si la publicación de solicitudes está limitada hasta una revisión por calificación baja (política de calificación).'
+          description: 'Obsoleto desde el ADR 0113: siempre falso, la calificación ya no limita la publicación.'
           example: false
         contactos:
           type: array

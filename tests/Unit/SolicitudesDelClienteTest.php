@@ -260,6 +260,16 @@ test('abrir congela el monto estimado con el precio propuesto, no fija vigencia 
     Event::assertDispatched(SolicitudAbierta::class, fn (SolicitudAbierta $e): bool => $e->solicitudId === $solicitud->id);
 });
 
+test('un cliente con promedio bajo publica como cualquiera, aunque lleve meses con el aviso (ADR 0113)', function () {
+    [$cliente, $terreno] = clienteConTerreno(USUARIO_ANA, '100');
+    DB::table('sol_clientes')->where('id', $cliente)->update([
+        'calificacion_promedio' => '1.50', 'calificaciones_conteo' => 25, 'aviso_calificacion_en' => now()->subDays(90),
+    ]);
+    [$solicitud] = app(CrearSolicitud::class)->ejecutar(USUARIO_ANA, datosSolicitud($terreno));
+
+    expect(app(PublicarSolicitud::class)->ejecutar(USUARIO_ANA, $solicitud->id)->estado)->toBe(EstadoSolicitud::Abierta);
+});
+
 test('abrir exige precio propuesto y teléfono en la cuenta', function () {
     [$cliente, $terreno] = clienteConTerreno(USUARIO_ANA);
     [$sinPrecio] = app(CrearSolicitud::class)->ejecutar(USUARIO_ANA, datosSolicitud($terreno, ['precio_ha_propuesto' => null]));
