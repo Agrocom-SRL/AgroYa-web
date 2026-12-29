@@ -44,6 +44,9 @@ use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
 
+// El CI no compila los assets.
+beforeEach(fn () => $this->withoutVite());
+
 function panelDeAcciones(object $prueba, array $permisos, array $menu = [], bool $conMemoria = false): void
 {
     app()->instance(AutorizacionPanelWeb::class, new class($permisos, $menu) implements AutorizacionPanelWeb
