@@ -10,8 +10,9 @@ El administrador solo se entera de un registro, un envío a revisión, un ticket
 
 ## Decisión
 
-El correo es un canal más del motor de avisos (ADR 0025), no un sistema paralelo: sale de las mismas reglas, solo para avisos dirigidos al rol administrador y de algo por revisar o atender (registro de cliente u operador, documentos, dron, cambio de datos, ticket y su respuesta, reclamo abierto, respondido o apelado, reporte del chat, calificación reportada, restricción propuesta y evidencia o apelación recibida). Los hechos que no tenían aviso lo tienen ahora, también en la campana.
+El correo es un canal más del motor de avisos (ADR 0025), no un sistema paralelo: sale de las mismas reglas, solo para avisos dirigidos al rol administrador y de algo por revisar o atender (registro de cliente u operador, documentos, dron, cambio de datos, ticket, su respuesta y su reapertura por la persona, reclamo abierto, respondido o apelado, reporte del chat, calificación reportada, restricción propuesta y evidencia o apelación recibida). Los hechos que no tenían aviso lo tienen ahora, también en la campana.
 
+- **Soporte.** Toda vez que la persona pide ayuda sale un correo. Cerrar un ticket o retirar un reclamo no la piden y no llevan correo.
 - **Destino.** Configuración › Correo: interruptor y lista de correos. Sin lista, van a los administradores activos con correo.
 - **Agrupación.** Lo que una cuenta manda a revisión se junta durante 5 minutos en un solo correo (`ntf_correos_administrador`, con `clave` única; job único por grupo). El resto sale de inmediato.
 - **Sin destinatario.** Las filas quedan pendientes y Configuración › Correo lo avisa.
