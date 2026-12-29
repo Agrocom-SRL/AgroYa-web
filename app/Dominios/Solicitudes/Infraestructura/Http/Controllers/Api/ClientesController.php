@@ -42,7 +42,7 @@ final class ClientesController
     {
         abort_unless($this->identidad->tienePermiso($request, 'solicitudes.cliente.gestionar'), 403, __('aprobacion.errores.sin_permiso'));
 
-        $cliente = Cliente::query()->with('contactos')->where('usuario_id', (int) Auth::guard('sanctum')->id())->first();
+        $cliente = Cliente::query()->where('usuario_id', (int) Auth::guard('sanctum')->id())->first();
 
         abort_if($cliente === null, 404, __('solicitudes.errores.sin_cliente'));
 

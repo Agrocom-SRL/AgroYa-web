@@ -27,7 +27,6 @@ final class RegistrarClientePorCelular
     public function __construct(
         private readonly RegistroPorCelular $celular,
         private readonly RegistroCuentas $cuentas,
-        private readonly GestionarContactos $contactos,
         private readonly MaquinaEstadosCliente $estados,
     ) {}
 
@@ -71,11 +70,9 @@ final class RegistrarClientePorCelular
                 'updated_by' => $usuarioId,
             ], $usuarioId);
 
-            $this->contactos->registrarIniciales($cliente, []);
-
             $sesion = $this->celular->abrirSesion($usuarioId, $datos['uuid_dispositivo'], $datos['nombre_dispositivo'] ?? null);
 
-            return ['cliente' => $cliente->refresh()->load('contactos'), 'sesion' => $sesion];
+            return ['cliente' => $cliente->refresh(), 'sesion' => $sesion];
         });
     }
 

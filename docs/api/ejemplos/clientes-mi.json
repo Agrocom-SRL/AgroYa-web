@@ -20,8 +20,7 @@
                 "calificacion_promedio": "0.00",
                 "calificaciones_conteo": 0,
                 "publicacion_limitada": false,
-                "aviso_calificacion": false,
-                "contactos": []
+                "aviso_calificacion": false
             }
         }
     }

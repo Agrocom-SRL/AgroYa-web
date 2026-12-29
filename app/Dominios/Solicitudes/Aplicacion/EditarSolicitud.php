@@ -120,7 +120,7 @@ final class EditarSolicitud
             return $actual;
         });
 
-        return $editada->load(['terreno', 'contacto', 'historial']);
+        return $editada->load(['terreno', 'historial']);
     }
 
     /** El proveedor que rescindió la cancelada de la que esta es copia (ADR 0064): no recibe el aviso de «nueva solicitud». */
@@ -162,6 +162,7 @@ final class EditarSolicitud
             'disposicion_lotes' => $solicitud->disposicion_lotes?->value,
             'amplia_a_otros_departamentos' => (bool) $solicitud->amplia_a_otros_departamentos,
             'observaciones' => $this->texto($solicitud->observaciones),
+            'detalle_hectareas' => $this->texto($solicitud->detalle_hectareas),
             'precio_ha_propuesto' => $this->decimal($solicitud->precio_ha_propuesto),
             'justificacion_precio' => TextoLibre::sanear($solicitud->justificacion_precio),
         ];

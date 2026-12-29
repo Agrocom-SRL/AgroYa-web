@@ -3,10 +3,10 @@
 namespace App\Dominios\Solicitudes\Infraestructura;
 
 use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +15,8 @@ use Illuminate\Support\Carbon;
 /** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
 final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
 {
-    public function __construct(private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
+    public function __construct(
+        private readonly LecturaContactosDeReferencia $contactos, private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
 
     public function delProveedor(?int $proveedorId, array $equipoIds): array
     {
@@ -68,7 +69,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 ->orWhere(fn (Builder $rescindida) => $rescindida
                     ->where('estado', EstadoSolicitud::Cancelada->value)
                     ->whereNotNull('rescindida_por')))
-            ->with(['terreno', 'cliente', 'contacto', 'reprogramacionPendiente', 'rescisionMutuaPendiente']);
+            ->with(['terreno', 'cliente', 'reprogramacionPendiente', 'rescisionMutuaPendiente']);
     }
 
     /**
@@ -80,6 +81,8 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
         // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
         // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
         $calificaciones = $this->calificaciones->delProveedor($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $solicitud->calificableDesde()])->all());
+
+        $contactos = $this->contactos->deCuentas(array_values($solicitudes->map(fn (SolicitudServicio $solicitud): int => $solicitud->cliente->usuario_id)->unique()->all()));
 
         return $solicitudes
             ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
@@ -111,9 +114,10 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 precioHaAcordado: $solicitud->precio_ha_acordado,
                 hectareasEjecutadas: $solicitud->hectareas_ejecutadas,
                 porcentajeAvance: $solicitud->porcentaje_avance,
-                // El contacto del cliente se entrega solo con el servicio adjudicado (§3.4): la persona
-                // elegida y, sin ella (solicitudes anteriores a los contactos), el cliente mismo.
-                contacto: $this->contactoDe($solicitud),
+                // El cliente, su teléfono y sus contactos de referencia se entregan solo con el servicio adjudicado (§3.4).
+                contacto: ['nombre' => $solicitud->cliente->razon_social, 'telefono' => $solicitud->cliente->telefono],
+                contactosDeReferencia: $contactos[$solicitud->cliente->usuario_id] ?? [],
+                detalleHectareas: $solicitud->detalle_hectareas,
                 rescindidaPor: $solicitud->rescindida_por?->value,
                 // Quien rescindió ve su propio motivo (y las dos partes si fue de mutuo acuerdo); la contraparte, no (decisión del 21/12/2026).
                 motivoRescision: in_array($solicitud->rescindida_por?->value, ['proveedor', 'mutuo'], true) ? $solicitud->motivo_rescision : null,
@@ -131,23 +135,5 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 rescisionMutuaPendiente: PropuestasPendientes::rescisionMutua($solicitud),
             ))
             ->all();
-    }
-
-    /** @return array{nombre: string, telefono: string|null, cargo: string|null, empresa: string|null} */
-    private function contactoDe(SolicitudServicio $solicitud): array
-    {
-        $cliente = $solicitud->cliente;
-        $contacto = $solicitud->contacto;
-
-        if ($contacto === null) {
-            return ['nombre' => $cliente->razon_social, 'telefono' => $cliente->telefono, 'cargo' => null, 'empresa' => null];
-        }
-
-        return [
-            'nombre' => $contacto->nombre,
-            'telefono' => $contacto->telefono,
-            'cargo' => $contacto->cargo,
-            'empresa' => $cliente->tipo === TipoCliente::Empresa ? $cliente->razon_social : null,
-        ];
     }
 }

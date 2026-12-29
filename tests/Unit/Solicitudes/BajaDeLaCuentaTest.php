@@ -45,7 +45,7 @@ function bcMundo(): void
         'create_cal_moderaciones_table',
         'agrega_republicacion_a_sol_solicitudes_servicio',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         ...Esquema::PENALIZACIONES,
     ]);
 

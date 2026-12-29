@@ -113,6 +113,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
             disposicionLotes: $solicitud->disposicion_lotes?->value,
+            detalleHectareas: $solicitud->detalle_hectareas,
             categoriaCultivo: $solicitud->cultivo === null ? null : ($categorias[mb_strtolower($solicitud->cultivo)] ?? null),
             ampliaAOtrosDepartamentos: (bool) $solicitud->amplia_a_otros_departamentos,
             clienteId: $solicitud->cliente_id,

@@ -41,7 +41,7 @@ function insumoEsquemaConTerreno(array $terreno = []): int
         'create_sol_solicitud_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',

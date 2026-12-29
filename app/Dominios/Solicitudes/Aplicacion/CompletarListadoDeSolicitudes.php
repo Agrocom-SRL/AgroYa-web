@@ -6,6 +6,7 @@ use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
 /**
@@ -21,6 +22,7 @@ final class CompletarListadoDeSolicitudes
         private readonly OfertasVigentesPorSolicitud $ofertas,
         private readonly PuntajesDelClienteEnSolicitudes $puntajes,
         private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones,
+        private readonly LecturaContactosDeReferencia $contactos,
     ) {}
 
     /**
@@ -62,6 +64,7 @@ final class CompletarListadoDeSolicitudes
                 'proveedor_nombre' => $proveedor->razonSocial,
                 'proveedor_telefono' => $proveedor->telefono,
             ]);
+            $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId);
             $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
             $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
@@ -79,6 +82,21 @@ final class CompletarListadoDeSolicitudes
 
         foreach ($solicitudes as $solicitud) {
             $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
+        }
+    }
+
+    /** Los contactos del operador viajan solo con la solicitud adjudicada (ADR 0109). */
+    public function soloContactos(SolicitudServicio $solicitud): void
+    {
+        $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : $this->proveedores->proveedor($solicitud->proveedor_id);
+
+        $this->adjuntarContactos($solicitud, $proveedor?->usuarioTitularId);
+    }
+
+    private function adjuntarContactos(SolicitudServicio $solicitud, ?int $usuarioId): void
+    {
+        if ($solicitud->oferta_adjudicada_id !== null && $usuarioId !== null) {
+            $solicitud->setAttribute('contactos_del_operador', $this->contactos->deCuentas([$usuarioId])[$usuarioId] ?? []);
         }
     }
 

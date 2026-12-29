@@ -37,11 +37,13 @@ use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
@@ -49,16 +51,20 @@ use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
+use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CambiarPrecioRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -102,7 +108,7 @@ function negMundo(): void
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
         'create_cal_penalizaciones_table',
@@ -1457,4 +1463,56 @@ test('un operador en espera conserva su negociación en curso: el cliente le adj
     app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
 
     expect(negEstado($solicitud))->toBe('adjudicada');
+});
+
+// ADR 0109: los contactos de referencia son datos de terceros y no salen antes de adjudicar.
+test('los contactos de referencia no viajan en el mercado, las ofertas ni el chat y aparecen solo al adjudicar', function () {
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table']);
+    $usuarioDelProveedor = (int) app(LecturaProveedores::class)->proveedor(7)->usuarioTitularId;
+    foreach ([NEG_CLIENTE => '+59176000001', $usuarioDelProveedor => '+59176000002'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => "Referencia {$telefono}", 'telefono' => $telefono]);
+    }
+
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+
+    $fila = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($fila);
+
+    $antes = json_encode([
+        app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, []),
+        app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $solicitud),
+        app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud),
+        app(ConsultarOfertas::class)->delProveedor(NEG_TITULAR_7),
+        (new SolicitudServicioResource($fila))->resolve(),
+    ], JSON_THROW_ON_ERROR);
+
+    expect($antes)->not->toContain('76000001')->not->toContain('76000002')
+        // El operador ni siquiera abre el chat antes de adjudicar.
+        ->and(negCodigo(fn () => app(Mensajeria::class)->listar(NEG_TITULAR_7, $solicitud, null, 50)))->toBe('solicitud_ajena:404');
+
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, (int) DB::table('neg_ofertas')->where('solicitud_id', $solicitud)->value('id'));
+
+    $adjudicada = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($adjudicada);
+    $servicio = app(LecturaServiciosDelProveedor::class)->delProveedor(7, [])[0];
+
+    expect($adjudicada->getAttributes()['contactos_del_operador'][0]['telefono'])->toBe('+59176000002')
+        ->and($servicio->contactosDeReferencia[0]['telefono'])->toBe('+59176000001');
+});
+
+test('los contactos de referencia solo se leen donde la regla de visibilidad lo permite', function () {
+    $lectores = collect(File::allFiles(app_path()))
+        ->filter(fn ($archivo): bool => str_contains($archivo->getContents(), 'LecturaContactosDeReferencia'))
+        ->map(fn ($archivo): string => $archivo->getFilename())->sort()->values()->all();
+
+    expect($lectores)->toBe([
+        'CompletarListadoDeSolicitudes.php',
+        'LecturaContactosDeReferencia.php',
+        'LecturaContactosDeReferenciaEloquent.php',
+        'LecturaServiciosDelProveedorEloquent.php',
+        'SeguridadServiceProvider.php',
+        'contactos-referencia.blade.php',
+    ]);
 });

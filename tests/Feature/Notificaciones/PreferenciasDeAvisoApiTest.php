@@ -43,7 +43,7 @@ beforeEach(function () {
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_neg_ofertas_table',
         'create_neg_preferencias_table',

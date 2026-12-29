@@ -25,19 +25,18 @@ function ecMundo(): void
         'create_prv_proveedores_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_flo_drones_table',
         'create_prv_documentos_table',
         'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
     ]);
 
-    foreach (['ver_documentos', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['ver_documentos', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => EC_USUARIO, 'tipo' => 'empresa', 'razon_social' => 'Agro Antelo SRL', 'documento_fiscal' => '1020304050', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('sol_cliente_contactos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Marta Soliz', 'telefono' => '70099999', 'es_principal' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     foreach ([[1, 'Lote norte'], [2, 'Lote sur']] as [$id, $nombre]) {
         DB::table('sol_terrenos')->insert([
@@ -57,7 +56,7 @@ function ecSolicitud(int $id, int $terreno, string $estado): void
     DB::table('sol_solicitudes_servicio')->insert([
         'id' => $id, 'uuid_cliente' => "00000000-0000-4000-8000-00000000000{$id}", 'cliente_id' => 1, 'terreno_id' => $terreno, 'tipo_aplicacion' => 'fumigacion',
         'hectareas_solicitadas' => '10.0000', 'producto_indicado' => 'Glifosato', 'ventana_desde' => '2026-12-01', 'ventana_hasta' => '2026-12-10',
-        'observaciones' => 'Llamar antes de llegar', 'estado' => $estado, 'contacto_id' => 1, 'created_at' => now(), 'updated_at' => now(),
+        'observaciones' => 'Llamar antes de llegar', 'estado' => $estado, 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
@@ -89,7 +88,6 @@ it('al ejecutar borra la empresa, los contactos, los terrenos sin servicio y las
 
     $cliente = DB::table('sol_clientes')->first();
     expect($cliente->razon_social)->toBe('Cuenta eliminada')->and($cliente->documento_fiscal)->toBeNull()->and($cliente->telefono)->toBeNull();
-    expect(DB::table('sol_cliente_contactos')->count())->toBe(0);
     expect(DB::table('sol_terreno_fotos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('terrenos/1/foto.jpg');
 
@@ -102,7 +100,7 @@ it('al ejecutar borra la empresa, los contactos, los terrenos sin servicio y las
     // El servicio se conserva como registro del resultado, sin sus observaciones ni el contacto.
     $servicio = DB::table('sol_solicitudes_servicio')->first();
     expect($servicio->estado)->toBe('finalizada')->and($servicio->hectareas_solicitadas)->toEqual('10.0000')
-        ->and($servicio->observaciones)->toBeNull()->and($servicio->contacto_id)->toBeNull();
+        ->and($servicio->observaciones)->toBeNull();
 });
 
 it('anonimizar dos veces deja lo mismo', function () {

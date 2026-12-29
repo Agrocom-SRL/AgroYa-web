@@ -92,7 +92,6 @@ final class SolicitudesController
                 properties: [
                     new OA\Property(property: 'uuid_cliente', type: 'string', format: 'uuid'),
                     new OA\Property(property: 'terreno_id', type: 'integer', example: 12),
-                    new OA\Property(property: 'contacto_id', description: 'Contacto de referencia (uno de `GET /api/clientes/mi/contactos`). Opcional: una empresa que no elige usa su contacto principal.', type: 'integer', nullable: true, example: 7),
                     new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
                     new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '80'),
                     new OA\Property(property: 'cultivo', type: 'string', nullable: true),
@@ -109,6 +108,7 @@ final class SolicitudesController
                     new OA\Property(property: 'amplia_a_otros_departamentos', description: 'Abre la solicitud a operadores de otros departamentos. Por defecto false.', type: 'boolean', nullable: true),
                     new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                     new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true),
+                    new OA\Property(property: 'detalle_hectareas', description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.', type: 'string', maxLength: 500, nullable: true),
                     new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                     new OA\Property(property: 'precio_ha_propuesto', type: 'string', nullable: true, example: '125'),
                     new OA\Property(property: 'justificacion_precio', description: 'Opcional, hasta 500 caracteres: por qué propones ese precio. Lo ve el proveedor.', type: 'string', nullable: true),
@@ -123,7 +123,7 @@ final class SolicitudesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'El terreno no existe o es de otro cliente.'),
-            new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(CrearSolicitudRequest $request): JsonResponse
@@ -136,7 +136,7 @@ final class SolicitudesController
             return RechazoDeDominio::respuesta($excepcion);
         }
 
-        $solicitud->load(['terreno', 'contacto', 'historial']);
+        $solicitud->load(['terreno', 'historial']);
 
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)], $creada ? 201 : 200);
     }
@@ -223,6 +223,7 @@ final class SolicitudesController
         try {
             $solicitud = $this->obtener->ejecutar($this->usuarioId(), $id);
             $this->completar->soloCalificacion([$solicitud]);
+            $this->completar->soloContactos($solicitud);
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }
@@ -261,6 +262,7 @@ final class SolicitudesController
                 new OA\Property(property: 'amplia_a_otros_departamentos', type: 'boolean'),
                 new OA\Property(property: 'limpieza', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                 new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). Cambio menor: no cierra las ofertas vigentes.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true),
+                new OA\Property(property: 'detalle_hectareas', description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.', type: 'string', maxLength: 500, nullable: true),
                 new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                 new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '130'),
                 new OA\Property(property: 'justificacion_precio', type: 'string', nullable: true),
@@ -271,7 +273,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.',
+                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno e historial.',
                 content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object'),
             ),
             new OA\Response(response: 401, description: 'Sin token de dispositivo.'),
