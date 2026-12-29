@@ -1,13 +1,16 @@
 <?php
 
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
+use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use Database\Seeders\Catalogo\SeguridadSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -65,7 +68,7 @@ beforeEach(function () {
 });
 
 /** Inserta una fila llenando solo lo obligatorio que no se indique. */
-function fila(string $tabla, array $datos): int
+function filaDeEliminacion(string $tabla, array $datos): int
 {
     foreach (Schema::getColumns($tabla) as $columna) {
         if ($columna['nullable'] || $columna['default'] !== null || $columna['auto_increment'] || array_key_exists($columna['name'], $datos)) {
@@ -93,34 +96,34 @@ function cuentaConDatos(string $tipo): SecUser
     $id = $usuario->id;
 
     if ($usuario->persona_id === null) {
-        $persona = fila('sec_personas', ['documento_numero' => '9988776', 'nombres' => 'Zulema', 'apellidos' => 'Quiroga']);
+        $persona = filaDeEliminacion('sec_personas', ['documento_numero' => '9988776', 'nombres' => 'Zulema', 'apellidos' => 'Quiroga']);
         DB::table('sec_usuarios')->where('id', $id)->update(['persona_id' => $persona]);
     }
 
     if ($tipo === 'cliente') {
-        $terreno = fila('sol_terrenos', ['cliente_id' => $ficha->id]);
-        fila('sol_terreno_fotos', ['terreno_id' => $terreno, 'archivo' => 'a.jpg']);
-        $solicitud = fila('sol_solicitudes_servicio', ['cliente_id' => $ficha->id, 'terreno_id' => $terreno, 'estado' => 'finalizada']);
+        $terreno = filaDeEliminacion('sol_terrenos', ['cliente_id' => $ficha->id]);
+        filaDeEliminacion('sol_terreno_fotos', ['terreno_id' => $terreno, 'archivo' => 'a.jpg']);
+        $solicitud = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => $ficha->id, 'terreno_id' => $terreno, 'estado' => 'finalizada']);
     } else {
-        $dron = fila('flo_drones', ['dueno_proveedor_id' => $ficha->id]);
-        fila('flo_dron_fotos', ['dron_id' => $dron, 'archivo' => 'b.jpg']);
-        fila('ver_documentos', ['sujeto_tipo' => 'dron', 'sujeto_id' => $dron, 'archivo_ref' => 'c.jpg']);
-        $solicitud = fila('sol_solicitudes_servicio', ['cliente_id' => fila('sol_clientes', ['usuario_id' => 999]), 'estado' => 'finalizada']);
-        fila('neg_ofertas', ['proveedor_id' => $ficha->id, 'solicitud_id' => $solicitud, 'estado' => 'aceptada']);
+        $dron = filaDeEliminacion('flo_drones', ['dueno_proveedor_id' => $ficha->id]);
+        filaDeEliminacion('flo_dron_fotos', ['dron_id' => $dron, 'archivo' => 'b.jpg']);
+        filaDeEliminacion('ver_documentos', ['sujeto_tipo' => 'dron', 'sujeto_id' => $dron, 'archivo_ref' => 'c.jpg']);
+        $solicitud = filaDeEliminacion('sol_solicitudes_servicio', ['cliente_id' => filaDeEliminacion('sol_clientes', ['usuario_id' => 999]), 'estado' => 'finalizada']);
+        filaDeEliminacion('neg_ofertas', ['proveedor_id' => $ficha->id, 'solicitud_id' => $solicitud, 'estado' => 'aceptada']);
     }
 
-    fila('neg_mensajes', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'tipo' => 'texto', 'texto' => 'Zulema escribe']);
-    fila('neg_mensajes', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'tipo' => 'foto', 'archivo' => 'd.jpg']);
-    fila('sol_solicitud_avances', ['solicitud_id' => $solicitud, 'archivo' => 'e.jpg', 'autor_usuario_id' => $id]);
-    $ticket = fila('sop_tickets', ['usuario_id' => $id, 'asunto' => 'Zulema', 'detalle' => 'Zulema']);
-    $mensaje = fila('sop_mensajes', ['ticket_id' => $ticket, 'autor_usuario_id' => $id, 'texto' => 'Zulema']);
-    fila('sop_adjuntos', ['ticket_id' => $ticket, 'mensaje_id' => $mensaje, 'archivo' => 'f.jpg']);
-    $reclamo = fila('rcl_reclamos', ['abierta_por_usuario_id' => $id, 'solicitud_id' => $solicitud, 'estado' => 'resuelta', 'detalle' => 'Zulema']);
-    fila('rcl_mensajes', ['reclamo_id' => $reclamo, 'autor_usuario_id' => $id, 'texto' => 'Zulema']);
-    fila('cal_calificaciones', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'comentario' => 'Zulema']);
-    fila('cal_penalizaciones', ['autor_usuario_id' => $id, 'cuenta_usuario_id' => $id, 'solicitud_id' => $solicitud, 'motivo' => 'Zulema']);
-    fila('ntf_notificaciones', ['usuario_id' => $id]);
-    fila('sec_contactos_referencia', ['usuario_id' => $id, 'nombre' => 'Zulema']);
+    filaDeEliminacion('neg_mensajes', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'tipo' => 'texto', 'texto' => 'Zulema escribe']);
+    filaDeEliminacion('neg_mensajes', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'tipo' => 'foto', 'archivo' => 'd.jpg']);
+    filaDeEliminacion('sol_solicitud_avances', ['solicitud_id' => $solicitud, 'archivo' => 'e.jpg', 'autor_usuario_id' => $id]);
+    $ticket = filaDeEliminacion('sop_tickets', ['usuario_id' => $id, 'asunto' => 'Zulema', 'detalle' => 'Zulema']);
+    $mensaje = filaDeEliminacion('sop_mensajes', ['ticket_id' => $ticket, 'autor_usuario_id' => $id, 'texto' => 'Zulema']);
+    filaDeEliminacion('sop_adjuntos', ['ticket_id' => $ticket, 'mensaje_id' => $mensaje, 'archivo' => 'f.jpg']);
+    $reclamo = filaDeEliminacion('rcl_reclamos', ['abierta_por_usuario_id' => $id, 'solicitud_id' => $solicitud, 'estado' => 'resuelta', 'detalle' => 'Zulema']);
+    filaDeEliminacion('rcl_mensajes', ['reclamo_id' => $reclamo, 'autor_usuario_id' => $id, 'texto' => 'Zulema']);
+    filaDeEliminacion('cal_calificaciones', ['autor_usuario_id' => $id, 'solicitud_id' => $solicitud, 'comentario' => 'Zulema']);
+    filaDeEliminacion('cal_penalizaciones', ['autor_usuario_id' => $id, 'cuenta_usuario_id' => $id, 'solicitud_id' => $solicitud, 'motivo' => 'Zulema']);
+    filaDeEliminacion('ntf_notificaciones', ['usuario_id' => $id]);
+    filaDeEliminacion('sec_contactos_referencia', ['usuario_id' => $id, 'nombre' => 'Zulema']);
     Schema::enableForeignKeyConstraints();
 
     return $usuario;
@@ -216,4 +219,103 @@ it('el código no nombra columnas que las migraciones retiraron de todas las tab
     }
 
     expect($usos)->toBe([]);
+});
+
+/** Registro real por celular: token de verificación ya confirmado y el endpoint de la app. */
+function registrarYVerificarPorCelular(string $app, string $correo = 'zulema@correo.test'): SecUser
+{
+    config(['verificacion.celular.activo' => true]);
+    $token = Str::random(40);
+    SecVerificacionDeTelefono::query()->create([
+        'uuid' => (string) Str::uuid(), 'correo' => $correo, 'app' => $app, 'canal' => 'correo', 'intentos' => 0,
+        'codigo_hash' => str_repeat('a', 64), 'vence_en' => now()->addMinutes(10), 'verificada_en' => now(),
+        'token_hash' => TokensDeVerificacionDeTelefono::hash($token), 'token_vence_en' => now()->addMinutes(30),
+    ]);
+    app('auth')->forgetGuards();
+
+    test()->postJson($app === 'cliente' ? '/api/clientes/registro-por-celular' : '/api/proveedores/registro-por-celular', [
+        'token_de_verificacion' => $token, 'telefono' => '+59170012345', 'nombre' => 'Zulema', 'apellido' => 'Quiroga',
+        'empresa' => 'Agro Quiroga', 'documento_identidad' => ['numero' => '9988776'], 'mayor_de_edad' => true,
+        'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
+        'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
+        'uuid_dispositivo' => (string) Str::uuid(),
+    ])->assertStatus(201);
+
+    return SecUser::query()->where('email', $correo)->where('tipo_cuenta', $app)->firstOrFail();
+}
+
+/** @return list<string> columnas donde sigue apareciendo algún dato de la persona */
+function restosPersonales(): array
+{
+    // Excepciones declaradas en la política de eliminación, «Qué se conserva».
+    $declaradas = [
+        // Nota libre de la oferta: queda en el historial de la negociación.
+        'neg_ofertas.nota',
+        // Ticket enviado desde la web pública: se borra a los 12 meses de cerrarse.
+        'sop_tickets.contacto_nombre', 'sop_tickets.contacto_correo', 'sop_tickets.contacto_celular',
+    ];
+    $restos = [];
+
+    foreach (Schema::getTableListing(schemaQualified: false) as $tabla) {
+        foreach (DB::table($tabla)->get() as $registro) {
+            foreach ((array) $registro as $columna => $valor) {
+                if (is_string($valor) && preg_match('/zulema|quiroga|9988776|70012345|@correo\.test/iu', $valor) === 1) {
+                    $restos["{$tabla}.{$columna}"] = true;
+                }
+            }
+        }
+    }
+
+    return array_values(array_diff(array_keys($restos), $declaradas));
+}
+
+function eliminarYVencer(SecUser ...$cuentas): void
+{
+    foreach ($cuentas as $cuenta) {
+        pedirEliminacionVigente($cuenta);
+    }
+
+    test()->travel(8)->days();
+    test()->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
+    test()->artisan('cuentas:limpiar-verificaciones-telefono')->assertSuccessful();
+}
+
+it('tras el registro real y la eliminación no queda ningún dato en ninguna tabla', function (string $app) {
+    $cuenta = registrarYVerificarPorCelular($app);
+    expect(restosPersonales())->not->toBe([]);
+
+    eliminarYVencer($cuenta);
+
+    expect(restosPersonales())->toBe([]);
+})->with(['cliente', 'proveedor']);
+
+it('con cuenta en las dos apps, la eliminada puede volver a registrarse y nunca hay dos vivas del mismo tipo', function (string $app) {
+    $cliente = registrarYVerificarPorCelular('cliente');
+    $proveedor = registrarYVerificarPorCelular('proveedor', 'zulema.op@correo.test');
+    $persona = $cliente->persona_id;
+    expect($proveedor->persona_id)->toBe($persona);
+
+    eliminarYVencer($app === 'cliente' ? $cliente : $proveedor);
+    $correo = 'vuelve@correo.test';
+    $nueva = registrarYVerificarPorCelular($app, $correo);
+
+    expect($nueva->persona_id)->toBe($persona)
+        ->and(DB::table('sec_personas')->where('id', $persona)->value('nombres'))->toBe('Zulema')
+        ->and(DB::table('sec_usuarios')->where('persona_id', $persona)->count())->toBe(2);
+    expect(fn () => DB::table('sec_usuarios')->where('id', $app === 'cliente' ? $cliente->id : $proveedor->id)->update(['persona_id' => $persona]))
+        ->toThrow(QueryException::class);
+})->with(['cliente', 'proveedor']);
+
+it('la migración limpia lo que dejaron las eliminaciones ya ejecutadas y se puede repetir', function () {
+    $cuenta = registrarYVerificarPorCelular('proveedor');
+    eliminarYVencer($cuenta);
+    DB::table('prv_proveedores')->where('usuario_titular_id', $cuenta->id)->update(['nombres' => 'Zulema', 'apellidos' => 'Quiroga', 'documento_identidad' => '9988776']);
+    DB::table('ntf_notificaciones')->where('tipo', 'proveedor_registrado')->update(['parametros' => json_encode(['tipo' => 'independiente', 'nombre' => 'Zulema Quiroga'])]);
+    DB::table('sec_verificaciones_telefono')->update(['correo' => 'zulema@correo.test', 'deleted_at' => now()]);
+
+    $migracion = require database_path('migrations/2027_02_24_110100_borra_datos_personales_de_cuentas_eliminadas.php');
+    $migracion->up();
+    $migracion->up();
+
+    expect(restosPersonales())->toBe([]);
 });

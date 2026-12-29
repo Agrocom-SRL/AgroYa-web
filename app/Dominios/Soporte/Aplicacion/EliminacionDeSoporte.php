@@ -3,6 +3,7 @@
 namespace App\Dominios\Soporte\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Soporte\Infraestructura\Eloquent\AdjuntoDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\MensajeDeTicket;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeSoporte implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly AlmacenDeMedios $almacen) {}
+    public function __construct(private readonly RedaccionDeAvisos $avisos, private readonly AlmacenDeMedios $almacen) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -32,6 +33,8 @@ final class EliminacionDeSoporte implements ParticipanteDeEliminacion
         if ($tickets === []) {
             return;
         }
+
+        $this->avisos->delRecurso('ticket', array_map(intval(...), $tickets));
 
         AdjuntoDeTicket::withTrashed()->whereIn('ticket_id', $tickets)->get()->each(function (AdjuntoDeTicket $adjunto): void {
             $this->almacen->borrar($adjunto->archivo);

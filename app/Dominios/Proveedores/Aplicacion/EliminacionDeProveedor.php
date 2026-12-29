@@ -3,6 +3,7 @@
 namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly RetiroDeDocumentos $documentos, private readonly RedactarBitacora $bitacora) {}
+    public function __construct(private readonly RedaccionDeAvisos $avisos, private readonly RetiroDeDocumentos $documentos, private readonly RedactarBitacora $bitacora) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -47,9 +48,15 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
         DB::table('prv_proveedores')->whereIn('id', $proveedores)->update([
             'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),
             'documento_identidad' => null,
+            'nombres' => null,
+            'apellidos' => null,
+            'empresa' => null,
             'documento_fiscal' => null,
             'telefono' => null,
         ]);
+
+        $this->avisos->delRecurso('proveedor', $proveedores);
+        $this->avisos->delRecurso('operador', $operadores);
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('prv_proveedores', $proveedores);

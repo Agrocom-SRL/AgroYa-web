@@ -7,6 +7,7 @@ use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
 {
-    public function __construct(
+    public function __construct(private readonly RedaccionDeAvisos $avisos,
         private readonly Negociar $negociar,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaServicios $servicios,
@@ -78,6 +79,8 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
+        $this->redactarAvisos($usuarioId);
+
         $tabla = (new Mensaje)->getTable();
         $borrado = __('seguridad.eliminacion.mensaje_borrado');
 
@@ -90,5 +93,16 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         DB::table($tabla)
             ->where('autor_usuario_id', $usuarioId)
             ->update(['texto' => $borrado]);
+    }
+
+    /** El aviso de cada oferta y el de la adjudicación nombran al proveedor. */
+    private function redactarAvisos(int $usuarioId): void
+    {
+        $ofertas = DB::table('neg_ofertas')
+            ->whereIn('proveedor_id', DB::table('prv_proveedores')->where('usuario_titular_id', $usuarioId)->select('id'))
+            ->get(['id', 'solicitud_id', 'estado']);
+
+        $this->avisos->deOfertas($ofertas->map(static fn (object $o): int => (int) $o->id)->all());
+        $this->avisos->delProveedorAdjudicado($ofertas->where('estado', EstadoOferta::Aceptada->value)->map(static fn (object $o): int => (int) $o->solicitud_id)->values()->all());
     }
 }
