@@ -22,6 +22,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentosPorRevisar;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDronEnviadoARevision;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEliminacionDeCuentaFallida;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
@@ -94,6 +95,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaCambioDeDatosSolicitado::class,
         ReglaReclamoConRespuesta::class,
         ReglaReporteDelChatAbierto::class,
+        ReglaEliminacionDeCuentaFallida::class,
         ReglaTicketReabierto::class,
     ];
 

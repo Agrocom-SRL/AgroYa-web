@@ -37,6 +37,7 @@ final class CorreoAlAdministrador
         TipoNotificacion::ReclamoAbierto, TipoNotificacion::ReclamoConRespuesta, TipoNotificacion::ReclamoApelado,
         TipoNotificacion::ReporteDelChatAbierto, TipoNotificacion::CalificacionReportada,
         TipoNotificacion::RestriccionPropuesta, TipoNotificacion::EvidenciaRecibida,
+        TipoNotificacion::EliminacionFallida,
     ];
 
     public function __construct(

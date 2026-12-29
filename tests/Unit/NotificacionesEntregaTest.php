@@ -41,6 +41,7 @@ use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoResuelto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\Eventos\CambioDeDatosSolicitado;
+use App\Dominios\Seguridad\Contratos\Eventos\EliminacionDeCuentaFallida;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -537,6 +538,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         ReclamoConRespuesta::class,
         ReporteDelChatAbierto::class,
         TicketReabierto::class,
+        // Aviso de operación.
+        EliminacionDeCuentaFallida::class,
     ];
 
     foreach ($eventos as $evento) {

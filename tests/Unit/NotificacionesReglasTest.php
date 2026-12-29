@@ -168,6 +168,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'reclamo_con_respuesta' => ['reclamo'],
         'reporte_del_chat_abierto' => ['solicitud'],
         'ticket_reabierto' => ['nombre'],
+        'eliminacion_fallida' => ['numero'],
         // Avisos del modelo anterior (se conservan para leer los ya entregados).
         'oferta_creada' => ['solicitud', 'hectareas', 'hora'],
         'oferta_vencida' => ['referencia'],

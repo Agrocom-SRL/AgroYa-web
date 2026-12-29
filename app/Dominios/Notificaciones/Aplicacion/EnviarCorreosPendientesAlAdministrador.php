@@ -182,6 +182,10 @@ final class EnviarCorreosPendientesAlAdministrador
             return route('panel.reportes-chat.index');
         }
 
+        if ($tipo === TipoNotificacion::EliminacionFallida) {
+            return url('/');
+        }
+
         return match ($recurso) {
             RecursoNotificable::Proveedor => route('panel.cuentas.proveedores.show', $id),
             RecursoNotificable::Operador => route('panel.cuentas.operadores.show', $id),
