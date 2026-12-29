@@ -108,7 +108,14 @@
     // (3+ segmentos) también se considera activo si la ruta actual comparte
     // el prefijo "panel.<recurso>." — "panel.dashboard" (2 segmentos, sin
     // sub-pantallas) sigue exigiendo match exacto.
-    $itemEsActivo = function (?string $ruta) use ($rutaActual): bool {
+    // Si otro ítem del menú cuelga más hondo y también abarca la ruta actual
+    // («Legal», bajo «Organización»), gana él: solo un ítem queda activo.
+    $prefijosDelMenu = collect($menu)
+        ->flatMap(fn ($mod) => collect(data_get($mod, 'hijos', []))->map(fn ($item) => data_get($item, 'ruta')))
+        ->filter(fn ($ruta) => is_string($ruta) && substr_count($ruta, '.') >= 2)
+        ->map(fn (string $ruta) => substr($ruta, 0, strrpos($ruta, '.') + 1));
+
+    $itemEsActivo = function (?string $ruta) use ($rutaActual, $prefijosDelMenu): bool {
         if ($ruta === null || $rutaActual === null) {
             return false;
         }
@@ -125,7 +132,10 @@
 
         $prefijo = implode('.', array_slice($segmentos, 0, -1));
 
-        return str_starts_with($rutaActual, "{$prefijo}.");
+        return str_starts_with($rutaActual, "{$prefijo}.")
+            && ! $prefijosDelMenu->contains(
+                fn (string $otro) => strlen($otro) > strlen($prefijo) + 1 && str_starts_with($rutaActual, $otro)
+            );
     };
 
     // Normalización: módulos (raíces) con sus ítems, href resuelto, activo
