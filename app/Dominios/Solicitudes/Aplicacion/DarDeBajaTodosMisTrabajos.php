@@ -2,13 +2,13 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
-use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;

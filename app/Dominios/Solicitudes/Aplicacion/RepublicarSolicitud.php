@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
@@ -47,6 +48,7 @@ final class RepublicarSolicitud
      * @throws CuentaNoAprobada si se pide publicar y la cuenta no está aprobada (la copia queda en borrador).
      * @throws CuentaRestringida `403 cuenta_restringida` con una restricción vigente (ADR 0058).
      * @throws TransicionSolicitudNoPermitida
+     * @throws CuentaNoVigente si la cuenta del cliente está vetada o eliminada.
      */
     public function ejecutar(int $usuarioId, int $solicitudId, bool $publicar = true): array
     {
