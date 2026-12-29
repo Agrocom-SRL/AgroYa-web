@@ -87,3 +87,10 @@ test('el texto de cada relleno de cabecera cumple AA', function (string $tema) u
         expect((max($luces) + 0.05) / (min($luces) + 0.05))->toBeGreaterThanOrEqual(4.5, "$tono en $tema");
     }
 })->with(['light', 'dark']);
+
+test('atender un reclamo o un ticket va en ámbar en la cabecera', function (string $vista) use ($raiz) {
+    expect(file_get_contents("$raiz/app/Dominios/$vista"))->toContain('variant="warning" icon="assignment_ind"');
+})->with([
+    'Reclamos/Infraestructura/Http/Views/pages/reclamos/show.blade.php',
+    'Soporte/Infraestructura/Http/Views/pages/soporte/show.blade.php',
+]);

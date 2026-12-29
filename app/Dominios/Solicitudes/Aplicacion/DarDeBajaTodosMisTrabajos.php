@@ -7,6 +7,7 @@ use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -31,6 +32,7 @@ final class DarDeBajaTodosMisTrabajos
         private readonly PenalizacionesPorRescision $penalizaciones,
         private readonly RescindirSolicitud $rescindir,
         private readonly RepublicarSolicitud $republicar,
+        private readonly AlcanceDelIntegrante $alcance,
     ) {}
 
     /**
@@ -125,6 +127,9 @@ final class DarDeBajaTodosMisTrabajos
             ->where('proveedor_id', $proveedor->id)
             ->whereIn('estado', [EstadoSolicitud::Adjudicada->value, EstadoSolicitud::EnEjecucion->value])
             ->orderBy('id')
-            ->get();
+            ->get()
+            // Un integrante que no es titular solo da de baja los trabajos que opera él.
+            ->filter(fn (SolicitudServicio $solicitud): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $solicitud->equipo_id, $solicitud->id))
+            ->values();
     }
 }
