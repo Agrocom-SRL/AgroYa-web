@@ -16,6 +16,22 @@ final class CrearTicketWebRequest extends FormRequest
         return true;
     }
 
+    /** Los saltos de línea del navegador (CRLF) cuentan como uno, y el nombre va en una sola línea. */
+    protected function prepareForValidation(): void
+    {
+        $limpios = [];
+
+        if (is_string($mensaje = $this->input('mensaje'))) {
+            $limpios['mensaje'] = str_replace(["\r\n", "\r"], "\n", $mensaje);
+        }
+
+        if (is_string($nombre = $this->input('nombre'))) {
+            $limpios['nombre'] = trim(preg_replace('/[\r\n\x{0085}\x{2028}\x{2029}]+/u', ' ', $nombre) ?? $nombre);
+        }
+
+        $this->merge($limpios);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

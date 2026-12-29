@@ -66,6 +66,7 @@ return [
         ],
         'ayuda_contacto' => 'Deja un correo, un celular o ambos. Un celular de Bolivia se escribe con sus 8 dígitos; de otro país, con + y el código.',
         'trampa' => 'Deja este campo vacío',
+        'datos_borrados' => 'Datos borrados',
         'privacidad' => 'Usamos estos datos solo para responderte, según la',
         'privacidad_enlace' => 'política de privacidad',
         'enviar' => 'Enviar mensaje',
@@ -78,6 +79,9 @@ return [
             'sin_contacto' => 'Deja un correo o un celular para poder responderte.',
             'celular' => 'Revisa el celular: 8 dígitos de Bolivia, o + y el código de país.',
             'muy_rapido' => 'No pudimos enviar el mensaje. Revísalo y vuelve a tocar «Enviar mensaje».',
+            'sello_usado' => 'Ese formulario ya se había enviado. Vuelve a tocar «Enviar mensaje» para mandar este como otro mensaje.',
+            'sello_vencido' => 'La página estuvo abierta mucho tiempo. Vuelve a tocar «Enviar mensaje».',
+            'tope_global' => 'Ahora no podemos recibir más mensajes por este formulario. Escríbenos o llámanos con los datos de «Escríbenos», en esta misma página, o inténtalo más tarde.',
             'limite' => 'Ya enviaste varios mensajes. Espera una hora antes de enviar otro.',
         ],
         'correo' => [
@@ -114,6 +118,8 @@ return [
     // Panel de soporte: bandeja, ficha y respuesta.
     'panel' => [
         'app_web' => 'Web',
+        'datos_borrados' => 'Datos borrados',
+        'mensaje_anotado' => 'Anotación guardada. No se le envió a la persona y el ticket sigue abierto.',
         'autor_web' => 'Sin cuenta',
         'desde_la_web' => 'Desde la web',
         'campo_contacto' => 'Contacto (sin verificar)',

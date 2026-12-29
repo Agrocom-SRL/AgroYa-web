@@ -2,16 +2,12 @@
 
 namespace App\Dominios\Soporte\Infraestructura\Notificaciones;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** La respuesta de la oficina a un ticket sin cuenta que dejó correo (ADR 0112). En cola. */
-final class RespuestaDeTicketWeb extends Notification implements ShouldQueue
+/** La respuesta de la oficina a un ticket sin cuenta que dejó correo (ADR 0112). La envía el job en cola. */
+final class RespuestaDeTicketWeb extends Notification
 {
-    use Queueable;
-
     public function __construct(
         public readonly int $ticketId,
         public readonly string $nombre,

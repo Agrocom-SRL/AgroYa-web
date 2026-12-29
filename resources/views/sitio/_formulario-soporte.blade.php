@@ -29,7 +29,7 @@
 
         <form method="POST" action="{{ route('sitio.soporte.enviar') }}" class="s-formulario__campos">
             @csrf
-            <input type="hidden" name="inicio" value="{{ \Illuminate\Support\Facades\Crypt::encryptString((string) now()->getTimestamp()) }}">
+            <input type="hidden" name="inicio" value="{{ \Illuminate\Support\Facades\Crypt::encryptString(now()->getTimestamp().'|'.\Illuminate\Support\Str::uuid()) }}">
             <div class="s-formulario__trampa" aria-hidden="true">
                 <label for="sitio_web">{{ __('soporte.web.trampa') }}</label>
                 <input type="text" id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off">

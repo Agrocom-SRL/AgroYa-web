@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $usuario_id `null` en un ticket del formulario público (ADR 0112).
  * @property ParteDeTicket|null $tipo_cuenta
  * @property string $app `cliente`, `operador` o `web`.
+ * @property Carbon|null $datos_borrados_en Cuándo se borraron nombre, contacto y mensajes (ADR 0112).
  * @property string|null $contacto_nombre
  * @property string|null $contacto_correo Sin verificar.
  * @property string|null $contacto_celular En E.164, sin verificar.
@@ -79,6 +80,7 @@ class Ticket extends ModeloDominio
             'atendido_por' => 'integer',
             'ultima_actividad_en' => 'datetime',
             'cerrado_en' => 'datetime',
+            'datos_borrados_en' => 'datetime',
         ];
     }
 

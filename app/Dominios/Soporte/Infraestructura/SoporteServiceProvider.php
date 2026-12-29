@@ -4,7 +4,9 @@ namespace App\Dominios\Soporte\Infraestructura;
 
 use App\Dominios\Soporte\Aplicacion\EliminacionDeSoporte;
 use App\Dominios\Soporte\Aplicacion\ParametrosDeSoporte;
+use App\Dominios\Soporte\Contratos\LecturaTicketsDeLaWeb;
 use App\Dominios\Soporte\Contratos\TicketsDelServicio;
+use App\Dominios\Soporte\Infraestructura\Console\BorrarDatosDeTicketsWebCommand;
 use App\Dominios\Soporte\Infraestructura\Console\CerrarTicketsSinRespuestaCommand;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ final class SoporteServiceProvider extends ServiceProvider
 
         // Un ticket sin cerrar sobre un servicio abre la lectura de su chat por el personal (ADR 0047).
         $this->app->bind(TicketsDelServicio::class, TicketsDelServicioEloquent::class);
+        $this->app->bind(LecturaTicketsDeLaWeb::class, LecturaTicketsDeLaWebEloquent::class);
     }
 
     public function boot(): void
@@ -40,7 +43,7 @@ final class SoporteServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CerrarTicketsSinRespuestaCommand::class]);
+            $this->commands([CerrarTicketsSinRespuestaCommand::class, BorrarDatosDeTicketsWebCommand::class]);
         }
     }
 }

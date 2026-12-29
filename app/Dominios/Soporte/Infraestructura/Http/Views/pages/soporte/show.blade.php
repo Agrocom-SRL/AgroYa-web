@@ -114,6 +114,9 @@
                     @if ($ticket->esDeLaWeb())
                         <div class="ag-detalle__campo ag-form-section__field--full">
                             <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_contacto') }}</p>
+                            @if ($ticket->datos_borrados_en !== null)
+                                <p class="ag-detalle__campo-valor">{{ __('soporte.panel.datos_borrados') }}</p>
+                            @endif
                             @if ($ticket->contacto_correo !== null)
                                 <p class="ag-detalle__campo-valor">{{ $ticket->contacto_correo }}</p>
                             @endif

@@ -39,4 +39,19 @@ final class ParametrosDeSoporte
     {
         return max(1, (int) config('soporte.envios_por_hora', 10));
     }
+
+    public function webPorHora(): int
+    {
+        return max(1, (int) config('soporte.web_por_hora', 30));
+    }
+
+    public function webPorDia(): int
+    {
+        return max(1, (int) config('soporte.web_por_dia', 150));
+    }
+
+    public function webBorrarDatosMeses(): int
+    {
+        return max(1, (int) config('soporte.web_borrar_datos_meses', 12));
+    }
 }
