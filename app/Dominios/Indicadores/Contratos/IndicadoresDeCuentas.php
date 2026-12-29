@@ -16,7 +16,7 @@ interface IndicadoresDeCuentas
     public function refrescarEntidad(string $entidad, int $id): void;
 
     /**
-     * Filtra por nivel u ordena por posición un listado; antes calcula las cuentas que aún no la tienen.
+     * Filtra por nivel u ordena por posición un listado. No calcula: las cuentas sin posición van al final.
      *
      * @template T of Model
      *
@@ -30,8 +30,14 @@ interface IndicadoresDeCuentas
      */
     public function deListado(array $usuarioIds): array;
 
-    /** @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}}|null */
-    public function deFicha(int $usuarioId): ?array;
+    /**
+     * Calcula esa cuenta y devuelve el detalle. `$puede(permiso)` decide qué hechos se cuentan; los demás solo suman
+     * en `ocultos`. Sin él no se muestra ninguno.
+     *
+     * @param  (\Closure(string): bool)|null  $puede
+     * @return array{posicion: int, nivel: string, ultima_actividad: ?Carbon, hechos: list<array{tipo: string, fecha: \DateTimeInterface, puntos: int, url: ?string}>, promedio: ?array{valor: string, cantidad: int, puntos: int}, ocultos: int}|null
+     */
+    public function deFicha(int $usuarioId, ?\Closure $puede = null): ?array;
 
     /** @return array<string, array<string, int>> tipo => nivel => cuántas cuentas. */
     public function resumen(): array;

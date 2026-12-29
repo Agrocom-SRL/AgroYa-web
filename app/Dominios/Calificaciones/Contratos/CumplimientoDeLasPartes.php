@@ -10,7 +10,7 @@ namespace App\Dominios\Calificaciones\Contratos;
 interface CumplimientoDeLasPartes
 {
     /**
-     * @param  int|null  $cuentaUsuarioId  la cuenta a la que se le mira la prioridad baja (insignia de cumplimiento bajo).
+     * @param  int|null  $cuentaUsuarioId  la cuenta a la que se le mira la insignia de cumplimiento bajo.
      * @return array{porcentaje: ?string, trabajos: int, nivel: string} `nivel`: `nuevo` (aún sin 5 trabajos), `normal` o `bajo`.
      */
     public function deCliente(int $clienteId, ?int $cuentaUsuarioId = null): array;

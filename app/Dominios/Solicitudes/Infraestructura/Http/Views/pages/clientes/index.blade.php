@@ -85,6 +85,7 @@
                         :value="$filtros['q']"
                         :placeholder="__('solicitudes.clientes.buscar_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
+                    :preserve="['estado' => $filtros['estado'], 'nivel' => $filtros['nivel'], 'orden' => $filtros['orden'], 'en_espera' => $filtros['en_espera']]"
                     />
                 </div>
             @endif

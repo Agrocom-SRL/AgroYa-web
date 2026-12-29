@@ -37,9 +37,9 @@
             <p>{{ __('indicadores.vetado') }}</p>
         @endif
         @if ($indicador['nivel'] === 'vetado' && $indicador['hechos'] === [])
-        @elseif ($indicador['hechos'] === [] && ($indicador['promedio']['puntos'] ?? 0) === 0)
+        @elseif ($indicador['hechos'] === [] && ($indicador['promedio']['puntos'] ?? 0) === 0 && ($indicador['ocultos'] ?? 0) === 0)
             <p>{{ __('indicadores.sin_hechos', ['dias' => config('indicadores.ventana_dias')]) }}</p>
-        @else
+        @elseif ($indicador['hechos'] !== [] || ($indicador['promedio']['puntos'] ?? 0) > 0)
             <ul>
                 @foreach ($indicador['hechos'] as $hecho)
                     <li>
@@ -53,6 +53,9 @@
                     <li>{{ __('indicadores.promedio', $indicador['promedio']) }} ({{ trans_choice('indicadores.puntos', $indicador['promedio']['puntos']) }})</li>
                 @endif
             </ul>
+        @endif
+        @if (($indicador['ocultos'] ?? 0) > 0)
+            <p>{{ trans_choice('indicadores.ocultos', $indicador['ocultos']) }}</p>
         @endif
         <p class="ag-semaforo__nota">{{ __('indicadores.informativo') }}</p>
     </section>

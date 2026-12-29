@@ -14,7 +14,6 @@ return [
     'calificacion_cliente' => [
         'umbral' => env('SOLICITUDES_CLIENTE_CALIFICACION_UMBRAL', '3.5'),
         'minimo_conteo' => (int) env('SOLICITUDES_CLIENTE_CALIFICACION_MINIMO', 10),
-        'plazo_limitacion_dias' => (int) env('SOLICITUDES_CLIENTE_PLAZO_LIMITACION_DIAS', 30),
     ],
 
     /** Fotos del estado de un terreno que el operador ve antes de ofertar. */

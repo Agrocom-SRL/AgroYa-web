@@ -371,11 +371,18 @@ final class SeguridadServiceProvider extends ServiceProvider
             return;
         }
 
-        DB::table('sec_usuarios')->where('id', $usuario->getKey())->update(['ultima_actividad_en' => now()]);
-        $usuario->setAttribute('ultima_actividad_en', now()->toDateTimeString());
-        $usuario->syncOriginalAttribute('ultima_actividad_en');
-
         $usuarioId = (int) $usuario->getKey();
-        RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $indicadores) => $indicadores->refrescar($usuarioId));
+
+        // Nunca tumba la petición de la app. La transacción es un punto de retorno si la petición ya tenía una abierta,
+        // y la condición de fecha va en el UPDATE: con varias peticiones a la vez escribe una sola.
+        $escritas = rescue(static fn (): int => DB::transaction(static fn (): int => DB::table('sec_usuarios')
+            ->where('id', $usuarioId)
+            ->whereNull('deleted_at')
+            ->where(static fn ($q) => $q->whereNull('ultima_actividad_en')->orWhere('ultima_actividad_en', '<', now()->startOfDay()))
+            ->update(['ultima_actividad_en' => now()])), 0);
+
+        if ($escritas > 0) {
+            RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $indicadores) => $indicadores->refrescar($usuarioId));
+        }
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
+use App\Dominios\Seguridad\Dominio\EstadoDeEliminacion;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -22,13 +23,16 @@ final class ConsultarActividadDeCuentas implements ActividadDeCuentas
         ];
     }
 
-    public function idsDeRevision(): array
+    public function idsSinIndicador(): array
     {
-        return DB::table('sec_cuentas_revision')
+        $eliminadas = DB::table('sec_usuarios')->whereNotNull('deleted_at')->pluck('id')
+            ->merge(DB::table('sec_eliminaciones')->where('estado', EstadoDeEliminacion::Ejecutada->value)->pluck('usuario_id'));
+
+        $revision = DB::table('sec_cuentas_revision')
             ->join('sec_usuarios', 'sec_usuarios.email', '=', 'sec_cuentas_revision.correo')
             ->whereNull('sec_cuentas_revision.deleted_at')
-            ->pluck('sec_usuarios.id')
-            ->map(fn ($id): int => (int) $id)
-            ->values()->all();
+            ->pluck('sec_usuarios.id');
+
+        return $eliminadas->merge($revision)->map(fn ($id): int => (int) $id)->unique()->values()->all();
     }
 }

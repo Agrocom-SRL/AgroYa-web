@@ -114,8 +114,8 @@ final class OleadasDeAvisos
     }
 
     /**
-     * Avisa al siguiente anillo: las primeras `tamano_anillo` cuentas elegibles que aún no tienen aviso en este ciclo. Las de
-     * prioridad baja solo entran cuando no queda nadie más. Devuelve cuántas cuentas se avisaron.
+     * Avisa al siguiente anillo: las primeras `tamano_anillo` cuentas elegibles que aún no tienen aviso en este ciclo.
+     * Devuelve cuántas cuentas se avisaron.
      *
      * @param  array{hectareas: string, precio: string}  $datos
      * @param  list<int>  $yaAvisados
@@ -124,12 +124,10 @@ final class OleadasDeAvisos
     {
         $pendientes = array_values(array_filter(
             $this->destinatarios->ordenados($solicitud, $clienteUsuarioId, $excluido),
-            static fn (array $c): bool => ! in_array($c['usuario'], $yaAvisados, true),
+            static fn (int $usuario): bool => ! in_array($usuario, $yaAvisados, true),
         ));
-        $normales = array_values(array_filter($pendientes, static fn (array $c): bool => ! $c['baja']));
-        $candidatos = $normales !== [] ? $normales : $pendientes;
 
-        $usuarios = array_map(static fn (array $c): int => $c['usuario'], array_slice($candidatos, 0, $this->tamanoDelAnillo()));
+        $usuarios = array_slice($pendientes, 0, $this->tamanoDelAnillo());
 
         // Un registro por cuenta avisada (ADR 0099, B), antes del aviso para que la app ya lo encuentre al acusarlo.
         $nuevos = $this->registro->registrar($solicitudId, $usuarios, $ciclo, $paso);

@@ -50,6 +50,8 @@
         :vista-actual="$nombreOperador"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             @php
                 $subtitulo = null;
                 if ($esIndependiente && $proveedor->empresa && $proveedor->empresa !== $nombreOperador) {
@@ -179,31 +181,29 @@
                             @if ($drones === [])
                                 <x-molecules.empty-state icon="flight" :title="__('flota.del_operador.vacio_titulo')" :detail="__('flota.del_operador.vacio_detalle')" />
                             @else
-                                <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
-                                    <x-slot:head>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_dron') }}</span>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_fotos') }}</span>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_estado') }}</span>
-                                        <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
-                                    </x-slot:head>
+                                <div class="ag-relaciones">
                                     @foreach ($drones as $dron)
-                                        <div class="ag-index-table__row" role="row">
-                                            <span role="cell">{{ $dron->nombre }}@if ($dron->principal) <x-atoms.badge variant="success">{{ __('flota.del_operador.principal') }}</x-atoms.badge>@endif</span>
-                                            <span role="cell">{{ trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos]) }}</span>
-                                            <span role="cell"><x-atoms.badge :variant="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()">{{ __('aprobacion.estado.'.$dron->estado) }}</x-atoms.badge></span>
-                                            <span role="cell" class="ag-index-table__acciones">
-                                                <x-organisms.row-actions>
-                                                    <x-slot:ver>
-                                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.drones.show', $dron->id)" icon="visibility" :label="__('flota.del_operador.revisar', ['nombre' => $dron->nombre])" />
-                                                    </x-slot:ver>
-                                                </x-organisms.row-actions>
-                                            </span>
-                                        </div>
+                                        @php $miniatura = $miniaturasDrones[$dron->id] ?? null; @endphp
+                                        <x-molecules.tarjeta-relacion
+                                            :tipo="$dron->principal ? __('solicitudes.relaciones.dron').' · '.__('flota.del_operador.principal') : __('solicitudes.relaciones.dron')"
+                                            :nombre="$dron->nombre"
+                                            :detalle="trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos])"
+                                            :foto="$miniatura ? route('panel.cuentas.drones.foto', ['foto' => $miniatura, 'variante' => 'miniatura']) : null"
+                                            icono="flight"
+                                            :estado="__('aprobacion.estado.'.$dron->estado)"
+                                            :tono="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()"
+                                            :href="route('panel.cuentas.drones.show', $dron->id)"
+                                            :origen="$nombreOperador"
+                                        />
                                     @endforeach
-                                </x-molecules.index-table>
+                                </div>
                             @endif
                         </div>
                     </x-molecules.form-section>
+                @endif
+
+                @if ($trabajos !== null)
+                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :total="$totalTrabajos" :filtro="['operador' => $operador->id]" :equipos="$equipos" :origen="$nombreOperador" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
                 @endif
 
                 {{--

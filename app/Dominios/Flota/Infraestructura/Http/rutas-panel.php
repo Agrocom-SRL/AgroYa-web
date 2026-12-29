@@ -13,6 +13,7 @@ Route::get('/panel/cuentas/drones', [DronesFlotaController::class, 'index'])
 
 Route::get('/panel/cuentas/drones/fotos/{foto}/archivo', [DronesFlotaController::class, 'foto'])
     ->whereNumber('foto')
+    ->middleware('sesion.solo-lectura')
     ->name('panel.cuentas.drones.foto');
 
 Route::post('/panel/cuentas/drones/fotos/{foto}/revisar', [DronesFlotaController::class, 'revisarFoto'])

@@ -102,7 +102,7 @@
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.operadores.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
-                        :preserve="['proveedor' => $filtros['proveedor']]"
+                        :preserve="['proveedor' => $filtros['proveedor'], 'estado' => $filtros['estado'], 'nivel' => $filtros['nivel'], 'orden' => $filtros['orden'], 'en_espera' => $filtros['en_espera']]"
                     />
                 </div>
             @endif

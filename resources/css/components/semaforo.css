@@ -19,6 +19,13 @@
     background: var(--ag-semaforo-color);
 }
 
+.ag-semaforo-punto__color--riesgo {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
 .ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); }
 .ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); }
 .ag-semaforo--observacion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); }

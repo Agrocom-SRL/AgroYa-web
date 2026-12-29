@@ -207,11 +207,12 @@ final class ClientesController
 
         return view('solicitudes::pages.clientes.show', [
             ...$cascara,
-            'indicador' => $semaforo->deFicha((int) $cliente->usuario_id),
+            'indicador' => $semaforo->deFicha((int) $cliente->usuario_id, fn (string $permiso): bool => $this->autorizacion->tienePermiso($request, $permiso)),
             'cliente' => $cliente,
             'cuenta' => $cuentas->porIds([$cliente->usuario_id])[$cliente->usuario_id] ?? null,
             'solicitudes' => $solicitudes,
             'totalSolicitudes' => SolicitudServicio::query()->where('cliente_id', $cliente->id)->count(),
+            'terrenos' => Terreno::query()->where('cliente_id', $cliente->id)->with('fotos')->orderByDesc('id')->limit(15)->get(),
             'totalTerrenos' => Terreno::query()->where('cliente_id', $cliente->id)->count(),
             'contactos' => $cliente->contactos()->get(),
             'lineaDeTiempo' => $this->lineaDeTiempo($cliente, $cuentas, $cascara['zonaHoraria'] ?? null),

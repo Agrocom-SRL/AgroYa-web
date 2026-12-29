@@ -5,6 +5,8 @@ return [
     'informativo' => 'Es solo información. No cambia nada en la cuenta: tú decides qué hacer.',
     'columna' => 'Cómo va',
     'sin_dato' => 'Sin indicador',
+    'sin_calcular' => 'Sin calcular',
+    'ocultos' => '{1} Hay :count hecho que tu rol no puede ver.|[2,*] Hay :count hechos que tu rol no puede ver.',
     'extremo_riesgo' => 'Riesgo',
     'extremo_centro' => 'Activo',
     'extremo_inactividad' => 'Sin actividad',

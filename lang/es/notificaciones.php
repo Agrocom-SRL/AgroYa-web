@@ -27,6 +27,7 @@ return [
         'dron_por_revisar' => ':nombre envió un dron a revisión.',
         'cambio_de_datos_solicitado' => ':nombre pidió cambiar sus datos.',
         'reclamo_con_respuesta' => 'Hay una respuesta en el reclamo #:reclamo.',
+        'ticket_reabierto' => ':nombre reabrió su ticket de soporte.',
         'reporte_del_chat_abierto' => 'Hay un reporte del chat en la solicitud #:solicitud.',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
         // El dron con el que oferta (ADR 0105).
@@ -69,7 +70,7 @@ return [
         'ticket_creado' => 'Nuevo ticket de soporte (:categoria) desde la :app. Atiéndelo en el panel.',
         'ticket_respondido' => 'Soporte respondió tu ticket #:ticket. Léelo y contesta si hace falta.',
         'ticket_con_respuesta' => 'Hay una respuesta nueva en el ticket #:ticket.',
-        'cliente_con_aviso' => 'El promedio de las calificaciones que recibes de los proveedores es :promedio. Si no mejora, se limitará tu publicación de solicitudes.',
+        'cliente_con_aviso' => 'El promedio de las calificaciones que recibes de los proveedores es :promedio. Cumplir lo acordado ayuda a mejorarlo.',
         'publicacion_limitada' => 'La publicación de solicitudes de «:cliente» quedó limitada por su calificación promedio (:promedio) hasta una revisión.',
         // Avisos del modelo anterior de asignación: se conservan para leer los ya entregados.
         'oferta_creada' => 'Nueva oferta de :hectareas ha (solicitud #:solicitud). Respóndela antes de las :hora.',

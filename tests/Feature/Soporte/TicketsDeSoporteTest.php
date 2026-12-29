@@ -14,6 +14,7 @@ use App\Dominios\Solicitudes\Contratos\DatosServicio;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Soporte\Aplicacion\CerrarTicketsSinRespuesta;
 use App\Dominios\Soporte\Aplicacion\EliminacionDeSoporte;
+use App\Dominios\Soporte\Contratos\Eventos\TicketReabierto;
 use App\Dominios\Soporte\Dominio\EstadoTicket;
 use App\Dominios\Soporte\Dominio\TransicionesTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\AdjuntoDeTicket;
@@ -25,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Soporte\Esquema;
@@ -543,6 +545,35 @@ it('eliminar la cuenta borra las capturas y el texto de la persona y deja las re
         ->and(DB::table('sop_mensajes')->where('ticket_id', $id)->where('autor_rol', 'cliente')->value('texto'))->not->toContain('rosa@ejemplo.bo')
         ->and(DB::table('sop_mensajes')->where('ticket_id', $id)->where('autor_rol', 'soporte')->value('texto'))->toBe('Te escribimos hoy.')
         ->and(AdjuntoDeTicket::query()->where('ticket_id', $id)->count())->toBe(0);
+});
+
+it('cada reapertura de la persona se anuncia con su propia identidad', function () {
+    $id = sopAbrir($this->rosa);
+    $token = sopToken($this->rosa);
+    Event::fake([TicketReabierto::class]);
+
+    foreach ([1, 2] as $vez) {
+        comoDispositivo($token)->postJson("/api/soporte/tickets/{$id}/cerrar")->assertOk();
+        comoDispositivo($token)->postJson("/api/soporte/tickets/{$id}/reabrir")->assertOk();
+    }
+
+    $anunciados = Event::dispatched(TicketReabierto::class)->map(fn (array $argumentos): TicketReabierto => $argumentos[0]);
+
+    expect($anunciados)->toHaveCount(2)
+        ->and($anunciados->pluck('reaperturaId')->unique())->toHaveCount(2)
+        ->and($anunciados->pluck('usuarioId')->unique()->all())->toBe([$this->rosa->id]);
+});
+
+it('cuando reabre el personal desde el panel no se pide soporte', function () {
+    $id = sopAbrir($this->rosa);
+    comoDispositivo(sopToken($this->rosa))->postJson("/api/soporte/tickets/{$id}/cerrar")->assertOk();
+    Event::fake([TicketReabierto::class]);
+
+    sopEntrarAlPanel($this, $this->admin);
+    $this->post("/panel/soporte/{$id}/reabrir")->assertRedirect();
+
+    expect(Ticket::query()->findOrFail($id)->estado)->toBe(EstadoTicket::Abierto);
+    Event::assertNotDispatched(TicketReabierto::class);
 });
 
 it('una cuenta sancionada sigue pudiendo abrir un ticket de soporte', function () {

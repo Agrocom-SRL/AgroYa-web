@@ -47,9 +47,9 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteAvisadoPorCalificacion;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
-use App\Dominios\Solicitudes\Contratos\Eventos\PublicacionDeClienteLimitada;
 use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
 use App\Dominios\Soporte\Contratos\Eventos\TicketCreado;
+use App\Dominios\Soporte\Contratos\Eventos\TicketReabierto;
 use App\Dominios\Soporte\Contratos\Eventos\TicketRespondido;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoPorVencer;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoRechazado;
@@ -521,7 +521,6 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         ReclamoApelado::class,
         ReclamoRespondido::class,
         ClienteAvisadoPorCalificacion::class,
-        PublicacionDeClienteLimitada::class,
         // Soporte (ADR 0057).
         TicketCreado::class,
         TicketRespondido::class,
@@ -537,6 +536,7 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         CambioDeDatosSolicitado::class,
         ReclamoConRespuesta::class,
         ReporteDelChatAbierto::class,
+        TicketReabierto::class,
     ];
 
     foreach ($eventos as $evento) {

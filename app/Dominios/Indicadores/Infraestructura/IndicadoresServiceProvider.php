@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Indicadores\Infraestructura;
 
+use App\Dominios\Indicadores\Aplicacion\BorrarIndicadorAlEliminar;
 use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Indicadores\Contratos\FuenteDeCalificaciones;
 use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
@@ -22,6 +23,7 @@ final class IndicadoresServiceProvider extends ServiceProvider
             $app->tagged('indicadores.acciones'),
         ));
         $this->app->bind(IndicadoresDeCuentas::class, Indicadores::class);
+        $this->app->tag(BorrarIndicadorAlEliminar::class, 'eliminacion.participantes');
     }
 
     public function boot(): void

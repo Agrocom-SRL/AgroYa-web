@@ -24,7 +24,6 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDronEnviadoARevision;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
-use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoConRespuesta;
@@ -34,6 +33,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketReabierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
@@ -84,7 +84,6 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaReclamoRespondido::class,
         ReglaReporteDelChatRevisado::class,
         ReglaClienteConAviso::class,
-        ReglaPublicacionLimitada::class,
         ReglaTicketCreado::class,
         ReglaCambioDeDatosResuelto::class,
         ReglaTicketRespondido::class,
@@ -95,6 +94,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaCambioDeDatosSolicitado::class,
         ReglaReclamoConRespuesta::class,
         ReglaReporteDelChatAbierto::class,
+        ReglaTicketReabierto::class,
     ];
 
     public function register(): void

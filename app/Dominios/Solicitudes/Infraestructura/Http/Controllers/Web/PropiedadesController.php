@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -154,6 +155,7 @@ final class PropiedadesController
             'ubicacion' => $this->ubicacion($terreno, $ubicaciones),
             'solicitudes' => $solicitudes,
             'totalSolicitudes' => SolicitudServicio::query()->where('terreno_id', $terreno->id)->count(),
+            'fotoCliente' => $terreno->cliente !== null && $this->autorizacion->tienePermiso($request, 'solicitudes.cliente.ver') ? app(FotosDePerfil::class)->urlDe($terreno->cliente->usuario_id) : null,
             'puedeVerCliente' => $this->autorizacion->tienePermiso($request, 'solicitudes.cliente.ver'),
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
         ]);

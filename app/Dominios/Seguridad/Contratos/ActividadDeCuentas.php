@@ -10,6 +10,6 @@ interface ActividadDeCuentas
     /** @return array{ultima: ?Carbon, creada: Carbon}|null */
     public function de(int $usuarioId): ?array;
 
-    /** @return list<int> cuentas de revisión de las tiendas (ADR 0097). */
-    public function idsDeRevision(): array;
+    /** @return list<int> las que no se miden: de revisión de las tiendas (ADR 0097), eliminadas o anonimizadas. */
+    public function idsSinIndicador(): array;
 }

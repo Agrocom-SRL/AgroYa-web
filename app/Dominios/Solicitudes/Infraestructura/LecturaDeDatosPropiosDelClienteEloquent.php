@@ -41,7 +41,6 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
             enEsperaMotivo: $cliente->en_espera_desde === null ? null : $cliente->en_espera_motivo,
             puedePublicar: $cliente->estado === EstadoAprobacion::Aprobado
                 && $cliente->en_espera_desde === null
-                && $cliente->publicacion_limitada_en === null
                 && $this->restricciones->restriccionVigente($cliente->usuario_id) === null,
             requisitos: $this->verificacion->requisitosDe('cliente', $cliente->id),
         );

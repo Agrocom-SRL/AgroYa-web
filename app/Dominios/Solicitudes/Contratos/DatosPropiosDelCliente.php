@@ -24,7 +24,7 @@ final readonly class DatosPropiosDelCliente
         /** Desde cuándo un administrador la tiene «en espera» (ADR 0066), en ISO 8601; `null` si no lo está. */
         public ?string $enEsperaDesde = null,
         public ?string $enEsperaMotivo = null,
-        /** Si hoy puede publicar solicitudes nuevas: aprobada, sin espera, sin publicación limitada y sin restricción. La decide el servidor. */
+        /** Si hoy puede publicar solicitudes nuevas: aprobada, sin espera y sin restricción. La decide el servidor. */
         public bool $puedePublicar = false,
         /** @var list<array{codigo: string, estado: string, motivo_rechazo: string|null}> El estado de cada documento obligatorio (ADR 0103). */
         public array $requisitos = [],

@@ -11,6 +11,8 @@
 5. La actividad es `sec_usuarios.ultima_actividad_en`, escrita como mucho una vez al día por cuenta al usar su sesión (abrir la app cuenta). Las cuentas anteriores se rellenan con la fecha más reciente entre sesiones, aparatos con push, solicitudes, ofertas y mensajes.
 6. El módulo `Indicadores` reúne los hechos por contratos que implementa cada módulo dueño y guarda la posición en `ind_posiciones` para filtrar y ordenar; se refresca al cambiar un hecho y cada día (`indicadores:recalcular`).
 
+7. La tarjeta solo detalla los hechos cuyo módulo el rol puede ver; el resto se cuenta sin tipo, fecha ni enlace. Las cuentas eliminadas o anonimizadas no tienen indicador ni fecha de actividad. El listado nunca calcula: lo que falta lo toma la tarea cada cinco minutos.
+
 ## Fuera de alcance
 
 El veto, y cualquier efecto sobre prioridad, publicación, negociación o avisos.

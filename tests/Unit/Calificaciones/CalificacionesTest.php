@@ -334,6 +334,7 @@ test('un promedio bajo del cliente con diez calificaciones le avisa y el proveed
 
     expect(DB::table('sol_clientes')->find(1)->calificacion_promedio)->toEqual('3.00')
         ->and(DB::table('sol_clientes')->find(1)->aviso_calificacion_en)->not->toBeNull()
+        ->and(DB::table('sol_clientes')->find(1)->publicacion_limitada_en)->toBeNull()
         ->and(app(ListarCalificacionesRecibidas::class)->ejecutar(CAL_TITULAR)['pagina']->total())->toBe(0);
 });
 

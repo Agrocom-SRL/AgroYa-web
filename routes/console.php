@@ -66,15 +66,6 @@ Schedule::command('seguimiento:avisar-inactividad')
     ->onOneServer();
 
 /*
- * Política de calificación del cliente (ADR 0039): una vez al día aplica el aviso y la limitación
- * a los clientes con promedio bajo. Idempotente.
- */
-Schedule::command('solicitudes:evaluar-clientes')
-    ->dailyAt('04:30')
-    ->withoutOverlapping()
-    ->onOneServer();
-
-/*
  * Eliminación de cuentas (ADR 0047, punto 5): una vez al día ejecuta las solicitudes cuya gracia de 7 días venció.
  * Idempotente; sin solaparse consigo mismo.
  */
@@ -133,5 +124,11 @@ Schedule::command('indicadores:recalcular')
  */
 Schedule::command('notificaciones:reintentar-correos-administrador')
     ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Las cuentas sin posición (recién desplegado o recién creadas) no esperan al recálculo diario: el listado no calcula.
+Schedule::command('indicadores:recalcular --faltantes')
+    ->everyFiveMinutes()
     ->withoutOverlapping()
     ->onOneServer();
