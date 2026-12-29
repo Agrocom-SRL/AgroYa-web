@@ -112,7 +112,8 @@ final class SolicitudesController
         $permisos = ['cliente' => 'solicitudes.cliente.ver', 'propiedad' => 'solicitudes.propiedad.ver', 'operador' => 'proveedores.operador.ver', 'dron' => 'flota.dron.ver'];
 
         foreach ($permisos as $clave => $permiso) {
-            $id = $request->integer($clave);
+            $valor = $request->query->all()[$clave] ?? null;
+            $id = is_int($valor) || (is_string($valor) && ctype_digit($valor)) ? (int) $valor : 0;
 
             if ($id <= 0 || ! $this->autorizacion->tienePermiso($request, $permiso)) {
                 continue;

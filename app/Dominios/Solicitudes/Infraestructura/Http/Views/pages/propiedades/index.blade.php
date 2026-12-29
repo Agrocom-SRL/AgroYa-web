@@ -54,7 +54,7 @@
             </x-organisms.page-header>
 
             @if ($clienteFiltro)
-                <x-molecules.alert-strip variant="info" icon="filter_alt">
+                <x-molecules.alert-strip variant="info" icon="filter_alt" class="ag-alert-strip--filtro">
                     <x-slot:action>
                         <a href="{{ route('panel.cuentas.propiedades.index') }}">{{ __('solicitudes.propiedades.filtro_cliente_quitar') }}</a>
                     </x-slot:action>

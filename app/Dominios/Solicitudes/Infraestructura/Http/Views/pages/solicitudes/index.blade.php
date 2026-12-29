@@ -52,7 +52,7 @@
             </x-organisms.page-header>
 
             @if ($relacion !== null)
-                <x-molecules.alert-strip variant="info" icon="filter_alt">
+                <x-molecules.alert-strip variant="info" icon="filter_alt" class="ag-alert-strip--filtro">
                     <x-slot:action>
                         <a href="{{ route('panel.solicitudes.index') }}">{{ __('solicitudes.relaciones.filtro_quitar') }}</a>
                     </x-slot:action>

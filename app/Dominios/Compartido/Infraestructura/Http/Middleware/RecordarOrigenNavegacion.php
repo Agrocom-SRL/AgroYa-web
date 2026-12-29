@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   misma URL con `volver_p`, para que un F5 sepa dónde está.
  * - El resto de los requests del sub-flujo (POST del alta, redirect a `edit()`) no tocan la pila.
  * - La pantalla de entrada (el primer escalón) pedida sin marcas la vacía, igual que un listado
- *   (`*.index`) sin query string.
+ *   (`*.index`) o «Inicio» sin query string.
  * - `volver_a` solo admite pantallas del propio panel y la pila guarda como mucho 20 escalones (cae el
  *   más viejo; las profundidades no se renumeran). La pila es una por sesión: dos pestañas la comparten.
  */
@@ -102,7 +102,7 @@ final class RecordarOrigenNavegacion
             $sesion->put(self::CLAVE_SESION, array_slice($pila, -self::TOPE));
         } elseif ($profundidad !== null) {
             $sesion->put(self::CLAVE_SESION, self::recortar($pila, $profundidad));
-        } elseif (($request->routeIs('*.index') && $request->query() === [])
+        } elseif (($request->routeIs('*.index', 'panel.dashboard') && $request->query() === [])
             || ($pila !== [] && self::huella($pila[0]['url']) === self::huella($request->fullUrl()))) {
             // Entrada nueva por el menú, o el Atrás del navegador hasta la primera pantalla.
             $sesion->forget(self::CLAVE_SESION);

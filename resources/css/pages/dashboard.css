@@ -91,4 +91,21 @@
     .ag-alert-strip__action {
         display: none;
     }
+
+    /* El aviso de un listado filtrado conserva «Quitar filtro», en su propia línea. */
+    .ag-alert-strip--filtro {
+        flex-wrap: wrap;
+    }
+
+    .ag-alert-strip--filtro .ag-alert-strip__body {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .ag-alert-strip--filtro .ag-alert-strip__action {
+        flex-basis: 100%;
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
 }

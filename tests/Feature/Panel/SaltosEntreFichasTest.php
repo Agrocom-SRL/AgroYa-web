@@ -5,6 +5,8 @@ use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController;
 use Illuminate\Http\Request;
@@ -255,3 +257,65 @@ test('los trabajos cortados en 15 dicen el total real y llevan al listado filtra
     $ajeno = app()->call([app(SolicitudesController::class), 'index'], ['request' => Request::create('/panel/solicitudes', 'GET', ['dron' => 999])])->getData();
     expect($ajeno['solicitudes']->total())->toBe(0);
 });
+
+test('las fotos y adjuntos del panel no escriben la sesión y las páginas sí', function () {
+    $sinEscritura = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($ruta) => in_array('sesion.solo-lectura', $ruta->gatherMiddleware(), true))
+        ->map(fn ($ruta) => $ruta->getName())->sort()->values()->all();
+
+    expect($sinEscritura)->toBe([
+        'panel.cuentas.drones.foto', 'panel.cuentas.propiedades.foto', 'panel.reportes-chat.foto',
+        'panel.solicitudes.avance', 'panel.soporte.archivo', 'panel.verificacion.documentos.archivo',
+    ]);
+
+    Route::middleware(['web', 'sesion.solo-lectura'])->get('/panel/_foto', function () {
+        session()->put('navegacion_pila', 'vieja');
+
+        return 'ok';
+    });
+    Route::middleware('web')->get('/panel/_pagina', function () {
+        session()->put('navegacion_pila', 'nueva');
+
+        return 'ok';
+    });
+    $guardada = fn (): string => (string) session()->getHandler()->read(session()->getId());
+
+    $this->get('/panel/_pagina');
+    $id = session()->getId();
+    $this->withCookie(session()->getName(), $id)->get('/panel/_foto')->assertOk();
+
+    expect(session()->getId())->toBe($id)->and($guardada())->toContain('nueva')->not->toContain('vieja');
+});
+
+test('la foto de una propiedad sigue negada sin sesión y sin permiso', function () {
+    saltoEsquema();
+
+    $this->get('/panel/cuentas/propiedades/fotos/31/archivo')->assertRedirect(route('login.form'));
+
+    saltoPermisos([]);
+    $this->withoutMiddleware([ExigirCambioDeContrasena::class, ResolverRolActivo::class])
+        ->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno')
+        ->get('/panel/cuentas/propiedades/fotos/31/archivo')->assertForbidden();
+});
+
+test('«Inicio» reinicia la pila como un listado', function () {
+    Route::middleware(['web', 'origen.navegacion'])->get('/panel/_inicio', fn () => 'ok')->name('panel.dashboard');
+    Route::getRoutes()->refreshNameLookups();
+    $this->get(saltoHacia('cli', 'sol2'));
+
+    $this->get('/panel/_inicio');
+
+    expect(saltoPila())->toBe([]);
+});
+
+test('un filtro de relación que no es un entero positivo se ignora', function (mixed $valor) {
+    saltoEsquema();
+    saltoPermisos(['solicitudes.solicitud.ver', 'solicitudes.cliente.ver', 'flota.dron.ver']);
+    test()->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno');
+
+    foreach (['cliente', 'dron'] as $clave) {
+        $listado = app()->call([app(SolicitudesController::class), 'index'], ['request' => Request::create('/panel/solicitudes', 'GET', [$clave => $valor])])->getData();
+
+        expect($listado['relacion'])->toBeNull()->and($listado['solicitudes']->total())->toBe(1);
+    }
+})->with([[['abc']], "1' or 1=1", '-1', '0', '1.5']);
