@@ -1193,7 +1193,7 @@ test('las reglas de formulario detectan cada incumplimiento', function () {
 });
 
 const PANEL_HOMOGENEO_FICHA_CONFORME = <<<'BLADE'
-<x-molecules.boton-volver :href="route('x.index')" :label="__('x.volver')" />
+<x-molecules.boton-volver :href="route('x.index')" />
 <x-organisms.page-header :title="__('x.titulo')" />
 <div class="ag-x-detalle__kpis">
     <x-molecules.stat-card :label="__('x.a')" :value="3" />

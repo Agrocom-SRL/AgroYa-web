@@ -52,12 +52,12 @@
                     @endif
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.roles.index')" :label="__('seguridad.roles.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.roles.index')" />
                     @if ($puedeEditar)
-                        <x-atoms.button :href="route('panel.roles.edit', $rol)" variant="warning-outline" icon="edit">{{ __('seguridad.roles.editar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.roles.edit', $rol)" variant="warning" icon="edit">{{ __('seguridad.roles.editar') }}</x-atoms.button>
                     @endif
                     @if ($puedeAsignar)
-                        <x-atoms.button :href="route('panel.roles.permisos.edit', $rol)" variant="distintivo-1-outline" icon="key">{{ __('seguridad.roles.permisos') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.roles.permisos.edit', $rol)" variant="distintivo-1" icon="key">{{ __('seguridad.roles.permisos') }}</x-atoms.button>
                     @endif
                     @if ($puedeEliminarEste)
                         <x-atoms.button

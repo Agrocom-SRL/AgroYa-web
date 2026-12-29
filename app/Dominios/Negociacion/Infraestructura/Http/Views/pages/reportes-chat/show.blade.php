@@ -40,13 +40,13 @@
                     <x-atoms.badge :variant="$reporte->estaAbierto() ? 'warning' : 'success'">{{ __('negociacion.panel.reportes.estado.'.$reporte->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.reportes-chat.index')" :label="__('negociacion.panel.reportes.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.reportes-chat.index')" />
                     @if ($puedeResolver)
                         <x-atoms.button
                             type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#reporte-resolver-modal"
-                            variant="success-outline"
+                            variant="success"
                             icon="gavel"
                         >
                             {{ __('negociacion.panel.reportes.resolver') }}

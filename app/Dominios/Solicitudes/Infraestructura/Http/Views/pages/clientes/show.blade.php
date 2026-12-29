@@ -45,7 +45,7 @@
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" />
                     @if ($urlCalificacion !== null)
                         <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
                     @endif
@@ -56,7 +56,7 @@
                         </x-atoms.button>
                     @endif
                     @if ($puedeAprobar && $pendiente)
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-rechazar-modal" variant="alert-outline" icon="cancel">
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-rechazar-modal" variant="alert" icon="cancel">
                             {{ __('solicitudes.clientes.rechazar') }}
                         </x-atoms.button>
                     @endif
@@ -67,7 +67,7 @@
                                 <x-atoms.button type="submit" variant="primary" icon="lock_open">{{ __('solicitudes.clientes.reactivar') }}</x-atoms.button>
                             </form>
                         @elseif ($aprobado)
-                            <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-suspender-modal" variant="neutral-outline" icon="block">
+                            <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-suspender-modal" variant="neutral" icon="block">
                                 {{ __('solicitudes.clientes.suspender') }}
                             </x-atoms.button>
                         @endif

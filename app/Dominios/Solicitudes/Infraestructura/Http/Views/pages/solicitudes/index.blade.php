@@ -46,7 +46,7 @@
             >
                 @if (session('navegacion_pila'))
                     <x-slot:actions>
-                        <x-molecules.boton-volver :href="route('panel.solicitudes.index')" :label="__('ui.navegacion.volver')" />
+                        <x-molecules.boton-volver :href="route('panel.solicitudes.index')" />
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
