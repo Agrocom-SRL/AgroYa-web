@@ -176,7 +176,7 @@
 }
 .ag-legal__dialogo[open] { display: flex; flex-direction: column; gap: var(--ag-space-3); }
 .ag-legal__dialogo h2 { margin: 0; font-size: 1.25rem; }
-.ag-legal__dialogo::backdrop { background: rgb(0 0 0 / 55%); }
+.ag-legal__dialogo::backdrop { background: var(--ag-color-overlay); }
 .ag-legal__dialogo--previa { inline-size: calc(100vw - 1rem); max-inline-size: 90rem; block-size: calc(100dvh - 1rem); max-block-size: none; }
 .ag-legal__marco { flex: 1; min-block-size: 0; display: flex; justify-content: center; }
 .ag-legal__marco iframe { inline-size: 100%; block-size: 100%; border: 1px solid var(--ag-color-border-card); }
