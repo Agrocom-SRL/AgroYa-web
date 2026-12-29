@@ -12,7 +12,7 @@
 @if ($vetos->isEmpty())
     <x-molecules.empty-state icon="task_alt" :title="__('indicadores.vetos_vacio')" :detail="__('indicadores.vetos_vacio_detalle')" />
 @else
-    <x-molecules.index-table columns="minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.6fr)">
+    <x-molecules.index-table columns="minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 2.2fr)">
         <x-slot:head>
             <span role="columnheader">{{ __('indicadores.col_veto') }}</span>
             <span role="columnheader">{{ __('indicadores.col_vigencia') }}</span>
