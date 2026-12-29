@@ -188,7 +188,7 @@ final class AprobarTodoDelOperador
         }
 
         if (! $independiente && $proveedor->estado !== EstadoAprobacion::Aprobado) {
-            $cuentas[] = self::conRechazo(Texto::de('aprobacion.total.empresa', ['nombre' => $proveedor->razon_social]), $proveedor->estado);
+            $cuentas[] = self::conRechazo(Texto::de('aprobacion.total.proveedor', ['nombre' => $proveedor->nombre]), $proveedor->estado);
         }
 
         return $cuentas;

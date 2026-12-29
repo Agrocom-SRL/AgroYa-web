@@ -51,7 +51,7 @@ beforeEach(function () {
     $this->luis = avaCuenta('luis', 'proveedor');
     $this->mario = avaCuenta('mario', 'proveedor');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_solicitudes_servicio')->insert([
         'id' => 31, 'uuid_cliente' => '00000000-0000-4000-8000-000000000031', 'cliente_id' => 1, 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida',

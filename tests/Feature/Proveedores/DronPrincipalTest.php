@@ -65,10 +65,10 @@ beforeEach(function () {
         }
     }
     foreach ([1 => DP_TITULAR, 2 => DP_OTRO_TITULAR] as $id => $titular) {
-        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'razon_social' => "Piloto {$id}", 'documento_fiscal' => "100{$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
+        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'nombre' => "Piloto {$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
         dpOperador($id * 5, $id, $titular);
     }
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => DP_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'aprobado', 'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => DP_ADMIN, ...$marcas]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => DP_CLIENTE, 'nombre' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'aprobado', 'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => DP_ADMIN, ...$marcas]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote', 'hectareas' => '100', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'departamento_codigo' => Ubicaciones::DEPARTAMENTO, 'provincia_codigo' => Ubicaciones::PROVINCIA, 'geometria' => json_encode(['type' => 'Point', 'coordinates' => [-60.8, -17.8]]), ...$marcas]);
 });
 

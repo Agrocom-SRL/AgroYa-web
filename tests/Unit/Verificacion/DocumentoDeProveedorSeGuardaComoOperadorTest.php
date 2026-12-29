@@ -47,8 +47,8 @@ function dpoIndependiente(): array
     DB::table('sec_usuarios')->insert(['id' => DPO_TITULAR, 'name' => 'Tit', 'username' => 'tit-dpo', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => DPO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente',
+        'usuario_titular_id' => DPO_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Juana Mamani',
+        'telefono' => '+59170099887', 'estado' => 'pendiente',
         'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([

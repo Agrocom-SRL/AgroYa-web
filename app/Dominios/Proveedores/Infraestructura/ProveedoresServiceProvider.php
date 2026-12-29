@@ -86,7 +86,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);
+            $this->commands([Console\RevisarTercerosCommand::class, AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);
         }
     }
 }

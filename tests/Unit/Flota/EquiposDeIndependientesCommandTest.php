@@ -30,7 +30,7 @@ function ediMundo(): void
     ]);
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EDI_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Alberto Operador', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EDI_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Alberto Operador', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EDI_TITULAR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
 
@@ -91,7 +91,7 @@ test('correrlo de nuevo no duplica lo ya reparado', function () {
 });
 
 test('un dron de un proveedor tercero con una única cuenta operador también se repara', function () {
-    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '3333', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'nombre' => 'Drones SRL', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     ediDron(5, 'aprobado', 2);
 
@@ -104,7 +104,7 @@ test('un dron de un proveedor tercero con una única cuenta operador también se
 });
 
 test('un dron de un proveedor tercero con más de un operador no se toca si no hay huella de quién lo registró', function () {
-    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '3333', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'nombre' => 'Drones SRL', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('prv_operadores')->insert(['id' => 13, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 2, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     ediDron(5, 'aprobado', 2); // sin `created_by`: datos de antes de esa columna, o un alta vieja.
@@ -115,7 +115,7 @@ test('un dron de un proveedor tercero con más de un operador no se toca si no h
 });
 
 test('un dron de un proveedor tercero con más de un operador se repara si lo registró uno de ellos (enmienda del 2026-12-21)', function () {
-    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '3333', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'nombre' => 'Drones SRL', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('prv_operadores')->insert(['id' => 13, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 2, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('flo_drones')->insert([

@@ -34,6 +34,7 @@ use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
 use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
+use App\Dominios\Solicitudes\Infraestructura\Console\RevisarNombresDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
@@ -104,7 +105,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
+            $this->commands([RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class, RevisarNombresDeClientesCommand::class]);
         }
     }
 }

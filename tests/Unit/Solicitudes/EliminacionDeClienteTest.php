@@ -36,7 +36,7 @@ function ecMundo(): void
     }
 
     $ahora = now();
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => EC_USUARIO, 'tipo' => 'empresa', 'razon_social' => 'Agro Antelo SRL', 'documento_fiscal' => '1020304050', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => EC_USUARIO, 'nombre' => 'Agro Antelo SRL', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     foreach ([[1, 'Lote norte'], [2, 'Lote sur']] as [$id, $nombre]) {
         DB::table('sol_terrenos')->insert([
@@ -87,7 +87,7 @@ it('al ejecutar borra la empresa, los contactos, los terrenos sin servicio y las
     app(EliminacionDeCliente::class)->anonimizar(EC_USUARIO);
 
     $cliente = DB::table('sol_clientes')->first();
-    expect($cliente->razon_social)->toBe('Cuenta eliminada')->and($cliente->documento_fiscal)->toBeNull()->and($cliente->telefono)->toBeNull();
+    expect($cliente->nombre)->toBe('Cuenta eliminada')->and($cliente->telefono)->toBeNull();
     expect(DB::table('sol_terreno_fotos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('terrenos/1/foto.jpg');
 

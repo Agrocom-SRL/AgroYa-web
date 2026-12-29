@@ -63,7 +63,7 @@ final class PropiedadesController
         $clienteFiltroId = $clienteFiltro?->id;
 
         $propiedades = Terreno::query()
-            ->with('cliente:id,razon_social')
+            ->with('cliente:id,nombre')
             ->withCount(['fotos'])
             ->when($departamento !== null, fn ($consulta) => $consulta->where('departamento_codigo', $departamento))
             ->when($provincia !== null, fn ($consulta) => $consulta->where('provincia_codigo', $provincia))
@@ -98,7 +98,7 @@ final class PropiedadesController
     {
         abort_unless($this->autorizacion->tienePermiso($request, CrearTerrenoDesdePanelRequest::PERMISO), 403);
 
-        $clientes = Cliente::query()->whereNull('deleted_at')->orderBy('razon_social')->pluck('razon_social', 'id')->all();
+        $clientes = Cliente::query()->whereNull('deleted_at')->orderBy('nombre')->pluck('nombre', 'id')->all();
         $clienteElegido = $request->integer('cliente') ?: null;
 
         if ($clienteElegido !== null && ! array_key_exists($clienteElegido, $clientes)) {

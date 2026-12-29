@@ -21,7 +21,7 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
             ->whereNotNull('t.longitud')
             ->selectRaw('s.id, s.estado, s.hectareas_solicitadas, s.cliente_id, s.cultivo, s.monto_final, s.monto_estimado, s.precio_ha_acordado, s.precio_ha_propuesto, s.tarifa_hectarea, s.fecha_limite, s.urgente')
             ->selectRaw('COALESCE(t.departamento_codigo, s.departamento_codigo) as departamento_codigo, COALESCE(t.provincia_codigo, s.provincia_codigo) as provincia_codigo, COALESCE(t.municipio, s.municipio) as municipio')
-            ->addSelect(['t.nombre as terreno', 't.latitud', 't.longitud', 'c.razon_social as cliente'])
+            ->addSelect(['t.nombre as terreno', 't.latitud', 't.longitud', 'c.nombre as cliente'])
             ->orderByDesc('s.id')
             ->limit($limite + 1)
             ->get()
@@ -61,7 +61,7 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
             ->whereNull('t.deleted_at')
             ->whereNotNull('t.latitud')
             ->whereNotNull('t.longitud')
-            ->select(['t.id', 't.nombre', 't.hectareas', 't.cultivo', 't.cliente_id', 't.municipio', 't.departamento_codigo', 't.provincia_codigo', 't.latitud', 't.longitud', 'c.razon_social as cliente'])
+            ->select(['t.id', 't.nombre', 't.hectareas', 't.cultivo', 't.cliente_id', 't.municipio', 't.departamento_codigo', 't.provincia_codigo', 't.latitud', 't.longitud', 'c.nombre as cliente'])
             ->selectSub(
                 DB::table('sol_solicitudes_servicio as s')
                     ->selectRaw('count(*)')

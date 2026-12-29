@@ -63,7 +63,7 @@ function bcMundo(): void
 
     Event::fake([SolicitudRescindida::class, SolicitudAbierta::class]);
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => BC_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => BC_CLIENTE, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
     DB::table('sol_terrenos')->insert([
         'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,

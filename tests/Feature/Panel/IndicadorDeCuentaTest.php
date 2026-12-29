@@ -29,7 +29,7 @@ function clienteConActividad(int $diasSinActividad, int $diasDeAlta = 400): Clie
     $cuenta = SecUser::factory()->porCelular(TipoCuenta::Cliente)->create();
     DB::table('sec_usuarios')->where('id', $cuenta->id)->update(['created_at' => now()->subDays($diasDeAlta), 'ultima_actividad_en' => now()->subDays($diasSinActividad)]);
     $id = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $cuenta->id, 'tipo' => 'persona', 'razon_social' => "Cliente {$cuenta->id}", 'estado' => 'aprobado',
+        'usuario_id' => $cuenta->id, 'nombre' => "Cliente {$cuenta->id}", 'estado' => 'aprobado',
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -103,7 +103,7 @@ test('el operador titular tiene indicador y la tarea diaria lo guarda', function
     $cuenta = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create();
     DB::table('sec_usuarios')->where('id', $cuenta->id)->update(['ultima_actividad_en' => now(), 'created_at' => now()->subYear()]);
     $proveedor = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => $cuenta->id, 'tipo' => 'independiente', 'razon_social' => 'Titular', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+        'usuario_titular_id' => $cuenta->id, 'tipo' => 'independiente', 'nombre' => 'Titular', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('prv_operadores')->insert(['proveedor_id' => $proveedor, 'usuario_id' => $cuenta->id, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
@@ -266,7 +266,7 @@ test('la línea «qué pasó» de la lista no revela un hecho que el rol no pued
     panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
 
     $this->get(route('panel.calificaciones.usuarios', ['ver' => 'todas']))->assertOk()
-        ->assertSee($cliente->razon_social)
+        ->assertSee($cliente->nombre)
         ->assertSee('Hay 1 hecho que tu rol no puede ver')
         ->assertDontSee('Reclamo resuelto en contra');
 });
@@ -351,7 +351,7 @@ test('el buscador de la lista encuentra por nombre en cualquier nivel', function
     app(IndicadoresDeCuentas::class)->refrescar($otro->usuario_id);
     panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
 
-    $this->get(route('panel.calificaciones.usuarios', ['q' => $uno->razon_social]))->assertOk()
+    $this->get(route('panel.calificaciones.usuarios', ['q' => $uno->nombre]))->assertOk()
         ->assertSee(route('panel.calificaciones.usuarios.show', $uno->usuario_id), false)
         ->assertDontSee(route('panel.calificaciones.usuarios.show', $otro->usuario_id).'?', false);
 });
@@ -402,9 +402,9 @@ test('una suspendida lleva su insignia y deja de estar pendiente', function () {
     panelConPermisos($this, ['calificaciones.calificacion.ver', 'solicitudes.cliente.ver']);
 
     expect($indicadores->porAtender(['cliente']))->toBe(0);
-    $this->get(route('panel.calificaciones.usuarios'))->assertOk()->assertDontSee($cliente->razon_social);
+    $this->get(route('panel.calificaciones.usuarios'))->assertOk()->assertDontSee($cliente->nombre);
     foreach (['todas', 'cerradas'] as $ver) {
-        $this->get(route('panel.calificaciones.usuarios', ['ver' => $ver]))->assertOk()->assertSee($cliente->razon_social)->assertSee('Suspendida');
+        $this->get(route('panel.calificaciones.usuarios', ['ver' => $ver]))->assertOk()->assertSee($cliente->nombre)->assertSee('Suspendida');
     }
 });
 

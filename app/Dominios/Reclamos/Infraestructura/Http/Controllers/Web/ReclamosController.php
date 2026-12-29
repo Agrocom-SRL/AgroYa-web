@@ -192,7 +192,7 @@ final class ReclamosController
         $nombres = [];
 
         foreach ($reclamos as $reclamo) {
-            $nombres[$reclamo->id] = $reclamo->proveedor_id === null ? '—' : ($this->proveedores->proveedor($reclamo->proveedor_id)->razonSocial ?? "#{$reclamo->proveedor_id}");
+            $nombres[$reclamo->id] = $reclamo->proveedor_id === null ? '—' : ($this->proveedores->proveedor($reclamo->proveedor_id)->nombre ?? "#{$reclamo->proveedor_id}");
         }
 
         return $nombres;

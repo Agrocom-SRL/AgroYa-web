@@ -26,7 +26,7 @@ it('borra las cuentas y los datos de negocio y deja solo admin con catálogo y c
     $cliente = SecUser::factory()->porCelular(TipoCuenta::Cliente)->create();
 
     Schema::disableForeignKeyConstraints();
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $cliente->id, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $cliente->id, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'geometria' => '{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[0,0]]]}', 'hectareas' => '10.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_solicitudes_servicio')->insert([
         'uuid_cliente' => (string) Str::uuid(), 'cliente_id' => 1, 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida',

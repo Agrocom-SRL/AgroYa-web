@@ -50,7 +50,7 @@
             <x-organisms.page-header
                 destacado
                 :title="$solicitud->terreno->nombre"
-                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->razon_social])"
+                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->nombre])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>

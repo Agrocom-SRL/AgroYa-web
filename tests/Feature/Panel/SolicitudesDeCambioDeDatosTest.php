@@ -148,7 +148,7 @@ function cdpSesionDeCliente(string $usuario, string $documento): string
     Autorregistro::cliente([
         'email' => "{$usuario}@correo.test", 'nombre' => 'Rosa Condori Vargas', 'username' => $usuario, 'password' => 'Clave1234',
         'telefono' => '+59171234567', 'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas',
-        'tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento,
+        'documento_tipo' => 'ci', 'documento_numero' => $documento,
     ]);
 
     return SesionDeApp::token($usuario, UUID_PANEL_DATOS, (int) DB::table('sec_roles')->where('name', 'cliente')->value('id'));

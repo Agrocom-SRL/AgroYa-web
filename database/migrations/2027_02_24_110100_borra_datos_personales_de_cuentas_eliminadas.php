@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lo que las eliminaciones ya ejecutadas dejaron sin borrar (ADR 0047, punto 6): nombre, documento y empresa de las fichas,
+ * Lo que las eliminaciones ya ejecutadas dejaron sin borrar (ADR 0047, punto 6): nombre y documento de las fichas,
  * el contacto de las verificaciones, el nombre en los avisos y el vínculo con una persona que sigue con su otra cuenta. Todo
  * por id y repetible. Son datos personales que no debían quedar: no pasan a `respaldo_*` y `down()` no los devuelve.
  */
@@ -21,12 +21,10 @@ return new class extends Migration
         $bitacora = app(RedactarBitacora::class);
 
         $proveedores = $ids(DB::table('prv_proveedores')->whereIn('usuario_titular_id', $usuarios)->pluck('id'));
-        DB::table('prv_proveedores')->whereIn('id', $proveedores)->update(['nombres' => null, 'apellidos' => null, 'empresa' => null, 'documento_identidad' => null]);
-        $bitacora->registros('prv_proveedores', $proveedores, ['nombres', 'apellidos', 'empresa', 'documento_identidad']);
+        DB::table('prv_proveedores')->whereIn('id', $proveedores)->update(['nombres' => null, 'apellidos' => null, 'documento_identidad' => null]);
+        $bitacora->registros('prv_proveedores', $proveedores, ['nombres', 'apellidos', 'documento_identidad']);
 
         $clientes = $ids(DB::table('sol_clientes')->whereIn('usuario_id', $usuarios)->pluck('id'));
-        DB::table('sol_clientes')->whereIn('id', $clientes)->update(['empresa' => null]);
-        $bitacora->registros('sol_clientes', $clientes, ['empresa']);
 
         // Las ya limpiadas (dadas de baja) conservaban el correo.
         DB::table('sec_verificaciones_telefono')->whereIn('usuario_id', $usuarios)->orWhereNotNull('deleted_at')->update(['correo' => null, 'telefono' => null]);

@@ -2,10 +2,8 @@
 
 namespace App\Dominios\Proveedores\Aplicacion;
 
-use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
-use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -18,7 +16,6 @@ use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,24 +43,22 @@ final class RegistrarProveedor
      * Sin `username` ni `password` (alta desde el panel, ADR 0086, enmienda del 2026-12-16) la cuenta nace solo con
      * el celular y entra con el código de un solo uso (`POST /api/sesion/por-celular`).
      *
-     * El alta a mano del panel (ADR 0101, cierre) ya no pide «Nombre completo» ni razón social: si `nombre` o
-     * `razon_social` no llegan, se arman acá desde `nombres` + `apellidos`, como lo hace
+     * El alta a mano del panel (ADR 0101, cierre) ya no pide «Nombre completo»: si `nombre` no llega, se arma acá desde `nombres` + `apellidos`, como lo hace
      * {@see RegistrarProveedorPorCelular::ejecutar()} con el registro de la app. Así el FormRequest y el
      * controlador del panel no arman nada — la regla vive una sola vez.
      *
-     * @param  array{tipo: string, nombre?: ?string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social?: ?string, empresa?: ?string, documento_fiscal?: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre?: ?string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
-     * @throws RegistroDuplicado si el documento fiscal ya pertenece a otro proveedor.
      * @throws TokenDeVerificacionInvalido si el autorregistro no trae una verificación de teléfono que sirva (ADR 0071).
      */
     public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Proveedor
     {
         $tipo = TipoProveedor::from($datos['tipo']);
 
-        if (! $tipo->seRegistraPorSiMismo()) {
-            throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
+        if (! in_array($tipo, TipoProveedor::registrables(), true)) {
+            throw new \InvalidArgumentException("No se registran proveedores de tipo «{$tipo->value}».");
         }
 
         $proveedor = DB::transaction(function () use ($datos, $tipo, $constancia): Proveedor {
@@ -78,11 +73,11 @@ final class RegistrarProveedor
                 ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'])
                 : null;
 
-            // Nombre completo y razón social: si no llegan armados, se arman desde nombres + apellidos (alta a
+            // Nombre completo: si no llega armado, se arma desde nombres + apellidos (alta a
             // mano del panel, ADR 0101); si tampoco hay nombres/apellidos, quedan vacíos (no debería pasar: la
             // validación los exige en todo alta vigente).
             $nombreCompleto = $datos['nombre'] ?? trim(($datos['nombres'] ?? '').' '.($datos['apellidos'] ?? ''));
-            $razonSocial = $datos['razon_social'] ?? $nombreCompleto;
+            $nombre = $datos['nombre'] ?? $nombreCompleto;
 
             // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.
             if ($constancia !== null) {
@@ -97,31 +92,17 @@ final class RegistrarProveedor
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).
             $autorId = $datos['registrado_por'] ?? $usuarioId;
 
-            // Dato de referencia opcional (ADR 0096, punto 3), distinto de `razon_social`; no se exige una
-            // organización formal ni se fusionan duplicados.
-            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
-
-            try {
-                $proveedor = $this->estados->registrarProveedor([
-                    'usuario_titular_id' => $usuarioId,
-                    'tipo' => $tipo,
-                    'razon_social' => $razonSocial,
-                    'empresa' => $empresa,
-                    'documento_fiscal' => $datos['documento_fiscal'] ?? null,
-                    'telefono' => $telefono ?? ($datos['telefono'] ?? null),
-                    'nombres' => $datos['nombres'] ?? null,
-                    'apellidos' => $datos['apellidos'] ?? null,
-                    'documento_identidad' => $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null,
-                    'created_by' => $autorId,
-                    'updated_by' => $autorId,
-                ]);
-            } catch (QueryException $excepcion) {
-                if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::PRV_PROVEEDORES_DOCUMENTO_FISCAL)) {
-                    throw RegistroDuplicado::porDocumentoFiscal((string) $datos['documento_fiscal']);
-                }
-
-                throw $excepcion;
-            }
+            $proveedor = $this->estados->registrarProveedor([
+                'usuario_titular_id' => $usuarioId,
+                'tipo' => $tipo,
+                'nombre' => $nombre,
+                'telefono' => $telefono ?? ($datos['telefono'] ?? null),
+                'nombres' => $datos['nombres'] ?? null,
+                'apellidos' => $datos['apellidos'] ?? null,
+                'documento_identidad' => $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null,
+                'created_by' => $autorId,
+                'updated_by' => $autorId,
+            ]);
 
             if ($tipo->titularEsOperador()) {
                 $this->estados->registrarOperador([
@@ -135,7 +116,7 @@ final class RegistrarProveedor
             return $proveedor;
         });
 
-        event(new ProveedorRegistrado($proveedor->id, $proveedor->razon_social, $tipo->value));
+        event(new ProveedorRegistrado($proveedor->id, $proveedor->nombre, $tipo->value));
 
         return $proveedor->refresh();
     }

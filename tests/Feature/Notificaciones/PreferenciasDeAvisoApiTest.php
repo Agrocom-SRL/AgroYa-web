@@ -61,7 +61,7 @@ beforeEach(function () {
     $this->rosa = pdaCuenta('rosa', 'cliente');
     $this->luis = pdaCuenta('luis', 'proveedor');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     $this->terreno = pdaTerreno('07', '0702');
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos([

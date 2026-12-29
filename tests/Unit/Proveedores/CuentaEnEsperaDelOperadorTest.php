@@ -74,7 +74,7 @@ beforeEach(function () {
     }
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => CE_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => CE_TITULAR, 'tipo' => 'tercero', 'nombre' => 'Proveedor', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
         'id' => CE_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => CE_OPERADOR,         'estado' => 'aprobado', 'verificada_por_oficina_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
@@ -226,7 +226,7 @@ test('el titular del proveedor también se pone en espera, y el proveedor propio
 
     expect(DB::table('prv_proveedores')->where('id', 1)->value('en_espera_desde'))->not->toBeNull();
 
-    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => null, 'tipo' => 'propio', 'razon_social' => 'Agrocom', 'documento_fiscal' => '2222', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => null, 'tipo' => 'propio', 'nombre' => 'Agrocom', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     $this->post(route('panel.cuentas.proveedores.espera', 2), ['accion' => 'poner', 'motivo' => 'Revisión']);
     expect(ceError('aprobacion'))->toContain('no tiene una cuenta');
 });

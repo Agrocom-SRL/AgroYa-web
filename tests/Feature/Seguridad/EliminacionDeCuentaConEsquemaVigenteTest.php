@@ -235,7 +235,7 @@ function registrarYVerificarPorCelular(string $app, string $correo = 'zulema@cor
 
     test()->postJson($app === 'cliente' ? '/api/clientes/registro-por-celular' : '/api/proveedores/registro-por-celular', [
         'token_de_verificacion' => $token, 'telefono' => '+59170012345', 'nombre' => 'Zulema', 'apellido' => 'Quiroga',
-        'empresa' => 'Agro Quiroga', 'documento_identidad' => ['numero' => '9988776'], 'mayor_de_edad' => true,
+        'documento_identidad' => ['numero' => '9988776'], 'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
         'uuid_dispositivo' => (string) Str::uuid(),

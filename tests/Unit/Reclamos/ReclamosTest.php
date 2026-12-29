@@ -81,7 +81,7 @@ function rclMundo(): void
     }
 
     foreach ([1 => RCL_CLIENTE, 2 => RCL_OTRO_CLIENTE] as $id => $usuario) {
-        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => "Cliente {$id}", 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'nombre' => "Cliente {$id}", 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     }
 
     Ubicaciones::sembrar();

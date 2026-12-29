@@ -9,7 +9,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | Término | Definición | Referencia |
 |---|---|---|
 | **Marketplace** | Plataforma donde clientes publican solicitudes de fumigación con drones y proveedores ofertan; el precio se negocia. Agrocom es el nexo y el registro del resultado | `especificacion/marketplace.md` |
-| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, rescinde si hace falta y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
+| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, rescinde si hace falta y califica; una persona; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
 | **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (uno creado en Roles) | ADR 0046 |
 | **Cuenta de app** | Cuenta de una persona en una de las dos apps; es de cliente o de proveedor, sin roles ni conversión entre tipos; con su propia verificación y aprobación | ADR 0046 |
 | **Administrador** | Rol del panel que ve todo: verifica y aprueba, atiende, modera y configura | ADR 0046 |
@@ -23,8 +23,8 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Recuperar mi acceso** | Ya no existe: las cuentas de app no tienen contraseña y se vuelve a entrar con el código que llega al correo. Si la persona perdió su correo, la oficina le carga otro desde el panel | ADR 0082, ADR 0089 |
 | **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó, una sola vez: al registrarse o en el primer ingreso si otra persona creó la cuenta | ADR 0046, ADR 0108 |
 | **Contador de solicitudes abiertas** | Número que ve el proveedor no aprobado en lugar del mapa, filtrable por departamento, para saber cuántos trabajos no puede ver todavía | ADR 0045, 0046 |
-| **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los operadores de la empresa y puede liberarlos | ADR 0046 |
-| **Vínculo de operador** | Relación entre la cuenta de un operador y una empresa, con el consentimiento de ambos; el encargado la libera para que el operador trabaje por su cuenta | ADR 0046 |
+| **Titular de un proveedor** | La persona dueña de un proveedor. En un `tercero` heredado gestiona el vínculo de sus operadores | ADR 0115 |
+| **Vínculo de operador** | Relación entre la cuenta de un operador y un proveedor con varios operadores (heredado) | ADR 0115 |
 | **Verificación de identidad** | Selfie tomada con la cámara y documento (carnet de identidad, licencia de conducir o pasaporte) que cada cuenta de app necesita para ser aprobada | ADR 0046; `politicas/verificacion_proveedores.md` |
 | **Selfie** | Foto del rostro tomada en el momento con la cámara de la app, distinta de la foto de perfil; solo la ve quien revisa, con permiso; se conserva mientras exista la cuenta y después 12 meses si hubo antecedentes o 90 días si la persona eliminó su cuenta sin antecedentes | ADR 0046, 0047 |
 | **Cargada por administrador** | Marca de una verificación que el administrador creó desde el panel; si no hay documento de la persona, lleva un archivo marcador generado por el sistema y el motivo | ADR 0046 |
@@ -41,7 +41,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Proveedor** | Entidad que presta el servicio: propio, independiente o tercero | ADR 0028 |
 | **Proveedor propio** | Agrocom como proveedor, con sus operadores y drones; compite como cualquier otro | ADR 0028 |
 | **Proveedor independiente** | Operador que es su propio proveedor; se registra solo (o lo registra la oficina) y lo aprueba un administrador | ADR 0028, 0032, 0046 |
-| **Proveedor tercero** | Empresa o dueño de drones con operadores a su cargo | ADR 0028 |
+| **Proveedor tercero** | Registro heredado con varios operadores; no se crean nuevos | ADR 0115 |
 | **Operador** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron | especificación §2 |
 | **Dron (vehículo)** | Activo que presta el servicio, con dueño y operador; requiere aprobación | ADR 0029 |
 | **Dueño del dron** | Proveedor que posee el dron, aunque lo opere otro | ADR 0029 |
@@ -49,7 +49,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Integrantes del equipo del servicio** | Personas que el proveedor anota, de forma opcional y solo como información, junto al operador (nombre y celular opcional); sin cuenta ni verificación; el cliente las ve solo tras adjudicar | ADR 0046 |
 | **Mapa de solicitudes abiertas** | Vista del operador con las solicitudes `abierta` y `con_ofertas` que le son visibles, con filtros por departamento, hectáreas, precio, fecha y cultivo; el proveedor aún no aprobado ve solo un contador de solicitudes abiertas | ADR 0041, 0045 |
 | **Departamento y provincia** | Ubicación de la solicitud, elegida de un catálogo oficial de Bolivia, de solo lectura (el departamento es el único filtro geográfico); el municipio es texto libre. No hay zonas, regiones, radio ni distancia | ADR 0045 |
-| **Departamentos donde trabaja** | Los departamentos (uno o más, al menos uno) que un proveedor declara en su cuenta; una solicitud solo le llega, y solo la ve en su mapa, si es de uno de ellos o si el cliente la amplió. En una empresa los define el encargado | ADR 0045 (punto 47) |
+| **Departamentos donde trabaja** | Los departamentos (uno o más, al menos uno) que un proveedor declara en su cuenta; una solicitud solo le llega, y solo la ve en su mapa, si es de uno de ellos o si el cliente la amplió. En un proveedor con varios operadores los define el encargado | ADR 0045 (punto 47) |
 | **Alcance de la solicitud** | `departamento` (se ofrece a los proveedores que trabajan en su departamento) o `ampliado` (el cliente autorizó ofrecerla también en otros departamentos). Solo lo cambia el cliente, y de forma reversible hasta adjudicar | ADR 0045 (punto 48) |
 | **Buscar también en otros departamentos** | Acción del cliente que amplía el alcance de su solicitud a los demás departamentos; típicamente cuando está «Esperando operador». Ni el sistema, ni la urgencia, ni un administrador la activan | ADR 0045 (punto 48) |
 | **En otro departamento** | Indicación que ve el proveedor en el mapa, el detalle y el aviso de una solicitud ampliada cuyo departamento no es de los que trabaja; no necesita estar allí y el viaje se negocia | ADR 0045 (punto 49) |
@@ -71,7 +71,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Perfil de la oleada** | `normal` o `urgente`; fija por ciclo el intervalo T, la escalera y el relanzamiento por defecto (los de urgencia son más cortos) | ADR 0045 (punto 40) |
 | **Avisar ahora a todos** | Acción manual del administrador, con motivo y en la bitácora, que fuerza una súper ola en un ciclo propio y dentro del alcance autorizado | ADR 0045 (punto 43) |
 | **Recibir solicitudes urgentes** | Filtro del proveedor (`recibir_urgentes`): si lo apaga no recibe avisos de urgentes; nunca se relaja en las oleadas | ADR 0045 (punto 39) |
-| **Disponibilidad** | Interruptor manual de cada cuenta de proveedor (`disponible`, `ocupado`, `en_trabajo`); un operador de una empresa tiene el suyo y el encargado puede marcarlo; los dos últimos estados no reciben avisos | ADR 0045 |
+| **Disponibilidad** | Interruptor manual de cada cuenta de proveedor (`disponible`, `ocupado`, `en_trabajo`); un operador vinculado tiene el suyo y el titular puede marcarlo; los dos últimos estados no reciben avisos | ADR 0045 |
 | **Oferta que no cumple** | Oferta de un equipo que no cumple un requisito del cliente (p. ej. la capacidad del dron); se marca y el cliente decide | ADR 0045 |
 | **Oferta** | Precio por hectárea que una parte propone en una negociación, con vencimiento; se acepta, se contraoferta o se rechaza | especificación §4.5, §5.3 |
 | **Total estimado** | Hectáreas por precio por hectárea (`monto_estimado`); lo calcula el servidor con decimal exacto y ninguna parte lo edita | ADR 0049 |

@@ -50,7 +50,7 @@ final class BandejaDeFotosDeDronEloquent implements BandejaDeFotosDeDron
 
         $duenos = [];
         foreach ($pagina->getCollection()->pluck('dueno_proveedor_id')->unique() as $id) {
-            $duenos[(int) $id] = $this->proveedores->proveedor((int) $id)->razonSocial ?? "#{$id}";
+            $duenos[(int) $id] = $this->proveedores->proveedor((int) $id)->nombre ?? "#{$id}";
         }
 
         $pagina->setCollection($pagina->getCollection()->map(static fn (object $fila): FotoEnBandeja => new FotoEnBandeja(
