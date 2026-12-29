@@ -1,0 +1,178 @@
+/*
+ * Molecule: tarjeta-relacion y rastro-navegacion (resources/views/components/molecules/).
+ */
+
+.ag-relaciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: var(--ag-space-3);
+}
+
+.ag-tarjeta-relacion {
+    display: flex;
+    align-items: center;
+    gap: var(--ag-space-3);
+    min-width: 0;
+    padding: var(--ag-space-3);
+    border: 1px solid var(--ag-color-border-row);
+    border-radius: var(--ag-radius-md);
+    color: var(--ag-color-text);
+    text-decoration: none;
+}
+
+.ag-tarjeta-relacion--salto {
+    transition: background-color var(--ag-transition-fast);
+}
+
+.ag-tarjeta-relacion--salto:hover {
+    background-color: var(--ag-color-bg-row-hover);
+    color: var(--ag-color-text);
+}
+
+.ag-tarjeta-relacion--salto:focus-visible {
+    outline: 2px solid var(--ag-color-text);
+    outline-offset: 2px;
+}
+
+.ag-tarjeta-relacion__miniatura {
+    position: relative;
+    flex-shrink: 0;
+    width: 3.5rem;
+    height: 3.5rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-color-neutral-subtle);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-tarjeta-relacion__miniatura img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ag-tarjeta-relacion__texto {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+
+.ag-tarjeta-relacion__tipo,
+.ag-tarjeta-relacion__detalle {
+    font-size: var(--ag-font-size-xs);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-tarjeta-relacion__nombre {
+    font-size: var(--ag-font-size-sm);
+    font-weight: var(--ag-font-weight-medium);
+}
+
+.ag-tarjeta-relacion__flecha {
+    flex-shrink: 0;
+    color: var(--ag-color-text-faint);
+}
+
+.ag-galeria {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ag-space-2);
+}
+
+.ag-galeria img {
+    border-radius: var(--ag-radius-md);
+    object-fit: cover;
+}
+
+.ag-tarjeta-relacion__estado {
+    flex-shrink: 0;
+}
+
+/* Cuatro relaciones: 1, 2x2 o 4 en línea según el ancho del bloque; nunca una suelta. */
+.ag-relaciones-marco {
+    container-type: inline-size;
+}
+
+.ag-relaciones-marco .ag-relaciones {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 34rem) {
+    .ag-relaciones-marco .ag-relaciones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 68rem) {
+    .ag-relaciones-marco .ag-relaciones {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.ag-rastro__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ag-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--ag-font-size-xs);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-rastro__lista li + li::before {
+    content: '/';
+    margin-right: var(--ag-space-2);
+}
+
+.ag-rastro__paso {
+    color: var(--ag-color-text-muted);
+}
+
+/* Pantalla angosta: la insignia baja del nombre y los pasos del rastro tienen área de toque. */
+@media (max-width: 40rem) {
+    .ag-tarjeta-relacion {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'miniatura texto flecha'
+            'miniatura estado flecha';
+        row-gap: var(--ag-space-1);
+    }
+
+    .ag-tarjeta-relacion__miniatura {
+        grid-area: miniatura;
+    }
+
+    .ag-tarjeta-relacion__texto {
+        grid-area: texto;
+    }
+
+    .ag-tarjeta-relacion__estado {
+        grid-area: estado;
+        justify-self: start;
+    }
+
+    .ag-tarjeta-relacion__flecha {
+        grid-area: flecha;
+    }
+
+    .ag-rastro__lista li {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
+
+    .ag-rastro__paso {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
+}

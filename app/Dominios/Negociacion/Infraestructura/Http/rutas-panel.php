@@ -23,6 +23,7 @@ Route::get('/panel/reportes-chat/{reporte}', [ReportesDelChatController::class, 
 
 Route::get('/panel/reportes-chat/{reporte}/fotos/{mensaje}', [ReportesDelChatController::class, 'foto'])
     ->whereNumber(['reporte', 'mensaje'])
+    ->middleware('sesion.solo-lectura')
     ->name('panel.reportes-chat.foto');
 
 Route::post('/panel/reportes-chat/{reporte}/resolver', [ReportesDelChatController::class, 'resolver'])
