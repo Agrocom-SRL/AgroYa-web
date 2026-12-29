@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeNegociaciones implements ImpideEliminacionPorOficina, ParticipanteDeEliminacion
 {
-    public function __construct(
+    public function __construct(private readonly RedactarAvisosDelProveedor $avisos,
         private readonly Negociar $negociar,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaServicios $servicios,
@@ -88,6 +88,8 @@ final class EliminacionDeNegociaciones implements ImpideEliminacionPorOficina, P
 
     public function anonimizar(int $usuarioId): void
     {
+        $this->avisos->ejecutar($usuarioId);
+
         $tabla = (new Mensaje)->getTable();
         $borrado = __('seguridad.eliminacion.mensaje_borrado');
 

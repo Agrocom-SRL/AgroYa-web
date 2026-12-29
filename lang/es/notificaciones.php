@@ -29,6 +29,7 @@ return [
         'cambio_de_datos_solicitado' => ':nombre pidió cambiar sus datos.',
         'reclamo_con_respuesta' => 'Hay una respuesta en el reclamo #:reclamo.',
         'ticket_reabierto' => ':nombre reabrió su ticket de soporte.',
+        'eliminacion_fallida' => 'La eliminación de cuenta n.° :numero falló. Se reintentará cada día.',
         'reporte_del_chat_abierto' => 'Hay un reporte del chat en la solicitud #:solicitud.',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
         // El dron con el que oferta (ADR 0105).

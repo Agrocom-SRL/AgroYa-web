@@ -141,11 +141,20 @@ final class VetarCuentas implements VetosDeCuentas
     }
 
     /** @return LengthAwarePaginator<int, \stdClass> */
-    public function vigentes(int $porPagina = 20): LengthAwarePaginator
+    public function vigentes(int $porPagina = 20, ?string $tipoCuenta = null): LengthAwarePaginator
     {
         return DB::table('sec_vetos')->whereNull('retirado_en')->where('vence_en', '>', now())
+            ->when($tipoCuenta, fn ($q) => $q->whereIn('usuario_id', DB::table('sec_usuarios')->where('tipo_cuenta', $tipoCuenta)->select('id')))
             ->orderByDesc('vetada_en')->orderByDesc('id')
             ->paginate($porPagina, ['usuario_id', 'motivo', 'vetada_por', 'vetada_en', 'vence_en'])->withQueryString();
+    }
+
+    public function vigentesPorTipoDeCuenta(): array
+    {
+        return DB::table('sec_vetos')->join('sec_usuarios', 'sec_usuarios.id', '=', 'sec_vetos.usuario_id')
+            ->whereNull('retirado_en')->where('vence_en', '>', now())->groupBy('tipo_cuenta')
+            ->selectRaw('tipo_cuenta, COUNT(*) as total')->pluck('total', 'tipo_cuenta')
+            ->map(static fn ($total): int => (int) $total)->all();
     }
 
     public function purgar(): int

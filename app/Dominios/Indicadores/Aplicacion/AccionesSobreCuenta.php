@@ -12,6 +12,8 @@ use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /** Las decisiones manuales sobre una cuenta (ADR 0116). Ninguna ocurre sola, salvo levantar una suspensión con fecha. */
 final class AccionesSobreCuenta
@@ -143,15 +145,28 @@ final class AccionesSobreCuenta
     public function eliminar(SujetoDelIndicador $sujeto, string $nivel, string $motivo, int $actor): void
     {
         $this->exigirAjena($sujeto->usuarioId, $actor);
-        DB::transaction(function () use ($sujeto, $nivel, $motivo, $actor): void {
-            $this->eliminacion->bloquear($sujeto->usuarioId);
-            $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
-            if ($motivos !== []) {
-                throw new AccionRechazada(implode(' ', array_map(self::explicar(...), $motivos)));
-            }
-            $this->anotar($sujeto, 'eliminar', $actor, $motivo);
-            $this->eliminacion->eliminar($sujeto->usuarioId);
-        });
+        try {
+            DB::transaction(function () use ($sujeto, $nivel, $motivo, $actor): void {
+                $this->eliminacion->bloquear($sujeto->usuarioId);
+                $motivos = $this->impedimentosParaEliminar($sujeto, $nivel);
+                if ($motivos !== []) {
+                    throw new AccionRechazada(implode(' ', array_map(self::explicar(...), $motivos)));
+                }
+                $this->anotar($sujeto, 'eliminar', $actor, $motivo);
+                $this->eliminacion->eliminar($sujeto->usuarioId);
+            });
+        } catch (AccionRechazada $rechazo) {
+            throw $rechazo;
+        } catch (Throwable $falla) {
+            // Sin el mensaje: el de una consulta fallida trae los valores enlazados.
+            Log::error('La eliminación de una cuenta desde el panel falló.', [
+                'usuario_id' => $sujeto->usuarioId,
+                'excepcion' => $falla::class,
+                'origen' => basename($falla->getFile()).':'.$falla->getLine(),
+            ]);
+
+            throw new AccionRechazada(__('indicadores.rechazo.eliminacion_fallida'));
+        }
     }
 
     /** Un impedimento es `clave` o `clave:cuál`. */

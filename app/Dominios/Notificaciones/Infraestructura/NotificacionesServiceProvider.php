@@ -8,6 +8,7 @@ use App\Dominios\Notificaciones\Aplicacion\DestinatariosDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
 use App\Dominios\Notificaciones\Aplicacion\ObtenerPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
+use App\Dominios\Notificaciones\Aplicacion\RedactarAvisos;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeSujeto;
@@ -22,6 +23,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentosPorRevisar;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDronEnviadoARevision;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEliminacionDeCuentaFallida;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaMensajeDelAdministrador;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
@@ -43,6 +45,7 @@ use App\Dominios\Notificaciones\Contratos\LecturaDestinatariosDeAvisosPorCorreo;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\Console\ReintentarCorreosAlAdministradorCommand;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
@@ -96,6 +99,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaCambioDeDatosSolicitado::class,
         ReglaReclamoConRespuesta::class,
         ReglaReporteDelChatAbierto::class,
+        ReglaEliminacionDeCuentaFallida::class,
         ReglaTicketReabierto::class,
     ];
 
@@ -104,6 +108,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         // Eliminación de cuenta (ADR 0047): se borran los avisos y los tokens de push; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeNotificaciones::class, 'eliminacion.participantes');
 
+        $this->app->bind(RedaccionDeAvisos::class, RedactarAvisos::class);
         $this->app->bind(LecturaDestinatariosDeAvisosPorCorreo::class, DestinatariosDeAvisos::class);
 
         $this->app->tag(self::REGLAS, 'notificaciones.reglas');

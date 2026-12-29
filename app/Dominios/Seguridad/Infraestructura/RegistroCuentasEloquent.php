@@ -180,9 +180,14 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
 
                 return [$existente->id, false];
             } catch (QueryException $excepcion) {
-                // Otro registro creó a la misma persona entre la búsqueda y el alta: se usa esa.
-                $existente = SecPersona::query()->where('documento_tipo', $tipo->value)->where('documento_numero', $numero)->first()
-                    ?? throw $excepcion;
+                if (! IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::SEC_PERSONAS_DOCUMENTO)) {
+                    throw $excepcion;
+                }
+
+                // Otro registro creó a la misma persona entre la búsqueda y el alta. La lectura con bloqueo ve lo ya
+                // confirmado (en MariaDB y MySQL la lectura simple no); si aun así no aparece, es un registro repetido.
+                $existente = SecPersona::query()->where('documento_tipo', $tipo->value)->where('documento_numero', $numero)->lockForUpdate()->first()
+                    ?? throw new CuentaYaRegistrada($tipoCuenta);
             }
         }
 

@@ -24,6 +24,8 @@ final class IndiceUnico
 
     public const SEC_USUARIOS_PERSONA_TIPO_CUENTA = 'sec_usuarios_persona_id_tipo_cuenta_activo_unique';
 
+    public const SEC_PERSONAS_DOCUMENTO = 'sec_personas_documento_activo_unique';
+
     public const FLO_EQUIPOS_OPERADOR_ABIERTO = 'flo_equipos_operador_id_abierto_unique';
 
     public const FLO_EQUIPOS_DRON_ABIERTO = 'flo_equipos_dron_id_abierto_unique';
@@ -48,6 +50,7 @@ final class IndiceUnico
         self::SEC_USUARIOS_EMAIL_TIPO_CUENTA => 'sec_usuarios.email',
         self::SEC_USUARIOS_TELEFONO_TIPO_CUENTA => 'sec_usuarios.telefono',
         self::SEC_USUARIOS_PERSONA_TIPO_CUENTA => 'sec_usuarios.persona_id',
+        self::SEC_PERSONAS_DOCUMENTO => 'sec_personas.documento_tipo',
         self::FLO_EQUIPOS_OPERADOR_ABIERTO => 'flo_equipos.operador_id_abierto',
         self::FLO_EQUIPOS_DRON_ABIERTO => 'flo_equipos.dron_id_abierto',
         self::MAN_BATERIAS_IDENTIFICADOR => 'man_baterias.identificador',

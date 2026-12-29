@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Notificaciones\Contratos\RedaccionDeAvisos;
 use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -29,7 +30,7 @@ final class EliminacionDeCliente implements ImpideEliminacionPorOficina, Partici
         'municipio', 'comunidad', 'ubicacion', 'nombre', 'telefono', 'contacto',
     ];
 
-    public function __construct(
+    public function __construct(private readonly RedaccionDeAvisos $avisos,
         private readonly CancelarSolicitud $cancelar,
         private readonly AlmacenDeMedios $almacen,
         private readonly RetiroDeDocumentos $documentos,
@@ -117,6 +118,8 @@ final class EliminacionDeCliente implements ImpideEliminacionPorOficina, Partici
             'telefono' => null,
             'verificada_por_oficina_motivo' => null,
         ]);
+
+        $this->avisos->delRecurso('cliente', $clientes);
 
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('sol_clientes', $clientes);

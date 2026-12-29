@@ -184,6 +184,8 @@ final class Indicadores implements IndicadoresDeCuentas
         return rescue(function (): array {
             $excluidas = $this->actividad->idsSinIndicador();
             $resumen = [];
+            // El vetado se cuenta sobre los vetos, como su lista, no sobre la posición calculada.
+            $vetadas = $this->vetos->vigentesPorTipoDeCuenta();
             foreach ($this->directorios as $directorio) {
                 $tipo = $directorio->tipo();
                 $cuentas = DB::table('ind_posiciones')->where('tipo', $tipo)->whereNotIn('usuario_id', $excluidas)
@@ -191,6 +193,7 @@ final class Indicadores implements IndicadoresDeCuentas
                 foreach (Calculo::NIVELES as $nivel) {
                     $resumen[$tipo][$nivel] = (int) ($cuentas[$nivel] ?? 0);
                 }
+                $resumen[$tipo]['vetado'] = $vetadas[$tipo === 'cliente' ? 'cliente' : 'proveedor'] ?? 0;
             }
 
             return $resumen;

@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Indicadores\Aplicacion\AccionesSobreCuenta;
+use App\Dominios\Indicadores\Aplicacion\Indicadores;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
@@ -213,7 +214,7 @@ test('el veto de una cuenta eliminada se ve sin datos personales y se puede quit
     $this->post(route('panel.calificaciones.usuarios.vetar', $cliente->usuario_id), ['motivo' => 'Fraude']);
     app(EliminacionPorAdministrador::class)->eliminar($cliente->usuario_id);
 
-    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee('Fraude')->assertSee('Cuenta eliminada')->assertDontSee($nombre);
+    $this->get(route('panel.calificaciones.usuarios', ['ver' => 'vetos']))->assertOk()->assertSee(__('seguridad.eliminacion.motivo_borrado'))->assertSee('Cuenta eliminada')->assertDontSee('Fraude')->assertDontSee($nombre);
     $this->post(route('panel.calificaciones.usuarios.quitar-veto', $cliente->usuario_id), ['motivo' => 'Error'])->assertSessionHasNoErrors();
 
     expect(app(VetosDeCuentas::class)->vigente($cliente->usuario_id))->toBeNull();
@@ -518,4 +519,15 @@ test('no se elimina desde el panel con una oferta vigente, y dice en cuál solic
     expect(app(EliminacionDeNegociaciones::class)->impedimentosDeOficina($usuario->id))->toBe(['oferta_vigente:#4321'])
         ->and(AccionesSobreCuenta::explicar('oferta_vigente:#4321'))->toContain('#4321')
         ->and(app(EliminacionDeNegociaciones::class)->impedimentos($usuario->id))->toBe([]);
+});
+
+test('la cifra «Vetado» y su lista salen de los vetos, no de la posición calculada', function () {
+    $cliente = cuentaParaAcciones();
+    $otro = cuentaParaAcciones();
+    DB::table('ind_posiciones')->updateOrInsert(['usuario_id' => $otro->usuario_id], ['tipo' => 'cliente', 'posicion' => -100, 'nivel' => 'vetado', 'calculado_en' => now()]);
+    app(VetosDeCuentas::class)->vetar($cliente->usuario_id, 'Fraude', SecUser::factory()->create()->id);
+
+    expect(app(Indicadores::class)->resumen()['cliente']['vetado'])->toBe(1)
+        ->and(app(VetosDeCuentas::class)->vigentes(20, 'cliente')->total())->toBe(1)
+        ->and(app(VetosDeCuentas::class)->vigentes(20, 'proveedor')->total())->toBe(0);
 });

@@ -42,6 +42,7 @@ use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoResuelto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\Eventos\CambioDeDatosSolicitado;
+use App\Dominios\Seguridad\Contratos\Eventos\EliminacionDeCuentaFallida;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -540,6 +541,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         TicketReabierto::class,
         // Mensaje de un administrador (ADR 0116).
         MensajeDelAdministradorEnviado::class,
+        // Aviso de operación.
+        EliminacionDeCuentaFallida::class,
     ];
 
     foreach ($eventos as $evento) {
@@ -825,6 +828,8 @@ test('todo acceso al modelo Notificacion sale acotado por cuenta con deUsuario()
             'app/Dominios/Notificaciones/Infraestructura/Http/Controllers/Web/AvisosController.php',
             // Retira a propósito, de todas las cuentas, el aviso «nueva solicitud abierta» de una solicitud que ya no se puede ofertar.
             'app/Dominios/Notificaciones/Aplicacion/RetirarAvisosDeSolicitud.php',
+            // Redacta el nombre de una cuenta eliminada en los avisos de otros: por recurso e id, sin leerlos para nadie.
+            'app/Dominios/Notificaciones/Aplicacion/RedactarAvisos.php',
         ], true)) {
             continue;
         }

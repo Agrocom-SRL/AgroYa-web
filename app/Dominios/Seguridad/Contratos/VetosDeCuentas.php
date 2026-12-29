@@ -29,7 +29,10 @@ interface VetosDeCuentas
      *
      * @return LengthAwarePaginator<int, \stdClass>
      */
-    public function vigentes(int $porPagina = 20): LengthAwarePaginator;
+    public function vigentes(int $porPagina = 20, ?string $tipoCuenta = null): LengthAwarePaginator;
+
+    /** @return array<string, int> vetos vigentes por `tipo_cuenta`: la misma fuente que la lista. */
+    public function vigentesPorTipoDeCuenta(): array;
 
     /** Borra las huellas de los vetos cumplidos. @return int cuántos vetos terminaron. */
     public function purgar(): int;

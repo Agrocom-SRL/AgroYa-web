@@ -71,7 +71,14 @@ final class CuentasPorRevisarController
         }
 
         $puedeVetar = $this->autorizacion->tienePermiso($request, 'seguridad.cuenta.vetar');
-        $vetos = $puedeVetar && $request->query('ver') === 'vetos' ? $this->vetos->vigentes() : null;
+        // El tramo «Vetado» abre la misma lista que se cuenta.
+        $verVetos = $request->query('ver') === 'vetos' || $request->query('nivel') === 'vetado';
+        $tipoVetado = match ($request->query('tipo')) {
+            'cliente' => 'cliente',
+            'operador' => 'proveedor',
+            default => null,
+        };
+        $vetos = $puedeVetar && $verVetos ? $this->vetos->vigentes(20, $tipoVetado) : null;
         $autores = $vetos === null ? [] : $this->personas->porIds(array_values(array_unique(array_map(fn (object $v): int => (int) $v->vetada_por, $vetos->items()))));
 
         return view('indicadores::pages.usuarios.index', [

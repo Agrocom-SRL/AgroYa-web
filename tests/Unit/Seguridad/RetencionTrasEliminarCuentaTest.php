@@ -33,7 +33,7 @@ function rteMundo(): void
     }
 
     $ahora = now();
-    DB::table('sec_personas')->insert(['id' => 7, 'documento_tipo' => 'ci', 'documento_numero' => '4455667', 'nombres' => 'Luis', 'apellidos' => 'Antelo Rojas', 'fecha_nacimiento' => '1980-05-04', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sec_personas')->insert(['id' => 7, 'documento_tipo' => 'ci', 'documento_numero' => '4455667', 'nombres' => 'Luis', 'apellidos' => 'Antelo Rojas', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('sec_usuarios')->insert([
         ['id' => 11, 'name' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'x', 'type' => 'externo', 'tipo_cuenta' => 'cliente', 'persona_id' => 7, 'email' => 'luis@correo.test', 'telefono' => '+59170012345', 'state' => true, 'mayoria_declarada_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora],
         ['id' => 12, 'name' => 'Luis Antelo', 'username' => 'luis.dron', 'password' => 'x', 'type' => 'externo', 'tipo_cuenta' => 'proveedor', 'persona_id' => 7, 'email' => 'luis.dron@correo.test', 'telefono' => '+59170012345', 'state' => true, 'mayoria_declarada_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora],
@@ -68,7 +68,6 @@ it('con otra cuenta viva de la misma persona, la persona se conserva; al elimina
     expect($persona->documento_numero)->toBe('eliminada-7')
         ->and($persona->nombres)->toBe('Cuenta eliminada')
         ->and($persona->apellidos)->toBe('')
-        ->and($persona->fecha_nacimiento)->toBeNull()
         ->and($persona->documento_tipo)->toBe('ci');
 });
 
@@ -79,8 +78,7 @@ it('sin otra cuenta viva, la persona se anonimiza al ejecutar y es idempotente',
     app(AnonimizarCuentaDeSeguridad::class)->ejecutar(11);
     app(AnonimizarCuentaDeSeguridad::class)->ejecutar(11);
 
-    expect(DB::table('sec_personas')->where('id', 7)->value('documento_numero'))->toBe('eliminada-7')
-        ->and(DB::table('sec_personas')->where('id', 7)->value('fecha_nacimiento'))->toBeNull();
+    expect(DB::table('sec_personas')->where('id', 7)->value('documento_numero'))->toBe('eliminada-7');
 });
 
 it('redacta en la bitácora los valores personales de la cuenta, de su persona, de su constancia y de lo que escribió; conserva quién, qué y cuándo', function () {

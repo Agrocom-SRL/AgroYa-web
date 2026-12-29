@@ -72,6 +72,11 @@ return [
         'que' => ':nombre reportó algo del chat.',
         'accion' => 'Modera el reporte.',
     ],
+    'eliminacion_fallida' => [
+        'asunto' => 'Falló una eliminación de cuenta (n.° :numero)',
+        'que' => 'La eliminación de cuenta n.° :numero no se pudo ejecutar. Se reintentará cada día.',
+        'accion' => 'Pide a soporte técnico que revise el registro de errores.',
+    ],
     'calificacion_reportada' => [
         'asunto' => 'Calificación reportada',
         'que' => ':nombre reportó una calificación.',
