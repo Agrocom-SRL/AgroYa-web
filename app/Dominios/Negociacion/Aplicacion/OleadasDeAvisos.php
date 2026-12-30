@@ -4,14 +4,20 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
+use App\Dominios\Negociacion\Dominio\EstadoOferta;
+use App\Dominios\Negociacion\Dominio\MotivoDeLiberacion;
 use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
+use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Las oleadas de avisos de una nueva solicitud (ADR 0099, B). Al abrirse la solicitud se avisa al anillo 1; cada T minutos
@@ -37,12 +43,19 @@ final class OleadasDeAvisos
         private readonly PreferenciasDeCategorias $preferencias,
         private readonly LecturaProveedores $proveedores,
         private readonly UnTrabajoALaVez $unTrabajo,
+        private readonly ReservaPreferente $reserva,
+        private readonly SinAutocontratacion $autocontratacion,
     ) {}
 
-    /** La solicitud se abrió: ciclo nuevo y aviso al anillo 1. */
+    /** La solicitud se abrió: ciclo nuevo y aviso al anillo 1, o al equipo entero si queda reservada (ADR 0120). */
     public function abrirCiclo(SolicitudAbierta $evento): void
     {
         $ciclo = (int) AvisoDeSolicitud::query()->where('solicitud_id', $evento->solicitudId)->max('ciclo') + 1;
+
+        // Una relanzada no se reserva.
+        if ($ciclo === 1 && $this->reservar($evento, $ciclo)) {
+            return;
+        }
 
         $this->avisarAnillo(
             $evento->solicitudId,
@@ -53,6 +66,19 @@ final class OleadasDeAvisos
             $ciclo,
             1,
         );
+    }
+
+    /**
+     * Da por terminada la reserva de la solicitud si ya corresponde y avisa enseguida al anillo siguiente. Sin reserva en curso no
+     * hace nada: lo llaman «Omitir» y la edición del cliente.
+     */
+    public function revisarReserva(int $solicitudId): void
+    {
+        if ($this->reserva->sinLiberar($solicitudId) === null) {
+            return;
+        }
+
+        Cache::lock("oleadas:solicitud:{$solicitudId}", 60)->get(fn (): array => $this->avanzarSolicitud($solicitudId, Carbon::now()));
     }
 
     /**
@@ -96,7 +122,15 @@ final class OleadasDeAvisos
         $minutos = $this->minutos($solicitud->urgente);
 
         $ultimo = $avisos->max('avisado_en');
-        if ($ultimo === null || $ahora->lt($ultimo->copy()->addMinutes($minutos))) {
+        $reserva = $this->reserva->sinLiberar($solicitudId, $ciclo);
+
+        if ($reserva !== null) {
+            // Mientras dura, no salen más anillos; al liberarse, el siguiente sale sin esperar los T minutos.
+            $motivo = $this->motivoParaLiberar($solicitud, $reserva->hasta, $avisos, $ahora);
+            if ($motivo === null || ! $this->reserva->liberar($reserva, $motivo)) {
+                return ['anillos' => 0, 'en_visto' => $enVisto];
+            }
+        } elseif ($ultimo === null || $ahora->lt($ultimo->copy()->addMinutes($minutos))) {
             return ['anillos' => 0, 'en_visto' => $enVisto];
         }
 
@@ -112,6 +146,105 @@ final class OleadasDeAvisos
         );
 
         return ['anillos' => $nuevos > 0 ? 1 : 0, 'en_visto' => $enVisto];
+    }
+
+    /** Reserva la solicitud si es preferente y alguien del equipo puede tomarla, y les avisa a todos a la vez. */
+    private function reservar(SolicitudAbierta $evento, int $ciclo): bool
+    {
+        if (! $this->reserva->encendida()) {
+            return false;
+        }
+
+        $solicitud = $this->mercado->abierta($evento->solicitudId);
+        if ($solicitud === null || ! $this->reserva->corresponde($solicitud)) {
+            return false;
+        }
+
+        $equipo = $this->equipoQuePuede(
+            $evento->solicitudId,
+            new SolicitudParaAviso($evento->hectareas, $evento->departamentoCodigo, $evento->tipoAplicacion, $evento->amplia),
+            $evento->clienteUsuarioId,
+            $evento->proveedorExcluidoId,
+        );
+        if ($equipo === []) {
+            return false;
+        }
+
+        $nuevos = DB::transaction(function () use ($evento, $ciclo, $equipo): array {
+            $this->reserva->crear($evento->solicitudId, $ciclo);
+
+            return $this->registro->registrar($evento->solicitudId, $equipo, $ciclo, 1);
+        });
+
+        $this->avisos->avisar('nueva_solicitud_abierta', "nueva_solicitud_abierta:{$evento->solicitudId}", [
+            'solicitud' => $evento->solicitudId,
+            'hectareas' => $evento->hectareas,
+            'precio' => $evento->precioHa,
+        ], $evento->solicitudId, $nuevos, [$evento->clienteUsuarioId]);
+
+        return true;
+    }
+
+    /**
+     * Las cuentas con prioridad que hoy pueden tomar la solicitud: elegibles para el aviso, sin trabajo que se lo impida, sin la
+     * cuenta en espera y que no sean el propio cliente.
+     *
+     * @return list<int>
+     */
+    private function equipoQuePuede(int $solicitudId, SolicitudParaAviso $solicitud, int $clienteUsuarioId, ?int $excluido): array
+    {
+        return array_values(array_filter(
+            $this->destinatarios->ordenados($solicitud, $clienteUsuarioId, $excluido),
+            function (int $usuario) use ($solicitudId, $clienteUsuarioId): bool {
+                $proveedor = $this->proveedores->proveedorDeLaCuenta($usuario);
+
+                return $proveedor !== null
+                    && $proveedor->tienePrioridad()
+                    && $this->proveedores->esperaDeLaCuenta($usuario) === null
+                    && ! $this->autocontratacion->esPropia($clienteUsuarioId, $proveedor->id)
+                    && $this->unTrabajo->cuentaAdmiteSolicitud($usuario, $solicitudId);
+            },
+        ));
+    }
+
+    /**
+     * Urgente, vencida, omitida por todos los avisados, o ya ninguno de ellos puede tomarla (y nadie del equipo tiene una oferta
+     * vigente en ella).
+     *
+     * @param  Collection<int, AvisoDeSolicitud>  $avisos
+     */
+    private function motivoParaLiberar(DatosSolicitudAbierta $solicitud, Carbon $hasta, Collection $avisos, Carbon $ahora): ?MotivoDeLiberacion
+    {
+        if ($solicitud->urgente) {
+            return MotivoDeLiberacion::Urgente;
+        }
+
+        if ($ahora->gte($hasta)) {
+            return MotivoDeLiberacion::Vencida;
+        }
+
+        $sinOmitir = $avisos->filter(fn (AvisoDeSolicitud $aviso): bool => $aviso->resultado !== ResultadoDeAviso::Omitio);
+        if ($sinOmitir->isEmpty()) {
+            return MotivoDeLiberacion::Omitida;
+        }
+
+        $equipo = $this->equipoQuePuede(
+            $solicitud->id,
+            new SolicitudParaAviso($solicitud->hectareasSolicitadas, $solicitud->departamentoCodigo, $solicitud->tipoAplicacion, $solicitud->ampliaAOtrosDepartamentos),
+            $solicitud->clienteUsuarioId,
+            null,
+        );
+        if ($sinOmitir->contains(fn (AvisoDeSolicitud $aviso): bool => in_array((int) $aviso->usuario_id, $equipo, true))) {
+            return null;
+        }
+
+        $ofertaDelEquipo = Oferta::query()
+            ->where('solicitud_id', $solicitud->id)
+            ->where('estado', EstadoOferta::Vigente->value)
+            ->pluck('proveedor_id')
+            ->contains(fn (mixed $id): bool => (bool) $this->proveedores->proveedor((int) $id)?->tienePrioridad());
+
+        return $ofertaDelEquipo ? null : MotivoDeLiberacion::SinEquipo;
     }
 
     /**

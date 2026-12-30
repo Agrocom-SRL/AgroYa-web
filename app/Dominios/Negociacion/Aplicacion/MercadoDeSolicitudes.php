@@ -32,6 +32,7 @@ final class MercadoDeSolicitudes
         private readonly Bloqueos $bloqueos,
         private readonly PreferenciasDeAviso $preferencias,
         private readonly UnTrabajoALaVez $unTrabajo,
+        private readonly ReservaPreferente $reserva,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -83,7 +84,7 @@ final class MercadoDeSolicitudes
         $solicitud = $this->mercado->abierta($solicitudId, $negociacion !== null) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
 
         // Un cliente bloqueado (o que bloqueó a este proveedor) no existe para él: 404 como cualquier solicitud ajena (ADR 0047, punto 18).
-        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id) || $this->reserva->oculta($proveedor, $solicitudId)) {
             throw NegociacionInvalida::ajeno('solicitud_ajena');
         }
 
@@ -158,9 +159,11 @@ final class MercadoDeSolicitudes
         // Ni las de un cliente con el que tiene un bloqueo vigente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
         $bloqueados = $this->bloqueos->clientesBloqueadosDelProveedor($proveedor->id);
 
+        $reservadas = $this->reserva->ocultas($proveedor, $ids);
+
         $filas = [];
         foreach ($abiertas as $solicitud) {
-            if (in_array($solicitud->clienteUsuarioId, $propios, true) || in_array($solicitud->clienteUsuarioId, $bloqueados, true)) {
+            if (in_array($solicitud->clienteUsuarioId, $propios, true) || in_array($solicitud->clienteUsuarioId, $bloqueados, true) || in_array($solicitud->id, $reservadas, true)) {
                 continue;
             }
 

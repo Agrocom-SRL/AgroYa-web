@@ -31,6 +31,7 @@ declare(strict_types=1);
  */
 
 use App\Dominios\Compartido\Dominio\TipoDocumento as TipoDocumentoDeProveedor;
+use App\Dominios\Negociacion\Dominio\MotivoDeLiberacion;
 use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
@@ -338,6 +339,7 @@ $checksDelCodigo = [
     'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
     'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
     'neg_solicitud_avisos.resultado' => $valoresDe(ResultadoDeAviso::class),
+    'neg_reservas.motivo_liberacion' => $valoresDe(MotivoDeLiberacion::class),
     'ntf_notificaciones.tipo' => $valoresDe(TipoNotificacion::class),
     'ver_documentos.tipo' => $valoresDe(TipoDocumentoDeProveedor::class),
     'sec_personas.documento_tipo' => $valoresDe(TipoDocumentoDePersona::class),

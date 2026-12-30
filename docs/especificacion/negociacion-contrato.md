@@ -281,6 +281,10 @@ Retirada (ADR 0052): el servidor no recibe ni guarda la ubicación del operador.
 - Aviso `avance_registrado` al cliente, uno por tanda (30 minutos); el evento en vivo del mismo tipo llega a las dos partes con cada cambio.
 - Son opcionales: no condicionan finalizar ni cambian hectáreas, porcentaje ni monto.
 
+### 7.3 Solicitudes preferentes (ADR 0120)
+
+Con `preferentes.encendida`, una solicitud que al abrirse cumple al menos `preferentes.criterios_exigidos` de los criterios configurados (hectáreas mínimas, limpiezas, cultivos, provincias) queda reservada `preferentes.minutos` para las cuentas con prioridad (ADR 0119): se avisa a todas las que pueden tomarla a la vez y solo ellas, y quien ya tenía una negociación, la ven y ofertan. Para el resto es como una solicitud ajena. No se reserva una urgente, una relanzada ni una que nadie del equipo pueda tomar. Termina al llegar la hora, si todos los avisados la omiten, si ninguno puede tomarla o si pasa a urgente, y el anillo siguiente sale enseguida. Nada de esto se publica en la API ni en los textos.
+
 ## 8. Mapa de solicitudes abiertas
 
 `GET /solicitudes-abiertas` (rol proveedor, solo cuentas habilitadas; si no, 403 `proveedor_no_habilitado`):
