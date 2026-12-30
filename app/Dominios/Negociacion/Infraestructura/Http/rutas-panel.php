@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\PreferentesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\ReportesDelChatController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,3 +30,11 @@ Route::get('/panel/reportes-chat/{reporte}/fotos/{mensaje}', [ReportesDelChatCon
 Route::post('/panel/reportes-chat/{reporte}/resolver', [ReportesDelChatController::class, 'resolver'])
     ->whereNumber('reporte')
     ->name('panel.reportes-chat.resolver');
+
+// Solicitudes preferentes (ADR 0120), dentro de Configuración y con permiso propio.
+Route::get('/panel/configuracion/preferentes', [PreferentesController::class, 'index'])
+    ->name('panel.preferentes.index');
+Route::post('/panel/configuracion/preferentes', [PreferentesController::class, 'actualizar'])
+    ->name('panel.preferentes.actualizar');
+Route::post('/panel/configuracion/preferentes/efecto', [PreferentesController::class, 'efecto'])
+    ->name('panel.preferentes.efecto');

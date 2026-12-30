@@ -145,6 +145,7 @@ class SeguridadSeeder extends Seeder
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta, y las nuevas solicitudes, desde la app',
         // Moderación del chat (ADR 0047, puntos 15 a 17): la cola de reportes del panel. Reportar y bloquear, desde la app, usan `negociacion.mensaje.usar`.
         'negociacion.reporte.ver' => 'Ver los reportes del chat y leer lo reportado mientras están abiertos',
+        'negociacion.preferentes.gestionar' => 'Ver y cambiar la configuración de las solicitudes preferentes',
         'negociacion.reporte.resolver' => 'Resolver un reporte del chat: sin lugar, advertencia, ocultar el contenido o suspender la cuenta, con motivo',
         // Calificaciones (ADR 0031 y 0039): lado app y cola de moderación del panel.
         'calificaciones.calificacion.calificar_proveedor' => 'Calificar al operador de un servicio completado desde la app',

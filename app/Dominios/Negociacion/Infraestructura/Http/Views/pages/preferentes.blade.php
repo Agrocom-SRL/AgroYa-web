@@ -1,0 +1,133 @@
+{{-- Page: preferentes (GET /panel/configuracion/preferentes, ADR 0120). --}}
+<x-templates.panel-shell :title="__('negociacion.preferentes.titulo')" :tema="$tema">
+    <x-templates.panel-layout
+        :menu="$menu"
+        :roles="$roles"
+        :rol-activo-id="$rolActivoId"
+        :active-role-label="$activeRoleLabel"
+        :user-name="$userName"
+        :zona-horaria="$zonaHoraria ?? null"
+        :notifications="$notifications"
+        :menu-badges="$menuBadges"
+        :version="$version"
+        :vista-actual="__('negociacion.preferentes.titulo')"
+    >
+        <div class="ag-configuracion">
+            <x-organisms.page-header
+                :title="__('negociacion.preferentes.titulo')"
+                :subtitle="__('negociacion.preferentes.subtitulo')"
+            />
+
+            @if (session('estado'))
+                <x-molecules.alert-strip variant="success" icon="check_circle">{{ session('estado') }}</x-molecules.alert-strip>
+            @endif
+
+            @if ($errors->any())
+                <x-molecules.alert-strip variant="danger" icon="error">{{ __('negociacion.preferentes.revisa') }}</x-molecules.alert-strip>
+            @endif
+
+            <form class="ag-configuracion__form" method="POST" autocomplete="off" action="{{ route('panel.preferentes.actualizar') }}" novalidate>
+                @csrf
+
+                <x-molecules.form-section :title="__('negociacion.preferentes.seccion_estado')">
+                    <x-atoms.switch
+                        name="encendida"
+                        value="1"
+                        :label="$encendidaHoy ? __('negociacion.preferentes.encendida') : __('negociacion.preferentes.apagada')"
+                        :checked="(bool) $valores['encendida']"
+                        :help="__('negociacion.preferentes.encendida_ayuda')"
+                        :error="$errors->first('encendida')"
+                    />
+                    <x-atoms.input
+                        type="number"
+                        name="minutos"
+                        min="5"
+                        max="120"
+                        :label="__('negociacion.preferentes.minutos')"
+                        :value="$valores['minutos']"
+                        :help="__('negociacion.preferentes.minutos_ayuda')"
+                        :error="$errors->first('minutos')"
+                    />
+                </x-molecules.form-section>
+
+                <x-molecules.form-section :title="__('negociacion.preferentes.seccion_condiciones')">
+                    <x-atoms.input
+                        name="hectareas_minimas"
+                        inputmode="decimal"
+                        :label="__('negociacion.preferentes.hectareas')"
+                        :value="$valores['hectareas_minimas']"
+                        :help="__('negociacion.preferentes.hectareas_ayuda')"
+                        :error="$errors->first('hectareas_minimas')"
+                    />
+                    <x-atoms.checkbox-group
+                        name="limpiezas"
+                        :label="__('negociacion.preferentes.terreno')"
+                        :options="$limpiezas"
+                        :value="(array) $valores['limpiezas']"
+                        :error="$errors->first('limpiezas.*')"
+                    />
+                    <x-atoms.checkbox-group
+                        name="cultivos"
+                        :label="__('negociacion.preferentes.cultivos')"
+                        :options="$cultivos"
+                        :value="(array) $valores['cultivos']"
+                        :error="$errors->first('cultivos.*')"
+                    />
+                </x-molecules.form-section>
+
+                <x-molecules.form-section :title="__('negociacion.preferentes.provincias')">
+                    @foreach ($departamentos as $departamento)
+                        <x-atoms.checkbox-group
+                            name="provincias"
+                            :id="'provincias-'.$departamento['codigo']"
+                            :label="$departamento['nombre']"
+                            :options="array_column($departamento['provincias'], 'nombre', 'codigo')"
+                            :value="(array) $valores['provincias']"
+                        />
+                    @endforeach
+                    @if ($provinciasRetiradas !== [])
+                        <x-atoms.checkbox-group
+                            name="provincias"
+                            id="provincias-retiradas"
+                            :label="__('negociacion.preferentes.provincias_retiradas')"
+                            :options="array_combine($provinciasRetiradas, $provinciasRetiradas)"
+                            :value="(array) $valores['provincias']"
+                        />
+                    @endif
+                </x-molecules.form-section>
+
+                <x-molecules.form-section :title="__('negociacion.preferentes.seccion_exigencia')">
+                    <x-atoms.input
+                        type="number"
+                        name="criterios_exigidos"
+                        min="1"
+                        max="4"
+                        :label="__('negociacion.preferentes.exigidos')"
+                        :suffix="__('negociacion.preferentes.de_cuatro')"
+                        :value="$valores['criterios_exigidos']"
+                        :help="__('negociacion.preferentes.exigidos_ayuda')"
+                        :error="$errors->first('criterios_exigidos')"
+                    />
+                </x-molecules.form-section>
+
+                @if ($efecto !== null)
+                    <x-molecules.alert-strip variant="info" icon="insights" role="status" id="efecto">
+                        {{ $efecto['total'] === 0
+                            ? __('negociacion.preferentes.efecto_vacio', ['dias' => $dias])
+                            : __('negociacion.preferentes.efecto', ['total' => $efecto['total'], 'preferentes' => $efecto['preferentes'], 'dias' => $dias]) }}
+                        {{ __('negociacion.preferentes.efecto_sin_guardar') }}
+                    </x-molecules.alert-strip>
+                @endif
+
+                <p class="ag-configuracion__ayuda">{{ __('negociacion.preferentes.efecto_ayuda', ['dias' => $dias]) }}</p>
+
+                <div class="ag-form-actions-bar__actions">
+                    <x-atoms.button type="submit" variant="primary">{{ __('ui.action.save') }}</x-atoms.button>
+                    <x-atoms.button type="submit" variant="info" icon="insights" :formaction="route('panel.preferentes.efecto')">
+                        {{ __('negociacion.preferentes.ver_efecto') }}
+                    </x-atoms.button>
+                </div>
+            </form>
+        </div>
+    </x-templates.panel-layout>
+</x-templates.panel-shell>

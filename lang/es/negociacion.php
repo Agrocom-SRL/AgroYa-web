@@ -5,6 +5,43 @@
  * solicitudes abiertas, ofertas, chat y rescisión. Tuteo estándar.
  */
 return [
+    'preferentes' => [
+        'titulo' => 'Solicitudes preferentes',
+        'subtitulo' => 'Durante los minutos elegidos, solo el equipo Agrocom ve y puede ofertar en las mejores solicitudes; después las ven todos.',
+        'seccion_estado' => 'Encendido y duración',
+        'encendida' => 'Encendida',
+        'apagada' => 'Apagada',
+        'encendida_ayuda' => 'El cambio se aplica al guardar, a las solicitudes que se publiquen desde ese momento.',
+        'minutos' => 'Minutos de prioridad',
+        'minutos_ayuda' => 'De 5 a 120.',
+        'seccion_condiciones' => 'Qué cuenta como buena solicitud',
+        'hectareas' => 'Hectáreas mínimas',
+        'hectareas_ayuda' => 'Déjalo vacío para no contar las hectáreas.',
+        'terreno' => 'Terreno',
+        'cultivos' => 'Cultivos',
+        'fuera_de_catalogo' => ':nombre (ya no está activo)',
+        'provincias' => 'Provincias',
+        'provincias_retiradas' => 'Ya no están en el catálogo',
+        'seccion_exigencia' => 'Cuántas condiciones debe cumplir',
+        'exigidos' => 'Condiciones que debe cumplir',
+        'de_cuatro' => 'de 4',
+        'exigidos_ayuda' => 'Las cuatro condiciones son hectáreas, terreno, cultivos y provincias. Una sin configurar no cuenta.',
+        'ver_efecto' => 'Ver efecto',
+        'efecto_ayuda' => '«Ver efecto» revisa las solicitudes publicadas en los últimos :dias días, sin las urgentes, porque nunca son preferentes. No guarda nada.',
+        'efecto' => 'De :total solicitudes publicadas en los últimos :dias días, :preferentes habrían sido preferentes.',
+        'efecto_vacio' => 'No hay solicitudes publicadas en los últimos :dias días para comparar.',
+        'efecto_sin_guardar' => 'Todavía no se guardó nada.',
+        'guardada' => 'Configuración actualizada.',
+        'revisa' => 'No se guardó. Revisa los campos marcados.',
+        'errores' => [
+            'minutos' => 'Ingresa los minutos, de 5 a 120.',
+            'criterios' => 'Ingresa cuántas condiciones debe cumplir, de 1 a 4.',
+            'hectareas' => 'Ingresa las hectáreas como un número mayor que cero, con hasta dos decimales.',
+            'opcion' => 'Elige una opción de la lista.',
+            'faltan_condiciones' => 'No se puede encender: configuraste :configuradas condiciones y exiges :exigidas. Completa más condiciones o exige menos.',
+        ],
+    ],
+
     'campos' => [
         'uuid_cliente' => 'identificador',
         'tipo' => 'tipo de oferta',
