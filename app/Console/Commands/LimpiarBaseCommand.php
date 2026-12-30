@@ -47,11 +47,17 @@ use Illuminate\Support\Facades\Schema;
  * idempotentes y corren en producción); en cambio, si el valor por defecto fuera «se conserva», una
  * tabla de datos de prueba nueva que nadie se acuerde de sumar a una lista de borrado quedaría
  * contaminando la base «limpia» para siempre, sin ningún aviso — exactamente lo que este comando
- * existe para evitar. Dos tablas son la excepción de grano fino, porque mezclan panel y app en la
- * misma fila y se filtran en vez de conservarse o borrarse enteras: `sec_usuarios` por
- * `tipo_cuenta`, y `sec_usuario_roles` por si el `usuario_id` de la fila es de una cuenta de panel
- * o de app (los roles `cliente`/`proveedor`/`operador` son transitorios de la cuenta de app hasta
- * la fase A5 — `RegistroCuentasEloquent` — y conviven en la misma tabla que los roles del panel).
+ * existe para evitar. Las tablas de `TABLAS_FILTRADAS` son la excepción de grano fino, porque
+ * mezclan filas de panel y de app y se filtran en vez de conservarse o borrarse enteras:
+ * `sec_usuarios` por `tipo_cuenta`, y `sec_usuario_roles` y `sec_usuario_preferencias` por si el
+ * `usuario_id` de la fila es de una cuenta de panel o de app (los roles
+ * `cliente`/`proveedor`/`operador` son transitorios de la cuenta de app hasta la fase A5 —
+ * `RegistroCuentasEloquent` —, y la app guarda ahí su tema y sus canales de aviso, ADR 0099).
+ *
+ * Una tabla que se conserva entera no puede tener una clave foránea que restrinja el borrado hacia
+ * `sec_usuarios` ni hacia una tabla que se borra: el `DELETE` del padre fallaría. Si la tiene, va en
+ * `TABLAS_FILTRADAS`. Todo el borrado corre en una transacción: si algo falla no se borra ninguna
+ * fila, y los archivos del disco se eliminan solo después de confirmarla.
  *
  * El proveedor propio de Agrocom (`ProveedorPropioSeeder`) y las categorías de insumo
  * (`ope_categorias_insumo`, sembrada por `OperacionesCategoriasInsumoSeeder`) son catálogos
@@ -69,10 +75,9 @@ final class LimpiarBaseCommand extends Command
         // Infraestructura de Laravel: no son datos de dominio.
         'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens',
 
-        // Seguridad: roles, permisos y menús del panel, y las preferencias propias de una cuenta de panel
-        // (tema, rol preferido — `rol_preferido_id`/`ultimo_rol_id` no existen para una cuenta de app, ADR 0046).
-        // `sec_usuario_roles` NO está acá: es la otra excepción de grano fino (ver el docblock de la clase).
-        'sec_roles', 'sec_permisos', 'sec_menus', 'sec_rol_permisos', 'sec_usuario_preferencias',
+        // Seguridad: roles, permisos y menús del panel. Los roles y las preferencias de cada cuenta NO están
+        // acá: van en `TABLAS_FILTRADAS`.
+        'sec_roles', 'sec_permisos', 'sec_menus', 'sec_rol_permisos',
 
         // Empresa y sitio público (Organización › pestaña «Sitio público»).
         'sec_datos_empresa', 'sec_datos_sitio',
@@ -87,6 +92,19 @@ final class LimpiarBaseCommand extends Command
         // Catálogos sembrados en todo entorno (incluida producción) y configuración de la plataforma.
         'sol_departamentos', 'sol_provincias', 'sol_cultivos', 'ope_categorias_insumo',
         'plt_configuraciones', 'dis_versiones_apk',
+    ];
+
+    /**
+     * Tablas que mezclan filas de panel y de app: solo se borran las de cuentas de app, incluidas las que tienen
+     * borrado lógico. `columna` es la que apunta a la cuenta (`null` en la propia tabla de cuentas) y `etiqueta`,
+     * la clave de idioma de su fila en el plan.
+     *
+     * @var array<string, array{columna: ?string, etiqueta: string}>
+     */
+    private const array TABLAS_FILTRADAS = [
+        'sec_usuarios' => ['columna' => null, 'etiqueta' => 'ui.consola.limpiar_base.fila_usuarios_app'],
+        'sec_usuario_roles' => ['columna' => 'usuario_id', 'etiqueta' => 'ui.consola.limpiar_base.fila_roles_app'],
+        'sec_usuario_preferencias' => ['columna' => 'usuario_id', 'etiqueta' => 'ui.consola.limpiar_base.fila_preferencias_app'],
     ];
 
     /**
@@ -127,11 +145,13 @@ final class LimpiarBaseCommand extends Command
 
         $tablas = $this->tablasABorrar();
         $conteos = $this->conteos($tablas);
-        $usuariosApp = DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->count();
+        $conteosDeApp = array_map(
+            fn (string $tabla): int => $this->filasDeApp($tabla)->count(),
+            array_combine(array_keys(self::TABLAS_FILTRADAS), array_keys(self::TABLAS_FILTRADAS)),
+        );
         $usuariosPanel = DB::table('sec_usuarios')->where('tipo_cuenta', 'panel')->count();
-        $rolesApp = $this->consultaRolesDeApp()->count();
 
-        $this->mostrarPlan($baseDatos, $conteos, $usuariosApp, $usuariosPanel, $rolesApp);
+        $this->mostrarPlan($baseDatos, $conteos, $conteosDeApp, $usuariosPanel);
 
         if ($this->option('simular')) {
             $this->line(__('ui.consola.limpiar_base.simulacion'));
@@ -153,9 +173,12 @@ final class LimpiarBaseCommand extends Command
             return self::FAILURE;
         }
 
-        $archivos = $this->archivosAEliminar($tablas, $usuariosApp);
-
-        $totalFilas = $this->borrar($tablas, $usuariosApp);
+        // Todo o nada: un corte a mitad no deja la base a medias. Los archivos no se pueden deshacer, así que se
+        // borran del disco solo con la transacción ya confirmada.
+        [$archivos, $totalFilas] = DB::transaction(fn (): array => [
+            $this->archivosAEliminar($tablas),
+            $this->borrar($tablas),
+        ]);
 
         foreach ($archivos as [$ruta, $disco]) {
             $almacen->borrar($ruta, $disco);
@@ -163,8 +186,8 @@ final class LimpiarBaseCommand extends Command
 
         $this->info(__('ui.consola.limpiar_base.resultado', [
             'filas' => $totalFilas,
-            'tablas' => count($tablas) + 2,
-            'usuarios' => $usuariosApp,
+            'tablas' => count($tablas) + count(self::TABLAS_FILTRADAS),
+            'usuarios' => $conteosDeApp['sec_usuarios'],
             'panel' => $usuariosPanel,
         ]));
 
@@ -178,8 +201,8 @@ final class LimpiarBaseCommand extends Command
     }
 
     /**
-     * Las tablas de datos (no vistas) que no están en la lista de conservar ni son una de las dos
-     * excepciones de grano fino (`sec_usuarios`, `sec_usuario_roles`).
+     * Las tablas de datos (no vistas) que no están en la lista de conservar ni en la de las que se
+     * filtran por cuenta (`TABLAS_FILTRADAS`).
      *
      * @return list<string>
      */
@@ -191,7 +214,7 @@ final class LimpiarBaseCommand extends Command
             Schema::getTableListing(null, false),
         );
 
-        return array_values(array_diff($todas, self::TABLAS_A_CONSERVAR, ['sec_usuarios', 'sec_usuario_roles']));
+        return array_values(array_diff($todas, self::TABLAS_A_CONSERVAR, array_keys(self::TABLAS_FILTRADAS)));
     }
 
     /**
@@ -209,14 +232,20 @@ final class LimpiarBaseCommand extends Command
         return $conteos;
     }
 
-    /** @param  array<string, int>  $conteos  filas por tabla, ya calculadas por {@see self::conteos()}. */
-    private function mostrarPlan(string $baseDatos, array $conteos, int $usuariosApp, int $usuariosPanel, int $rolesApp): void
+    /**
+     * @param  array<string, int>  $conteos  filas por tabla, ya calculadas por {@see self::conteos()}.
+     * @param  array<string, int>  $conteosDeApp  filas de cuentas de app por tabla de `TABLAS_FILTRADAS`.
+     */
+    private function mostrarPlan(string $baseDatos, array $conteos, array $conteosDeApp, int $usuariosPanel): void
     {
         $this->line(__('ui.consola.limpiar_base.tabla_base', ['base' => $baseDatos]));
 
-        $filas = [[__('ui.consola.limpiar_base.fila_usuarios_app'), $usuariosApp]];
-        if ($rolesApp > 0) {
-            $filas[] = [__('ui.consola.limpiar_base.fila_roles_app'), $rolesApp];
+        $filas = [];
+        foreach ($conteosDeApp as $tabla => $conteo) {
+            // Las cuentas se muestran siempre, aunque no haya ninguna.
+            if ($conteo > 0 || $tabla === 'sec_usuarios') {
+                $filas[] = [__(self::TABLAS_FILTRADAS[$tabla]['etiqueta']), $conteo];
+            }
         }
         foreach ($conteos as $tabla => $conteo) {
             if ($conteo > 0) {
@@ -226,18 +255,24 @@ final class LimpiarBaseCommand extends Command
 
         $this->table((array) __('ui.consola.limpiar_base.columnas_plan'), $filas);
 
-        $total = $usuariosApp + $rolesApp + array_sum($conteos);
+        $total = array_sum($conteosDeApp) + array_sum($conteos);
         $this->line(__('ui.consola.limpiar_base.resumen_plan', [
             'panel' => $usuariosPanel,
-            'tablas' => count($conteos) + 2,
+            'tablas' => count($conteos) + count($conteosDeApp),
             'filas' => $total,
         ]));
     }
 
-    /** Las filas de `sec_usuario_roles` que pertenecen a una cuenta de APP (la excepción de grano fino). */
-    private function consultaRolesDeApp(): Builder
+    /** Las filas de una tabla de `TABLAS_FILTRADAS` que son de una cuenta de APP. */
+    private function filasDeApp(string $tabla): Builder
     {
-        return DB::table('sec_usuario_roles')->whereIn('usuario_id', function ($query): void {
+        $columna = self::TABLAS_FILTRADAS[$tabla]['columna'];
+
+        if ($columna === null) {
+            return DB::table($tabla)->where('tipo_cuenta', '!=', 'panel');
+        }
+
+        return DB::table($tabla)->whereIn($columna, function (Builder $query): void {
             $query->select('id')->from('sec_usuarios')->where('tipo_cuenta', '!=', 'panel');
         });
     }
@@ -248,7 +283,7 @@ final class LimpiarBaseCommand extends Command
      * @param  list<string>  $tablas
      * @return list<array{0: string, 1: ?string}> ruta y disco (`null` = el de medios por defecto).
      */
-    private function archivosAEliminar(array $tablas, int $usuariosApp): array
+    private function archivosAEliminar(array $tablas): array
     {
         $archivos = [];
 
@@ -266,10 +301,8 @@ final class LimpiarBaseCommand extends Command
             }
         }
 
-        if ($usuariosApp > 0) {
-            foreach (DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->whereNotNull(self::COLUMNA_FOTO_USUARIO)->where(self::COLUMNA_FOTO_USUARIO, '!=', '')->pluck(self::COLUMNA_FOTO_USUARIO) as $ruta) {
-                $archivos[] = [(string) $ruta, null];
-            }
+        foreach ($this->filasDeApp('sec_usuarios')->whereNotNull(self::COLUMNA_FOTO_USUARIO)->where(self::COLUMNA_FOTO_USUARIO, '!=', '')->pluck(self::COLUMNA_FOTO_USUARIO) as $ruta) {
+            $archivos[] = [(string) $ruta, null];
         }
 
         return $archivos;
@@ -279,17 +312,16 @@ final class LimpiarBaseCommand extends Command
      * Borra las filas en un orden seguro según las claves foráneas reales de la base (los hijos
      * antes que los padres a los que apuntan): nunca desactiva `FOREIGN_KEY_CHECKS` ni ninguna
      * `PRAGMA`, porque en SQLite eso no hace nada dentro de una transacción ya abierta (como la que
-     * envuelve cada prueba con `RefreshDatabase`) y en MariaDB sería tocar una configuración de la
-     * sesión entera para algo que el orden correcto ya resuelve. `sec_usuarios` y
-     * `sec_usuario_roles` entran al orden como dos nodos más (muchas tablas los referencian) pero
-     * se filtran por `tipo_cuenta`/por el `usuario_id` de una cuenta de app, no se borran enteros.
+     * envuelve este borrado) y en MariaDB sería tocar una configuración de la
+     * sesión entera para algo que el orden correcto ya resuelve. Las de `TABLAS_FILTRADAS`
+     * entran al orden como nodos más, pero de ellas solo se borran las filas de cuentas de app.
      *
      * @param  list<string>  $tablas
      * @return int filas borradas en total.
      */
-    private function borrar(array $tablas, int $usuariosApp): int
+    private function borrar(array $tablas): int
     {
-        $universo = [...$tablas, 'sec_usuarios', 'sec_usuario_roles'];
+        $universo = [...$tablas, ...array_keys(self::TABLAS_FILTRADAS)];
         [$orden, $autoReferencias] = $this->ordenDeBorrado($universo);
 
         // Una fila que se referencia a sí misma (p. ej. una contraoferta que apunta a la oferta
@@ -301,21 +333,7 @@ final class LimpiarBaseCommand extends Command
         $total = 0;
 
         foreach ($orden as $tabla) {
-            if ($tabla === 'sec_usuarios') {
-                if ($usuariosApp > 0) {
-                    $total += DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->delete();
-                }
-
-                continue;
-            }
-
-            if ($tabla === 'sec_usuario_roles') {
-                $total += $this->consultaRolesDeApp()->delete();
-
-                continue;
-            }
-
-            $total += DB::table($tabla)->delete();
+            $total += (isset(self::TABLAS_FILTRADAS[$tabla]) ? $this->filasDeApp($tabla) : DB::table($tabla))->delete();
         }
 
         return $total;

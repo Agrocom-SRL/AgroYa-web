@@ -347,6 +347,7 @@ return [
             'tabla_base' => 'Base de datos: :base',
             'fila_usuarios_app' => 'Cuentas de app (cliente y operador)',
             'fila_roles_app' => 'Roles transitorios de cuentas de app',
+            'fila_preferencias_app' => 'Preferencias de cuentas de app',
             'columnas_plan' => ['Tabla', 'Filas'],
             'resumen_plan' => 'Se conservan :panel cuenta(s) de panel, los roles, los catálogos, la configuración y los datos de empresa y del sitio público. Se borrarían :filas fila(s) en :tablas tabla(s).',
             'simulacion' => 'Simulación: no se tocó nada. Corre el comando sin --simular para borrar de verdad.',
