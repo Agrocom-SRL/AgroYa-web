@@ -266,7 +266,7 @@ try {
     DB::statement('ROLLBACK TO SAVEPOINT caso');
 
     // El interruptor de las cuentas de revisión escribe grupo = 'revision' (ADR 0097): el CHECK debe admitirlo.
-    foreach (['revision' => true, 'inventado' => false] as $grupo => $admitido) {
+    foreach (['revision' => true, 'preferentes' => true, 'inventado' => false] as $grupo => $admitido) {
         DB::statement('SAVEPOINT caso');
         try {
             $insertar('plt_configuraciones', ['clave' => 'prueba.'.$grupo, 'valor' => '1', 'grupo' => $grupo, 'es_secreto' => 0]);
@@ -344,7 +344,7 @@ $checksDelCodigo = [
     'ver_documentos.tipo' => $valoresDe(TipoDocumentoDeProveedor::class),
     'sec_personas.documento_tipo' => $valoresDe(TipoDocumentoDePersona::class),
     'prv_proveedores.tipo' => $valoresDe(TipoProveedor::class),
-    'plt_configuraciones.grupo' => array_values(array_unique([...(array) config('configuracion.grupos'), ...$gruposDeRevision])),
+    'plt_configuraciones.grupo' => array_values(array_unique([...array_column((array) config('configuracion.claves'), 'grupo'), ...$gruposDeRevision])),
 ];
 
 foreach ($checksDelCodigo as $par => $valores) {

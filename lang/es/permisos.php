@@ -119,6 +119,7 @@ return [
         'negociacion.oferta.cliente' => 'Comparar ofertas, contraofertar, aceptar y rechazar, como cliente',
         'negociacion.mensaje.usar' => 'Leer y escribir mensajes con la otra parte de un servicio adjudicado',
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta y de nuevas solicitudes',
+        'negociacion.preferentes.gestionar' => 'Configurar las solicitudes preferentes',
         'negociacion.reporte.ver' => 'Ver los reportes del chat y leer lo reportado mientras están abiertos',
         'negociacion.reporte.resolver' => 'Resolver un reporte del chat, con motivo',
 
@@ -237,6 +238,7 @@ return [
         'solicitudes.cultivo.gestionar' => 'Gestionar',
 
         // Negociación
+        'negociacion.preferentes.gestionar' => 'Gestionar',
         'negociacion.reporte.resolver' => 'Resolver',
 
         // Calificaciones

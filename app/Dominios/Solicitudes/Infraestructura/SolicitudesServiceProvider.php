@@ -24,6 +24,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaMapaDeSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
+use App\Dominios\Solicitudes\Contratos\LecturaParaPreferentes;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\LecturaTrabajosTerminados;
@@ -64,6 +65,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(TrabajosParaPanel::class, TrabajosParaPanelEloquent::class);
         $this->app->bind(TrabajosAbiertosDeEquipos::class, TrabajosAbiertosDeEquiposEloquent::class);
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
+        $this->app->bind(LecturaParaPreferentes::class, LecturaParaPreferentesEloquent::class);
         $this->app->bind(LecturaCultivos::class, LecturaCultivosEloquent::class);
         $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);
         $this->app->bind(LecturaContextoSolicitudes::class, LecturaContextoSolicitudesEloquent::class);

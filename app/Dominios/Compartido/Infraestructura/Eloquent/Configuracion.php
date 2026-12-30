@@ -49,6 +49,17 @@ final class Configuracion extends ModeloDominio
     /** @return list<string> */
     public function columnasSensiblesBitacora(): array
     {
-        return ['valor'];
+        return $this->grupo === 'preferentes' ? [] : ['valor'];
+    }
+
+    /**
+     * Las solicitudes preferentes (ADR 0120) no llevan secretos y la oficina necesita saber qué cambió: la bitácora guarda
+     * la clave y el valor en claro, no el texto cifrado.
+     *
+     * @return array<string, ?string>
+     */
+    public function valoresLegiblesBitacora(): array
+    {
+        return $this->grupo === 'preferentes' ? ['clave' => $this->clave, 'valor' => $this->valor] : [];
     }
 }

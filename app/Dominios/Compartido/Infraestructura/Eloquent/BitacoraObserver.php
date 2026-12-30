@@ -51,7 +51,7 @@ final class BitacoraObserver
 
     public function created(Model $modelo): void
     {
-        $this->registrar($modelo, AccionBitacora::Creado, null, $this->limpiar($modelo, $modelo->getAttributes()));
+        $this->registrar($modelo, AccionBitacora::Creado, null, [...$this->limpiar($modelo, $modelo->getAttributes()), ...$this->legibles($modelo)]);
     }
 
     /**
@@ -76,7 +76,7 @@ final class BitacoraObserver
         $cambios = Arr::except($cambiosReales, $sensibles);
         $antes = Arr::except(Arr::only($modelo->getOriginal(), array_keys($cambiosReales)), $sensibles);
 
-        $this->registrar($modelo, AccionBitacora::Actualizado, $antes, $cambios);
+        $this->registrar($modelo, AccionBitacora::Actualizado, $antes, [...$cambios, ...$this->legibles($modelo)]);
     }
 
     /**
@@ -102,6 +102,16 @@ final class BitacoraObserver
     private function limpiar(Model $modelo, array $atributos): array
     {
         return Arr::except($atributos, [...$this->columnasSensibles($modelo), ...self::COLUMNAS_DE_PLATAFORMA]);
+    }
+
+    /**
+     * Valores que el modelo quiere dejar en claro en `despues` (p. ej. uno guardado cifrado que no es secreto).
+     *
+     * @return array<string, mixed>
+     */
+    private function legibles(Model $modelo): array
+    {
+        return method_exists($modelo, 'valoresLegiblesBitacora') ? $modelo->valoresLegiblesBitacora() : [];
     }
 
     /**
