@@ -4,8 +4,8 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
-use App\Dominios\Negociacion\Dominio\MotivoDeLiberacion;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
+use App\Dominios\Negociacion\Dominio\MotivoDeLiberacion;
 use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
