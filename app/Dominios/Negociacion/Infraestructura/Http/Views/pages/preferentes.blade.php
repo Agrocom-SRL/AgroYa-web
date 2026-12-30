@@ -111,19 +111,19 @@
                 </x-molecules.form-section>
 
                 @if ($efecto !== null)
-                    <x-molecules.alert-strip variant="info" icon="insights" role="status" id="efecto">
+                    <div id="resultado"><x-molecules.alert-strip variant="info" icon="insights" role="status">
                         {{ $efecto['total'] === 0
                             ? __('negociacion.preferentes.efecto_vacio', ['dias' => $dias])
                             : __('negociacion.preferentes.efecto', ['total' => $efecto['total'], 'preferentes' => $efecto['preferentes'], 'dias' => $dias]) }}
                         {{ __('negociacion.preferentes.efecto_sin_guardar') }}
-                    </x-molecules.alert-strip>
+                    </x-molecules.alert-strip></div>
                 @endif
 
                 <p class="ag-configuracion__ayuda">{{ __('negociacion.preferentes.efecto_ayuda', ['dias' => $dias]) }}</p>
 
                 <div class="ag-form-actions-bar__actions">
                     <x-atoms.button type="submit" variant="primary">{{ __('ui.action.save') }}</x-atoms.button>
-                    <x-atoms.button type="submit" variant="info" icon="insights" :formaction="route('panel.preferentes.efecto')">
+                    <x-atoms.button type="submit" variant="info" icon="insights" :formaction="route('panel.preferentes.efecto').'#resultado'">
                         {{ __('negociacion.preferentes.ver_efecto') }}
                     </x-atoms.button>
                 </div>

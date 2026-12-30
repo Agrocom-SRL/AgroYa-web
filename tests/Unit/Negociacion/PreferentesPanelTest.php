@@ -165,7 +165,7 @@ test('sin el permiso propio responde 403 y el menú solo se lo da al administrad
 test('guarda con coma decimal, deja la bitácora legible y no repite lo que no cambió', function () {
     prefEntrar($this, prefCuenta('admin', 'administrador'));
 
-    $this->get('/panel/configuracion/preferentes')->assertOk()->assertSee('Solicitudes preferentes')->assertSee('Apagada');
+    $this->get('/panel/configuracion/preferentes')->assertOk()->assertSee('Solicitudes preferentes')->assertSee('Ahora está apagada');
     $this->post('/panel/configuracion/preferentes', prefFormulario(['encendida' => '1']))->assertRedirect()->assertSessionHasNoErrors();
 
     expect(prefValor('encendida'))->toBe('1')

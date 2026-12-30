@@ -23,7 +23,7 @@ final class LecturaParaPreferentesEloquent implements LecturaParaPreferentes
 
         foreach ($consulta->lazyById() as $solicitud) {
             yield [
-                'hectareas' => $solicitud->hectareas_solicitadas === null ? null : (string) $solicitud->hectareas_solicitadas,
+                'hectareas' => $solicitud->hectareas_solicitadas,
                 'limpieza' => $solicitud->limpieza?->value,
                 'cultivo' => $solicitud->cultivo,
                 'provincia' => $solicitud->provincia_codigo,
