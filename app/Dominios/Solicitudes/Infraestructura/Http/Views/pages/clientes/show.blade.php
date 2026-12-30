@@ -6,7 +6,7 @@
     en un modal), KPIs, los datos de la cuenta y sus últimas solicitudes.
 
     Datos esperados (ver ClientesController::show()): la cáscara de CascaraPanel,
-    más $cliente, $cuenta (?DatosCuenta), $contactos (Collection<ClienteContacto>), $solicitudes (Collection<SolicitudServicio>),
+    más $cliente, $cuenta (?DatosCuenta), $solicitudes (Collection<SolicitudServicio>),
     $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar, $puedeVerSolicitudes y $puedeVerPropiedades
     (ADR 0096 F7: el KPI de propiedades enlaza a Cuentas › Propiedades filtrado por este cliente), más su
     verificación de identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
@@ -16,7 +16,7 @@
     verificado server-side.
 --}}
 @php
-    $titulo = $cliente->razon_social;
+    $titulo = $cliente->nombre;
     $estado = $cliente->estado->value;
     $suspendido = $estado === 'suspendido';
     $pendiente = $estado === 'pendiente';
@@ -36,15 +36,19 @@
         :vista-actual="$titulo"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="$titulo"
-                :subtitle="$cliente->empresa ? __('solicitudes.clientes.detalle_subtitulo', ['empresa' => $cliente->empresa]) : null"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" />
+                    @if ($urlCalificacion !== null)
+                        <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
+                    @endif
                     {{-- «Aprobar todo» (ADR 0103): la cuenta y sus documentos, aunque falte alguno. --}}
                     @if ($aprobarTodo !== null)
                         <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-aprobar-todo-modal" variant="primary" icon="done_all">
@@ -52,7 +56,7 @@
                         </x-atoms.button>
                     @endif
                     @if ($puedeAprobar && $pendiente)
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-rechazar-modal" variant="alert-outline" icon="cancel">
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-rechazar-modal" variant="alert" icon="cancel">
                             {{ __('solicitudes.clientes.rechazar') }}
                         </x-atoms.button>
                     @endif
@@ -63,7 +67,7 @@
                                 <x-atoms.button type="submit" variant="primary" icon="lock_open">{{ __('solicitudes.clientes.reactivar') }}</x-atoms.button>
                             </form>
                         @elseif ($aprobado)
-                            <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-suspender-modal" variant="neutral-outline" icon="block">
+                            <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#cliente-suspender-modal" variant="neutral" icon="block">
                                 {{ __('solicitudes.clientes.suspender') }}
                             </x-atoms.button>
                         @endif
@@ -72,7 +76,7 @@
             </x-organisms.page-header>
 
             @if ($aprobarTodo !== null)
-                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$cliente->razon_social" :url="route('panel.cuentas.clientes.aprobar-todo', $cliente)" modal-base="cliente" />
+                <x-organisms.cuentas.aprobar-todo :resumen="$aprobarTodo" :nombre="$cliente->nombre" :url="route('panel.cuentas.clientes.aprobar-todo', $cliente)" modal-base="cliente" />
             @endif
 
             @if ($puedeAprobar && $pendiente)
@@ -83,7 +87,7 @@
                 <x-molecules.confirm-modal
                     id="cliente-rechazar-modal"
                     form-id="cliente-rechazar-form"
-                    :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->razon_social])"
+                    :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->nombre])"
                     :message="__('solicitudes.clientes.rechazar_mensaje')"
                     :confirm-label="__('solicitudes.clientes.rechazar')"
                     tone="alert"
@@ -108,7 +112,7 @@
                 <x-molecules.confirm-modal
                     id="cliente-suspender-modal"
                     form-id="cliente-suspender-form"
-                    :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->razon_social])"
+                    :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->nombre])"
                     :message="__('solicitudes.clientes.suspender_mensaje')"
                     :confirm-label="__('solicitudes.clientes.suspender')"
                     tone="neutral"
@@ -153,12 +157,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($cliente->publicacion_limitada_en)
-                <x-molecules.alert-strip variant="warning" icon="person_alert">
-                    {{ __('solicitudes.clientes.publicacion_limitada', ['fecha' => $cliente->publicacion_limitada_en->format('d/m/Y')]) }}
-                </x-molecules.alert-strip>
-            @endif
-
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('solicitudes.clientes.kpi_calificacion')"
@@ -179,15 +177,10 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 5, ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 4, ['cantidad' => 4])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_nombre') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona. --}}
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->nombre }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_telefono') }}</p>
@@ -205,71 +198,37 @@
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
-                <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">
-                    <div class="ag-form-section__field--full">
-                        @if ($contactos->isEmpty())
-                            <x-molecules.empty-state icon="contacts" :title="__('solicitudes.clientes.contactos_vacio_titulo')" :detail="__('solicitudes.clientes.contactos_vacio_detalle')" />
-                        @else
-                            <div class="ag-tablero__scroll">
-                                <table class="ag-tablero__tabla">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_nombre') }}</th>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_cargo') }}</th>
-                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_telefono') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($contactos as $contacto)
-                                            <tr>
-                                                <th scope="row">
-                                                    {{ $contacto->nombre }}
-                                                    @if ($contacto->es_principal)
-                                                        <x-atoms.badge variant="info">{{ __('solicitudes.clientes.contacto_principal') }}</x-atoms.badge>
-                                                    @endif
-                                                </th>
-                                                <td>{{ $contacto->cargo ?? '—' }}</td>
-                                                <td>{{ $contacto->telefono }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @endif
-                    </div>
-                </x-molecules.form-section>
+                <x-molecules.contactos-referencia :contactos="$contactosDeReferencia" />
+
+                @include('solicitudes::pages.clientes._propiedades')
 
                 <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_solicitudes')" :count="(string) $totalSolicitudes">
                     <div class="ag-form-section__field--full">
                         @if ($solicitudes->isEmpty())
                             <x-molecules.empty-state icon="request_quote" :title="__('solicitudes.clientes.solicitudes_vacio_titulo')" :detail="__('solicitudes.clientes.solicitudes_vacio_detalle')" />
                         @else
-                            <div class="ag-tablero__scroll">
-                                <table class="ag-tablero__tabla">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{{ __('solicitudes.panel.col_solicitud') }}</th>
-                                            <th scope="col">{{ __('solicitudes.panel.col_estado') }}</th>
-                                            <th scope="col" class="ag-tablero__num">{{ __('solicitudes.panel.col_hectareas') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($solicitudes as $solicitud)
-                                            <tr>
-                                                <th scope="row">
-                                                    @if ($puedeVerSolicitudes)
-                                                        <a class="ag-dash__link" href="{{ route('panel.solicitudes.show', $solicitud) }}">#{{ $solicitud->id }}</a>
-                                                    @else
-                                                        #{{ $solicitud->id }}
-                                                    @endif
-                                                    <span class="ag-solicitudes__sub">{{ $solicitud->terreno->nombre ?? '' }}</span>
-                                                </th>
-                                                <td><x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge></td>
-                                                <td class="ag-tablero__num">{{ number_format((float) $solicitud->hectareas_solicitadas, 2, ',', '.') }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                            <div class="ag-relaciones">
+                                @foreach ($solicitudes as $solicitud)
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.solicitud')"
+                                        :nombre="'#'.$solicitud->id.' · '.($solicitud->terreno->nombre ?? '')"
+                                        :detalle="number_format((float) $solicitud->hectareas_solicitadas, 2, ',', '.').' ha'"
+                                        icono="request_quote"
+                                        :estado="__('solicitudes.estado.'.$solicitud->estado->value)"
+                                        :tono="$solicitud->estado->tono()"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.show', $solicitud) : null"
+                                        :origen="$titulo"
+                                    />
+                                @endforeach
+                                @if ($totalSolicitudes > $solicitudes->count())
+                                    <x-molecules.tarjeta-relacion
+                                        :tipo="__('solicitudes.relaciones.listado')"
+                                        :nombre="__('solicitudes.relaciones.ver_todas', ['total' => $totalSolicitudes])"
+                                        icono="list"
+                                        :href="$puedeVerSolicitudes ? route('panel.solicitudes.index', ['cliente' => $cliente->id]) : null"
+                                        :origen="$titulo"
+                                    />
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -309,11 +268,11 @@
                                 @endif
 
                                 @isset($celular)
-                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->nombre" :button-block="true" />
                                 @endisset
 
                                 @isset($correo)
-                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->nombre" :button-block="true" />
                                 @endisset
                             </div>
                         </x-molecules.form-section>

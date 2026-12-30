@@ -57,7 +57,7 @@ beforeEach(function () {
     }
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AO_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Proveedor', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => AO_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => AO_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     Event::fake([EstadoDeAprobacionCambiado::class]);
@@ -125,6 +125,18 @@ test('rehabilitar sigue exigiendo los documentos', function () {
 
     expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Rehabilitar, AO_ADMIN))
         ->toThrow(DocumentosIncompletos::class);
+});
+
+test('el aprobado por la oficina sin documentos vuelve a operar al rehabilitarlo, sin perder quién lo verificó', function () {
+    aoPermisos(['proveedores.operador.aprobar']);
+    aoResolver('Vino a la oficina');
+    $resolver = app(ResolverAprobacion::class);
+    $resolver->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Suspender, AO_ADMIN, 'Sanción');
+
+    $resolver->ejecutar(TipoSujeto::Operador, AO_OPERADOR_ID, AccionAprobacion::Rehabilitar, 901);
+
+    expect(aoOperador()->estado)->toBe('aprobado')
+        ->and((int) aoOperador()->verificada_por_oficina_por)->toBe(AO_ADMIN);
 });
 
 test('con documentos faltantes y motivo de la oficina aprueba, marca la verificación y deja historial y evento', function () {

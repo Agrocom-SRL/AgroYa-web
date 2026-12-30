@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.cuentas.clientes.index')"
-                        :active-count="$filtros['estado'] ? 1 : 0"
+                        :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['orden'] ? 1 : 0)"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -68,6 +68,14 @@
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="orden"
+                            id="filtro-orden"
+                            :label="__('ui.tabla.orden_registro')"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos')]"
+                            :value="$filtros['orden']"
+                            :placeholder="__('ui.tabla.orden_por_estado')"
                         />
                     </x-organisms.filter-panel>
 
@@ -111,8 +119,8 @@
                                 {{ ($clientes->currentPage() - 1) * $clientes->perPage() + $loop->iteration }}
                             </span>
                             <span role="cell">
-                                <span class="ag-solicitudes__nombre">{{ $cliente->razon_social }}</span>
-                                <span class="ag-solicitudes__sub">{{ implode(' · ', array_filter([$cliente->empresa, $cliente->telefono])) ?: __('solicitudes.clientes.sin_contacto') }}</span>
+                                <span class="ag-solicitudes__nombre">{{ $cliente->nombre }}</span>
+                                <span class="ag-solicitudes__sub">{{ $cliente->telefono ?: __('solicitudes.clientes.sin_contacto') }}</span>
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
@@ -124,7 +132,7 @@
                                     {{ __('solicitudes.clientes.sin_calificaciones') }}
                                 @endif
                             </span>
-                            <span role="cell">{{ $cliente->created_at->format('d/m/Y') }}</span>
+                            <span role="cell">{{ $cliente->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                             <span role="cell" class="ag-index-table__acciones">
                                 @php
                                     $esPendiente = $cliente->estado->value === 'pendiente';
@@ -148,7 +156,7 @@
                                     <x-molecules.confirm-modal
                                         :id="'cliente-rechazar-modal-'.$cliente->id"
                                         :form-id="'cliente-rechazar-form-'.$cliente->id"
-                                        :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->razon_social])"
+                                        :title="__('solicitudes.clientes.rechazar_titulo', ['cliente' => $cliente->nombre])"
                                         :message="__('solicitudes.clientes.rechazar_mensaje')"
                                         :confirm-label="__('solicitudes.clientes.rechazar')"
                                         tone="alert"
@@ -173,7 +181,7 @@
                                     <x-molecules.confirm-modal
                                         :id="'cliente-suspender-modal-'.$cliente->id"
                                         :form-id="'cliente-suspender-form-'.$cliente->id"
-                                        :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->razon_social])"
+                                        :title="__('solicitudes.clientes.suspender_titulo', ['cliente' => $cliente->nombre])"
                                         :message="__('solicitudes.clientes.suspender_mensaje')"
                                         :confirm-label="__('solicitudes.clientes.suspender')"
                                         tone="neutral"
@@ -201,6 +209,12 @@
                                     <x-slot:ver>
                                         <x-molecules.row-action kind="ver" :href="route('panel.cuentas.clientes.show', $cliente)" icon="visibility" :label="__('solicitudes.clientes.ver')" />
                                     </x-slot:ver>
+
+                                    @if (isset($urlsCalificacion[$cliente->usuario_id]))
+                                        <x-slot:permisos>
+                                            <x-molecules.row-action kind="permisos" :href="$urlsCalificacion[$cliente->usuario_id]" icon="star" :label="__('ui.navegacion.ver_calificacion')" />
+                                        </x-slot:permisos>
+                                    @endif
 
                                     @if ($conAprobar)
                                         <x-slot:aprobar>

@@ -13,7 +13,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
-    Esquema::migrar(['create_ntf_notificaciones_table', 'create_ntf_dispositivos_table', 'create_ntf_preferencias_avisos_table']);
+    Esquema::migrar(['create_ntf_notificaciones_table', 'create_ntf_dispositivos_table', 'create_ntf_preferencias_avisos_table', 'create_plt_bitacoras_table']);
 
     DB::table('ntf_notificaciones')->delete();
     DB::table('ntf_dispositivos')->delete();

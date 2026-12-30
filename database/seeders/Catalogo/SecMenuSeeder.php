@@ -28,6 +28,8 @@ class SecMenuSeeder extends Seeder
 {
     /** Entradas de módulos y pantallas que el marketplace no tiene (hojas primero, raíces después). */
     private const RETIRADAS = [
+        // Penalizaciones es una pestaña de Calificaciones (ADR 0111).
+        'menu.solicitudes.items.sanciones',
         // El mapa de Mercado (ADR 0069) lo reemplaza Inicio › Mapas (ADR 0080).
         'menu.solicitudes.items.mapa',
         // Operación interna: trabajos, sesiones, pausas, cuadrillas.
@@ -159,8 +161,7 @@ class SecMenuSeeder extends Seeder
         // al final, lo que opinan los clientes y proveedores de cada servicio.
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 1, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
         $this->item($mercado, 'solicitudes', 'metricas', 'insights', 2, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
-        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
-        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 6, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
+        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.usuarios', codigoPermiso: 'calificaciones.calificacion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
         $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
@@ -204,6 +205,7 @@ class SecMenuSeeder extends Seeder
         // Editor de documentos legales versionados (ADR 0099 punto 7): términos, privacidad, eliminación de
         // cuenta, preguntas frecuentes y soporte.
         $this->item($sistema, 'sistema', 'legal', 'gavel', 4, ruta: 'panel.organizacion.legal.index', codigoPermiso: 'seguridad.legal.ver');
+        $this->item($sistema, 'sistema', 'preferentes', 'star', 5, ruta: 'panel.preferentes.index', codigoPermiso: 'negociacion.preferentes.gestionar');
     }
 
     /**

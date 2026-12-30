@@ -32,6 +32,9 @@ return [
         'seguridad.usuario.bloquear' => 'Bloquear o desbloquear el acceso de un usuario del panel',
         'seguridad.usuario.eliminar' => 'Eliminar un usuario del panel',
         'seguridad.usuario.asignar_rol_administrador' => 'Asignar o quitar el rol administrador a una cuenta del panel',
+        'seguridad.cuenta.vetar' => 'Vetar una cuenta de las apps y quitar o renovar el veto',
+        'seguridad.cuenta.eliminar' => 'Eliminar una cuenta inactiva de las apps',
+        'seguridad.cuenta.escribir' => 'Escribirle a una cuenta de las apps',
         'seguridad.rol.ver' => 'Ver el catálogo de roles y sus permisos',
         'seguridad.rol.crear' => 'Crear un rol nuevo',
         'seguridad.rol.editar' => 'Editar el nombre, la descripción y el estado de un rol',
@@ -53,7 +56,6 @@ return [
 
         // Operadores y drones del mercado: altas, aprobación, suspensión y baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel',
-        'proveedores.operador.crear' => 'Registrar a un operador desde el panel',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar el correo con el que un operador entra a su app',
         'proveedores.operador.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
@@ -66,6 +68,7 @@ return [
         'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.marcar_agrocom' => 'Marcar o quitar a un operador del equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'flota.dron.ver' => 'Ver el listado y la ficha de drones del mercado',
         'flota.dron.aprobar' => 'Aprobar o rechazar un dron y rehabilitar a uno suspendido',
@@ -116,6 +119,7 @@ return [
         'negociacion.oferta.cliente' => 'Comparar ofertas, contraofertar, aceptar y rechazar, como cliente',
         'negociacion.mensaje.usar' => 'Leer y escribir mensajes con la otra parte de un servicio adjudicado',
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta y de nuevas solicitudes',
+        'negociacion.preferentes.gestionar' => 'Configurar las solicitudes preferentes',
         'negociacion.reporte.ver' => 'Ver los reportes del chat y leer lo reportado mientras están abiertos',
         'negociacion.reporte.resolver' => 'Resolver un reporte del chat, con motivo',
 
@@ -191,7 +195,6 @@ return [
 
         // Operadores
         'proveedores.proveedor.crear' => 'Crear',
-        'proveedores.operador.crear' => 'Crear',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar celular',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar correo',
         'proveedores.operador.cambiar_celular' => 'Cambiar celular',
@@ -201,6 +204,7 @@ return [
         'proveedores.proveedor.dar_baja' => 'Eliminar',
         'proveedores.operador.aprobar' => 'Aprobar',
         'proveedores.operador.suspender' => 'Suspender',
+        'proveedores.operador.marcar_agrocom' => 'Equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar',
         'proveedores.documento.cargar' => 'Cargar',
 
@@ -225,12 +229,16 @@ return [
         'solicitudes.cliente.cambiar_correo' => 'Cambiar correo',
         'solicitudes.cliente.aprobar' => 'Aprobar',
         'solicitudes.cliente.suspender' => 'Suspender',
+        'seguridad.cuenta.vetar' => 'Vetar',
+        'seguridad.cuenta.eliminar' => 'Eliminar',
+        'seguridad.cuenta.escribir' => 'Escribir',
         'solicitudes.propiedad.crear' => 'Crear',
         'solicitudes.solicitud.ver_seguimiento' => 'Ver seguimiento',
         'solicitudes.solicitud.intervenir' => 'Intervenir',
         'solicitudes.cultivo.gestionar' => 'Gestionar',
 
         // Negociación
+        'negociacion.preferentes.gestionar' => 'Gestionar',
         'negociacion.reporte.resolver' => 'Resolver',
 
         // Calificaciones

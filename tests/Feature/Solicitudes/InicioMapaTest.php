@@ -79,7 +79,7 @@ beforeEach(function () {
     $this->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno');
 
     $this->clienteId = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => 701, 'tipo' => 'persona', 'razon_social' => 'Agro San Rafael', 'telefono' => '70012345',
+        'usuario_id' => 701, 'nombre' => 'Agro San Rafael', 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 });

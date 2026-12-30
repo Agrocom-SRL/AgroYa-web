@@ -8,7 +8,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 /** Implementación Eloquent de {@see EscrituraDeDatosPropiosDelCliente}. */
 final class EscrituraDeDatosPropiosDelClienteEloquent implements EscrituraDeDatosPropiosDelCliente
 {
-    public function actualizarEmpresa(int $usuarioId, ?string $empresa, int $autorId): void
+    public function actualizarNombre(int $usuarioId, string $nombre, int $autorId): void
     {
         $cliente = Cliente::query()->where('usuario_id', $usuarioId)->first();
 
@@ -16,7 +16,7 @@ final class EscrituraDeDatosPropiosDelClienteEloquent implements EscrituraDeDato
             return;
         }
 
-        $cliente->empresa = $empresa;
+        $cliente->nombre = mb_substr($nombre, 0, 150);
         $cliente->updated_by = $autorId;
         $cliente->save();
     }

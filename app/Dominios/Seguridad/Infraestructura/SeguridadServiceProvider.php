@@ -2,14 +2,20 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Aplicacion\BuscarEnElPanel;
 use App\Dominios\Seguridad\Aplicacion\CambiarCelularDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\CambiarCorreoDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
+use App\Dominios\Seguridad\Aplicacion\ConsultarActividadDeCuentas;
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
+use App\Dominios\Seguridad\Aplicacion\EliminacionDeContactosDeReferencia;
+use App\Dominios\Seguridad\Aplicacion\EliminarCuentaDesdeElPanel;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\ObtenerAceptacionesDeUsuario;
@@ -18,27 +24,39 @@ use App\Dominios\Seguridad\Aplicacion\ObtenerSesionesDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\PreferenciasDeApp;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Aplicacion\VetarCuentas;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
+use App\Dominios\Seguridad\Contratos\ActividadDeCuentas;
+use App\Dominios\Seguridad\Contratos\AltaDeContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
+use App\Dominios\Seguridad\Contratos\CuentasDeRevisionDeTiendas;
+use App\Dominios\Seguridad\Contratos\CuentasPorContacto;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
+use App\Dominios\Seguridad\Contratos\DatosPublicosEmpresa;
+use App\Dominios\Seguridad\Contratos\EliminacionPorAdministrador;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
+use App\Dominios\Seguridad\Infraestructura\Console\ContarEliminacionesAtrasadasCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\PurgarVetosCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
@@ -49,6 +67,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -84,6 +103,13 @@ final class SeguridadServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(VetosDeCuentas::class, VetarCuentas::class);
+        $this->app->bind(EliminacionPorAdministrador::class, EliminarCuentaDesdeElPanel::class);
+        $this->app->when(EliminarCuentaDesdeElPanel::class)->needs('$participantes')->giveTagged('eliminacion.participantes');
+        $this->commands([PurgarVetosCommand::class]);
+        $this->app->bind(CuentasVigentes::class, CuentasVigentesEloquent::class);
+        $this->app->bind(ActividadDeCuentas::class, ConsultarActividadDeCuentas::class);
+        $this->app->bind(CuentasDeRevisionDeTiendas::class, CuentasDeRevisionDeTiendasEloquent::class);
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un
         // controlador web de OTRO módulo (p. ej. Solicitudes) nunca
         // importa `SecUser` — pide el permiso/la cáscara por acá.
@@ -103,6 +129,10 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+        $this->app->bind(CuentasPorContacto::class, CuentasPorContactoEloquent::class);
+        $this->app->bind(LecturaContactosDeReferencia::class, LecturaContactosDeReferenciaEloquent::class);
+        $this->app->bind(AltaDeContactosDeReferencia::class, GestionarContactosDeReferencia::class);
+        $this->app->tag(EliminacionDeContactosDeReferencia::class, 'eliminacion.participantes');
         // La bandeja «Cambios de datos» vive en Verificación (ADR 0096, F2a) y la consulta por este contrato.
         $this->app->bind(BandejaDeCambiosDeDatos::class, BandejaDeCambiosDeDatosEloquent::class);
         // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0086, enmienda del 2026-12-16).
@@ -169,12 +199,14 @@ final class SeguridadServiceProvider extends ServiceProvider
         Blade::if('puede', fn (string $codigo): bool => PermisoVista::puede($codigo));
 
         // Datos públicos de la empresa (Sistema › Datos de la empresa) para el sitio y las páginas legales.
+        $this->app->bind(DatosPublicosEmpresa::class, DatosPublicosDeLaEmpresa::class);
+
         View::composer(['sitio.*', 'legal.documento', 'components.templates.sitio-layout'], function ($vista): void {
             $vista->with('empresa', $this->app->make(DatosPublicosDeLaEmpresa::class)->todos());
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class]);
+            $this->commands([ContarEliminacionesAtrasadasCommand::class, EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();
@@ -348,6 +380,33 @@ final class SeguridadServiceProvider extends ServiceProvider
                 'last_used_at' => now(),
                 'expires_at' => now()->addMinutes((int) config('sanctum.inactividad_minutos', 129600)),
             ])->saveQuietly();
+
+            self::registrarActividad($token);
         });
+    }
+
+    /** Última actividad de la cuenta (ADR 0111): una escritura al día como mucho, no una por petición. */
+    private static function registrarActividad(SecTokenDispositivo $token): void
+    {
+        /** @var SecUsuarioApp|null $usuario */
+        $usuario = $token->tokenable;
+
+        if ($usuario === null || ! array_key_exists('ultima_actividad_en', $usuario->getAttributes()) || str_starts_with((string) $usuario->getAttribute('ultima_actividad_en'), now()->toDateString())) {
+            return;
+        }
+
+        $usuarioId = (int) $usuario->getKey();
+
+        // Nunca tumba la petición de la app. La transacción es un punto de retorno si la petición ya tenía una abierta,
+        // y la condición de fecha va en el UPDATE: con varias peticiones a la vez escribe una sola.
+        $escritas = rescue(static fn (): int => DB::transaction(static fn (): int => DB::table('sec_usuarios')
+            ->where('id', $usuarioId)
+            ->whereNull('deleted_at')
+            ->where(static fn ($q) => $q->whereNull('ultima_actividad_en')->orWhere('ultima_actividad_en', '<', now()->startOfDay()))
+            ->update(['ultima_actividad_en' => now()])), 0);
+
+        if ($escritas > 0) {
+            RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $indicadores) => $indicadores->refrescar($usuarioId));
+        }
     }
 }

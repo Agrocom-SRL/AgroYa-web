@@ -1,6 +1,6 @@
 # ADR 0043 — Contactos de referencia del cliente
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-11-25 · **Decide:** el dueño
+**Estado:** sustituida por el ADR 0109 · **Fecha:** 2026-11-25 · **Decide:** el dueño
 
 ## Contexto
 

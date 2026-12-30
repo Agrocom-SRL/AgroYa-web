@@ -43,6 +43,7 @@ Route::get('/panel/verificacion/documentos', [DocumentosPanelController::class, 
 
 Route::get('/panel/verificacion/documentos/{documento}/archivo', [DocumentosPanelController::class, 'archivo'])
     ->whereNumber('documento')
+    ->middleware('sesion.solo-lectura')
     ->name('panel.verificacion.documentos.archivo');
 
 Route::get('/panel/verificacion/documentos/{documento}/descargar', [DocumentosPanelController::class, 'descargar'])

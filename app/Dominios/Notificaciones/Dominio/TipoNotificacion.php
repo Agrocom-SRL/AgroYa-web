@@ -80,6 +80,8 @@ enum TipoNotificacion: string
     case OfertaRetiradaPorAutor = 'oferta_retirada_por_autor';
     case SolicitudCancelada = 'solicitud_cancelada';
     case OfertaNoAdjudicada = 'oferta_no_adjudicada';
+    /** Al cliente: una oferta se retiró sola y no se dice por qué (ADR 0118). */
+    case OperadorNoDisponible = 'operador_no_disponible';
     case CuentaEnEspera = 'cuenta_en_espera';
     case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
     case DocumentosPendientes = 'documentos_pendientes';
@@ -87,6 +89,18 @@ enum TipoNotificacion: string
     case DronPrincipalCambiado = 'dron_principal_cambiado';
     case CambioDeDatosAprobado = 'cambio_de_datos_aprobado';
     case CambioDeDatosRechazado = 'cambio_de_datos_rechazado';
+
+    case MensajeDelAdministrador = 'mensaje_del_administrador';
+    /** Avisos al administrador de lo que entra a revisión (ADR 0110). */
+    case ClienteRegistrado = 'cliente_registrado';
+    case DocumentosPorRevisar = 'documentos_por_revisar';
+    case DronPorRevisar = 'dron_por_revisar';
+    case CambioDeDatosSolicitado = 'cambio_de_datos_solicitado';
+    case ReclamoConRespuesta = 'reclamo_con_respuesta';
+    case ReporteDelChatAbierto = 'reporte_del_chat_abierto';
+    case TicketReabierto = 'ticket_reabierto';
+    /** Aviso de operación: una eliminación de cuenta vencida no se pudo ejecutar. */
+    case EliminacionFallida = 'eliminacion_fallida';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -143,6 +157,7 @@ enum TipoNotificacion: string
             self::RestriccionLevantada => 'lock_open',
             self::VerificacionRechazada => 'no_photography',
             self::OfertaRechazada, self::OfertaRetiradaPorAutor, self::OfertaNoAdjudicada => 'timer_off',
+            self::OperadorNoDisponible => 'person_off',
             self::SolicitudCancelada => 'event_busy',
             self::CuentaEnEspera => 'pause_circle',
             self::CuentaFueraDeEspera => 'play_circle',
@@ -150,6 +165,15 @@ enum TipoNotificacion: string
             self::DronPrincipalCambiado => 'flight',
             self::CambioDeDatosAprobado => 'how_to_reg',
             self::CambioDeDatosRechazado => 'person_cancel',
+            self::MensajeDelAdministrador => 'mail',
+            self::ClienteRegistrado => 'pending_actions',
+            self::DocumentosPorRevisar => 'upload_file',
+            self::DronPorRevisar => 'flight',
+            self::CambioDeDatosSolicitado => 'pending_actions',
+            self::ReclamoConRespuesta => 'report',
+            self::ReporteDelChatAbierto => 'flag',
+            self::TicketReabierto => 'support_agent',
+            self::EliminacionFallida => 'error',
         };
     }
 

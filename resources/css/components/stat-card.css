@@ -257,3 +257,15 @@
         transform: none;
     }
 }
+
+/* Niveles del indicador de cuenta como `state`: el color sale de `.ag-semaforo--*` (semaforo.css). */
+.ag-stat-card[class*='ag-semaforo--'] .ag-stat-card__icon-box {
+    background: var(--ag-semaforo-color);
+    color: var(--ag-semaforo-sobre);
+    border: 1px solid var(--ag-semaforo-borde, transparent);
+}
+
+.ag-stat-card[class*='ag-semaforo--']::before {
+    background: var(--ag-semaforo-color);
+    box-shadow: 0 0 0 1px var(--ag-semaforo-borde, transparent);
+}

@@ -39,7 +39,7 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_equipos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_cal_calificaciones_table',
     ]);
 
@@ -77,7 +77,7 @@ function tokenDeCuentaAjena(string $username, string $tipoCuenta, string $rol, s
 /** @param array<string, mixed> $extra */
 function servicioAjenoSolicitud(string $estado, ?int $equipoId, ?int $proveedorId, array $extra = []): int
 {
-    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     $terreno = DB::table('sol_terrenos')->insertGetId(['cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '120.5000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now()]);
 
     return DB::table('sol_solicitudes_servicio')->insertGetId([

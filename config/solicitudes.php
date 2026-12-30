@@ -14,12 +14,19 @@ return [
     'calificacion_cliente' => [
         'umbral' => env('SOLICITUDES_CLIENTE_CALIFICACION_UMBRAL', '3.5'),
         'minimo_conteo' => (int) env('SOLICITUDES_CLIENTE_CALIFICACION_MINIMO', 10),
-        'plazo_limitacion_dias' => (int) env('SOLICITUDES_CLIENTE_PLAZO_LIMITACION_DIAS', 30),
     ],
 
     /** Fotos del estado de un terreno que el operador ve antes de ofertar. */
     'fotos_terreno' => [
         'url_minutos' => (int) env('SOLICITUDES_FOTOS_TERRENO_URL_MINUTOS', 15),
+    ],
+
+    /*
+     * Días que la otra parte sigue viendo los contactos de referencia tras terminar o rescindir el trabajo (ADR 0109).
+     * Con un reclamo, se cuentan desde que se resuelve. El teléfono principal no tiene este plazo.
+     */
+    'contactos_de_referencia' => [
+        'visibles_dias' => (int) env('SOLICITUDES_CONTACTOS_REFERENCIA_VISIBLES_DIAS', 30),
     ],
 
     /*

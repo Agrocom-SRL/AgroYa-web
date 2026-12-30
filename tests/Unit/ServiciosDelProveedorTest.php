@@ -36,7 +36,7 @@ const CLAVES_DEL_TRABAJO_ESCALONADO = [
 const CLAVES_DEL_SERVICIO_ASIGNADO = [
     'id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'cultivo', 'producto_indicado',
     'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'limpieza', 'disposicion_lotes', 'observaciones', 'terreno', 'precio_ha_propuesto',
-    'precio_ha_acordado', 'hectareas_ejecutadas', 'porcentaje_avance', 'contacto', 'updated_at',
+    'precio_ha_acordado', 'hectareas_ejecutadas', 'porcentaje_avance', 'contacto', 'updated_at', 'detalle_hectareas', 'contactos_de_referencia',
 ];
 
 function serviciosEsquema(): void
@@ -51,8 +51,10 @@ function serviciosEsquema(): void
         ...Esquema::PROPUESTAS,
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_cal_calificaciones_table',
+        'renombra_razon_social_a_nombre',
+        'elimina_los_datos_de_empresa_de_los_usuarios',
     ];
 
     static $instancias = [];
@@ -93,7 +95,7 @@ function servicioTerreno(): int
 /** @param array<string, mixed> $extra */
 function servicioSolicitud(string $estado, ?int $equipoId, ?int $proveedorId = null, ?Carbon $modificada = null, array $extra = []): int
 {
-    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insertOrIgnore(['id' => 1, 'usuario_id' => 55, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
     return DB::table('sol_solicitudes_servicio')->insertGetId([
         'uuid_cliente' => (string) Str::uuid(),
@@ -201,7 +203,8 @@ test('cada servicio trae la forma del servicio asignado del catálogo más la re
         ->and($servicio['terreno']['nombre'])->toBe('Lote Norte')
         ->and($servicio['terreno']['hectareas'])->toBe('120.5000')
         ->and($servicio['terreno']['geometria']['type'])->toBe('Polygon')
-        ->and($servicio['contacto'])->toBe(['nombre' => 'Cliente Ana', 'telefono' => '70011122', 'cargo' => null, 'empresa' => null])
+        ->and($servicio['contacto'])->toBe(['nombre' => 'Cliente Ana', 'telefono' => '70011122'])
+        ->and($servicio['contactos_de_referencia'])->toBe([])
         ->and($servicio['rescindida_por'])->toBe('cliente')
         // El proveedor es la contraparte de quien rescindió (el cliente): no ve el motivo (decisión del 21/12/2026).
         ->and($servicio['motivo_rescision'])->toBeNull()

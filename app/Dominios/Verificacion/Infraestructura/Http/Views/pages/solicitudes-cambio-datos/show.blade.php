@@ -36,12 +36,12 @@
                     <x-atoms.badge :variant="$varianteEstado">{{ __('seguridad.solicitudes_datos.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.verificacion.cambios-de-datos.index')" :label="__('seguridad.solicitudes_datos.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.verificacion.cambios-de-datos.index')" />
                     @if ($puedeResolver)
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#solicitud-rechazar-modal" variant="warning-outline" icon="close">
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#solicitud-rechazar-modal" variant="alert" icon="close">
                             {{ __('seguridad.solicitudes_datos.rechazar') }}
                         </x-atoms.button>
-                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#solicitud-aprobar-modal" variant="success-outline" icon="check">
+                        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#solicitud-aprobar-modal" variant="success" icon="check">
                             {{ __('seguridad.solicitudes_datos.aprobar') }}
                         </x-atoms.button>
                     @endif

@@ -39,7 +39,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_prv_proveedores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
     ]);
 
     foreach (['neg_solicitud_avisos', 'neg_ofertas', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_roles', 'sec_menus', 'sec_usuarios'] as $tabla) {
@@ -51,7 +51,7 @@ beforeEach(function () {
     $this->luis = avaCuenta('luis', 'proveedor');
     $this->mario = avaCuenta('mario', 'proveedor');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_solicitudes_servicio')->insert([
         'id' => 31, 'uuid_cliente' => '00000000-0000-4000-8000-000000000031', 'cliente_id' => 1, 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida',

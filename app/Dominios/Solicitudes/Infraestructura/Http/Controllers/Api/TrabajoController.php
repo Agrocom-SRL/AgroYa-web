@@ -5,7 +5,6 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\ConsultarConsecuenciaDeRescision;
-use App\Dominios\Solicitudes\Aplicacion\MarcarTrabajoIniciado;
 use App\Dominios\Solicitudes\Aplicacion\ReprogramarInicio;
 use App\Dominios\Solicitudes\Aplicacion\RescindirDeComunAcuerdo;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
@@ -22,7 +21,7 @@ use OpenApi\Attributes as OA;
  * iniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un
  * id ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo.
  */
-#[OA\Tag(name: 'Trabajo', description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.')]
+#[OA\Tag(name: 'Trabajo', description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.')]
 #[OA\Schema(
     schema: 'ConsecuenciaDeRescision',
     title: 'Consecuencia de rescindir',
@@ -38,7 +37,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'promedio_resultante', type: 'string', example: '4.30'),
         new OA\Property(property: 'puntos_90d_actual', type: 'integer', example: 4),
         new OA\Property(property: 'puntos_90d_resultante', type: 'integer', example: 6),
-        new OA\Property(property: 'nivel_actual', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'prioridad_baja'),
+        new OA\Property(property: 'nivel_actual', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'aviso'),
         new OA\Property(property: 'nivel_resultante', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'suspension_propuesta'),
         new OA\Property(property: 'propone_suspension', description: 'Con esos puntos el sistema propondría una suspensión de 14 días (o la revisión de un administrador). La confirma un administrador: no es automática.', type: 'boolean', example: true),
         new OA\Property(property: 'horas_para_evidencia', description: 'Horas para subir evidencia si la penalización es provisional; 0 si es firme.', type: 'integer', example: 0),
@@ -82,7 +81,6 @@ final class TrabajoController
 
     public function __construct(
         private readonly ConsultarConsecuenciaDeRescision $consecuencia,
-        private readonly MarcarTrabajoIniciado $iniciar,
         private readonly ReprogramarInicio $reprogramar,
         private readonly RescindirDeComunAcuerdo $mutuo,
         private readonly IdentidadOperarioToken $identidad,
@@ -119,29 +117,6 @@ final class TrabajoController
         $this->exigirPermiso($request);
 
         return $this->responder(fn (): JsonResponse => response()->json($this->consecuencia->ejecutar($this->usuarioId(), $id)));
-    }
-
-    #[OA\Post(
-        path: '/api/solicitudes/{id}/iniciado',
-        operationId: 'marcarTrabajoIniciado',
-        description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.',
-        summary: 'Marcar «Trabajo iniciado»',
-        security: [['tokenDispositivo' => []]],
-        tags: ['Trabajo'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [
-            new OA\Response(response: 200, description: 'El trabajo, `en_ejecucion`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
-            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente ni de proveedor.'),
-            new OA\Response(response: 404, description: 'No existe o la cuenta no es parte del trabajo.'),
-            new OA\Response(response: 409, description: '`ya_iniciada` o `estado_no_permite_iniciar`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-        ],
-    )]
-    public function iniciado(Request $request, int $id): JsonResponse
-    {
-        $this->exigirPermiso($request);
-
-        return $this->responder(fn (): JsonResponse => response()->json(['solicitud' => new SolicitudServicioResource($this->iniciar->ejecutar($this->usuarioId(), $id))]));
     }
 
     #[OA\Post(

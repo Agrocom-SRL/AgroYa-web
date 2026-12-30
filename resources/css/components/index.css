@@ -50,6 +50,7 @@
 @import './timeline.css';
 @import './view-toggle.css';
 @import './link-row.css';
+@import './tarjeta-relacion.css';
 @import './step-arrow.css';
 @import './state-transition.css';
 
@@ -71,6 +72,7 @@
 @import './page-header.css';
 @import './form-actions-bar.css';
 @import './editor-legal.css';
+@import './semaforo.css';
 
 /* Templates */
 @import './panel-layout.css';

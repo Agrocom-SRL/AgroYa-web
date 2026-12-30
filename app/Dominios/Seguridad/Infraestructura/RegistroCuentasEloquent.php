@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
@@ -46,13 +47,17 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             throw new InvalidArgumentException('Una cuenta de panel no se crea por el registro de cuentas de app.');
         }
 
+        $email = $email === null || trim($email) === '' ? null : mb_strtolower(trim($email));
         $telefonoNormalizado = $this->normalizarTelefono($telefono);
         $idsRol = array_map(fn (string $rol): int => $this->idDeRol($rol), $roles);
 
         return DB::transaction(function () use ($nombre, $username, $email, $password, $tipoCuenta, $idsRol, $telefonoNormalizado, $persona): int {
             // Teléfono y documento: si ya hay una cuenta de este tipo, no se crea nada y no se dice más (punto 26).
+            // Vetados (ADR 0116): no vuelven a entrar en ninguna de las dos apps; la respuesta no lo dice.
+            app(VetosDeCuentas::class)->exigirLibre($telefonoNormalizado, $email, $persona?->documentoTipo, $persona?->documentoNumero);
+
             if ($telefonoNormalizado !== null && $this->hayCuentaConTelefono($tipoCuenta, $telefonoNormalizado)) {
-                throw new CuentaYaRegistrada($tipoCuenta);
+                throw new CuentaYaRegistrada($tipoCuenta, 'telefono');
             }
 
             [$personaId, $difiere] = $persona !== null ? $this->buscarOCrearPersona($persona, $tipoCuenta) : [null, false];
@@ -112,9 +117,9 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
 
         return SecUser::query()
             ->whereIn('id', array_values(array_unique($ids)))
-            ->get(['id', 'name', 'username', 'email', 'state', 'tipo_cuenta', 'persona_id'])
+            ->get(['id', 'name', 'username', 'email', 'state', 'tipo_cuenta', 'persona_id', 'telefono'])
             ->mapWithKeys(static fn (SecUser $cuenta): array => [
-                $cuenta->id => new DatosCuenta($cuenta->id, $cuenta->name, $cuenta->username, $cuenta->email, (bool) $cuenta->state, $cuenta->tipo_cuenta, $cuenta->persona_id),
+                $cuenta->id => new DatosCuenta($cuenta->id, $cuenta->name, $cuenta->username, $cuenta->email, (bool) $cuenta->state, $cuenta->tipo_cuenta, $cuenta->persona_id, $cuenta->telefono),
             ])
             ->all();
     }
@@ -175,9 +180,14 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
 
                 return [$existente->id, false];
             } catch (QueryException $excepcion) {
-                // Otro registro creó a la misma persona entre la búsqueda y el alta: se usa esa.
-                $existente = SecPersona::query()->where('documento_tipo', $tipo->value)->where('documento_numero', $numero)->first()
-                    ?? throw $excepcion;
+                if (! IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::SEC_PERSONAS_DOCUMENTO)) {
+                    throw $excepcion;
+                }
+
+                // Otro registro creó a la misma persona entre la búsqueda y el alta. La lectura con bloqueo ve lo ya
+                // confirmado (en MariaDB y MySQL la lectura simple no); si aun así no aparece, es un registro repetido.
+                $existente = SecPersona::query()->where('documento_tipo', $tipo->value)->where('documento_numero', $numero)->lockForUpdate()->first()
+                    ?? throw new CuentaYaRegistrada($tipoCuenta);
             }
         }
 
@@ -215,8 +225,11 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             throw CuentaDuplicada::porUsername($username);
         }
 
-        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)
-            || IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)) {
+            throw new CuentaYaRegistrada($tipoCuenta, 'telefono');
+        }
+
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
             throw new CuentaYaRegistrada($tipoCuenta);
         }
 

@@ -41,11 +41,6 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.cliente_ya_en_ese_estado'));
     }
 
-    public static function publicacionLimitada(): self
-    {
-        return new self(Texto::de('solicitudes.errores.publicacion_limitada'));
-    }
-
     public static function terrenoAjeno(): self
     {
         return new self(Texto::de('solicitudes.errores.terreno_ajeno'), true);
@@ -216,26 +211,5 @@ final class SolicitudInvalida extends RuntimeException
     public static function uuidDeAvanceEnUso(): self
     {
         return new self(Texto::de('solicitudes.errores.uuid_de_avance_en_uso'), false, 'uuid_cliente');
-    }
-
-    public static function contactoAjeno(): self
-    {
-        return new self(Texto::de('solicitudes.errores.contacto_ajeno'), true);
-    }
-
-    /** El `contacto_id` enviado en una solicitud no es de un contacto vigente del cliente. */
-    public static function contactoNoValido(): self
-    {
-        return new self(Texto::de('solicitudes.errores.contacto_no_valido'), false, 'contacto_id');
-    }
-
-    public static function contactoRequerido(): self
-    {
-        return new self(Texto::de('solicitudes.errores.contacto_requerido'), false, 'contacto_id');
-    }
-
-    public static function ultimoContactoDeEmpresa(): self
-    {
-        return new self(Texto::de('solicitudes.errores.ultimo_contacto_de_empresa'));
     }
 }

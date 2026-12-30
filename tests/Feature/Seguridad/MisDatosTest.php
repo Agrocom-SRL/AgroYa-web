@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_documentos_table',
@@ -53,7 +54,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -66,8 +67,8 @@ beforeEach(function () {
 function registrarParaMisDatos(string $ruta, string $usuario, string $telefono, string $documento, array $extra = []): void
 {
     $propios = $ruta === '/api/clientes/registro'
-        ? ['tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento]
-        : ['tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
+        ? ['documento_tipo' => 'ci', 'documento_numero' => $documento]
+        : ['tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_identidad' => $documento];
 
     $datos = [
         'email' => "{$usuario}@correo.test",
@@ -109,7 +110,7 @@ it('el cliente ve sus propios datos aunque su cuenta no esté aprobada', functio
         ->and($datos['registrado_en'])->not->toBeNull()
         ->and($datos['aprobacion'])->toBe(['estado' => 'pendiente', 'motivo' => null, 'aprobado_en' => null])
         ->and($datos['verificacion']['documentos_faltantes'])->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
-        ->and($datos['cliente']['tipo'])->toBe('persona')
+        ->and($datos['cliente'])->not->toHaveKeys(['tipo', 'empresa', 'documento_fiscal'])
         ->and($datos['proveedor'])->toBeNull();
 });
 
@@ -126,8 +127,8 @@ it('el proveedor ve sus propios datos y no los de otra cuenta', function () {
         ->and($datos['telefono'])->toBe('+59170000002')
         ->and($datos['aprobacion']['estado'])->toBe('pendiente')
         ->and($datos['proveedor']['rol'])->toBe('titular')
-        ->and($datos['proveedor']['razon_social'])->toBe('Drones rosa.pro')
-        ->and($datos['proveedor']['documento_fiscal'])->not->toBeNull()
+        ->and($datos['proveedor']['nombre'])->toBe('Rosa Condori Vargas')
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['cliente'])->toBeNull()
         ->and(json_encode($datos))->not->toContain('Distinto')->not->toContain('1234567');
 });
@@ -144,11 +145,11 @@ it('no entrega selfie, imágenes de documentos ni token', function () {
 });
 
 it('un operador de empresa ve sus datos personales y su empresa, no los de otros operadores ni su documento fiscal', function () {
-    registrarParaMisDatos('/api/proveedores/registro', 'empresa.titular', '+59170000010', '1111111', ['tipo' => 'tercero', 'razon_social' => 'Fumigaciones SRL', 'nombres' => 'Titular', 'apellidos' => 'Empresa', 'nombre' => 'Titular Empresa']);
+    registrarParaMisDatos('/api/proveedores/registro', 'empresa.titular', '+59170000010', '1111111', ['tipo' => 'tercero', 'nombres' => 'Titular', 'apellidos' => 'Empresa', 'nombre' => 'Titular Empresa']);
     registrarParaMisDatos('/api/proveedores/registro', 'operador.uno', '+59170000011', '2222222', ['nombres' => 'Uno', 'apellidos' => 'Piloto', 'nombre' => 'Uno Piloto']);
     registrarParaMisDatos('/api/proveedores/registro', 'operador.dos', '+59170000012', '3333333', ['nombres' => 'Dos', 'apellidos' => 'Ayudante', 'nombre' => 'Dos Ayudante']);
 
-    $empresa = (int) DB::table('prv_proveedores')->where('razon_social', 'Fumigaciones SRL')->value('id');
+    $empresa = (int) DB::table('prv_proveedores')->where('nombre', 'Titular Empresa')->value('id');
     foreach (['operador.uno', 'operador.dos'] as $usuario) {
         $id = (int) DB::table('sec_usuarios')->where('username', $usuario)->value('id');
         DB::table('prv_operadores')->where('usuario_id', $id)->delete();
@@ -163,8 +164,8 @@ it('un operador de empresa ve sus datos personales y su empresa, no los de otros
         ->and($datos['apellidos'])->toBe('Piloto')
         ->and($datos['documento_identidad']['numero'])->toBe('2222222')
         ->and($datos['proveedor']['rol'])->toBe('operador')
-        ->and($datos['proveedor']['razon_social'])->toBe('Fumigaciones SRL')
-        ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
+        ->and($datos['proveedor']['nombre'])->toBe('Uno Piloto')
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['aprobacion']['estado'])->toBe('pendiente')
         ->and(json_encode($datos))->not->toContain('Ayudante')->not->toContain('3333333')->not->toContain('Titular')->not->toContain('1111111');
 });
@@ -363,4 +364,35 @@ it('la cuenta de proveedor en revisión ve las solicitudes pero no oferta (ADR 0
 
     DB::table('prv_proveedores')->update(['estado' => 'suspendido']);
     expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.permisos.ve_solicitudes'))->toBeFalse();
+});
+
+it('compara el correo de respaldo sin distinguir mayúsculas y permite el de una cuenta de la otra app', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.uno', '+59170000025', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.dos', '+59170000026', '1234567', ['nombres' => 'Dos', 'apellidos' => 'Otra', 'nombre' => 'Dos Otra']);
+    registrarParaMisDatos('/api/proveedores/registro', 'luis.op', '+59170000027', '2222333', ['nombres' => 'Luis', 'apellidos' => 'Rojas', 'nombre' => 'Luis Rojas']);
+    $sesion = entrarParaMisDatos('rosa.uno', 'cliente');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => ' Rosa.Dos@Correo.TEST '])
+        ->assertStatus(422)->assertJsonValidationErrors('correo_respaldo');
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'Luis.Op@correo.test'])->assertOk();
+
+    expect(DB::table('sec_usuarios')->where('username', 'rosa.uno')->value('email'))->toBe('luis.op@correo.test');
+});
+
+it('si otra cuenta toma el correo justo antes de guardar, responde 422 correo_en_uso y no 500', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.uno', '+59170000025', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.dos', '+59170000026', '1234567', ['nombres' => 'Dos', 'apellidos' => 'Otra', 'nombre' => 'Dos Otra']);
+    $sesion = entrarParaMisDatos('rosa.uno', 'cliente');
+
+    // La cuenta de la sesión puede ser una subclase de `SecUser`: se escucha a cualquier modelo.
+    Event::listen('eloquent.updating: *', function (string $evento, array $modelos): void {
+        $cuenta = $modelos[0];
+
+        if ($cuenta instanceof SecUser && $cuenta->username === 'rosa.uno' && $cuenta->isDirty('email')) {
+            DB::table('sec_usuarios')->where('username', 'rosa.dos')->update(['email' => $cuenta->email]);
+        }
+    });
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test'])
+        ->assertStatus(422)->assertJsonPath('codigo', 'correo_en_uso')->assertJsonValidationErrors('correo_respaldo');
 });

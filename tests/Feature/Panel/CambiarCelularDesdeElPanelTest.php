@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
-use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
@@ -21,6 +20,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Testing\TestResponse;
+use Tests\Soporte\AltaDeOperador;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
@@ -68,7 +68,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
@@ -82,7 +82,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
+    foreach (['plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -116,7 +116,7 @@ beforeEach(function () {
     });
 
     ccpPermisos([
-        'solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear',
+        'solicitudes.cliente.crear', 'proveedores.proveedor.crear',
         'solicitudes.cliente.cambiar_celular', 'proveedores.proveedor.cambiar_celular', 'proveedores.operador.cambiar_celular',
     ]);
 
@@ -183,21 +183,23 @@ function ccpCliente(string $telefono = '72288410'): int
  */
 function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
-    return app(RegistrarProveedor::class)->ejecutar([
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
-        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
+    $proveedor = app(RegistrarProveedor::class)->ejecutar([
+        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'nombre' => 'Rodrigo Suárez '.$documento,
+        'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
         'registrado_por' => CCP_OFICINA,
-    ])->id;
+    ]);
+
+    return ($tipo === 'tercero' ? Autorregistro::comoTerceroHeredado($proveedor) : $proveedor)->id;
 }
 
 /**
  * Decisión del dueño (2026-12-21, ADR 0101): el alta de un operador bajo una empresa ya existente se retiró
  * del panel (ya no nacen empresas con varios operadores por ahí); estas pruebas de cambio de celular siguen
- * necesitando esa cuenta, así que la arman invocando el mismo caso de uso que usaba esa ruta.
+ * necesitando esa cuenta, así que la arman con el ayudante de pruebas.
  */
 function ccpOperador(int $proveedorId, string $telefono = '70099887'): int
 {
-    return app(RegistrarOperador::class)->ejecutarParaProveedor($proveedorId, CCP_OFICINA, [
+    return AltaDeOperador::en($proveedorId, CCP_OFICINA, [
         'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
     ])->id;
 }

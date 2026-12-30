@@ -9,11 +9,11 @@ use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ViewErrorBag;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
@@ -54,14 +54,14 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
+    foreach (['flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
@@ -93,7 +93,7 @@ beforeEach(function () {
         }
     });
 
-    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear', 'flota.dron.crear']);
+    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'flota.dron.crear']);
 
     $this->withoutMiddleware();
     $this->actingAs((new SecUser)->forceFill(['id' => ADMIN_OFICINA, 'name' => 'Oficina']), 'interno');
@@ -122,9 +122,9 @@ function proveedorDelPanel(array $cambios = []): array
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
-test('registrar un cliente con empresa de referencia y contactos guarda la empresa, los contactos, el principal elegido y a quien lo cargó', function () {
+test('registrar un cliente con contactos guarda los contactos, el principal elegido y a quien lo cargó', function () {
     $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel([
-        'empresa' => 'San Rafael SRL',
+
         'contactos' => [
             ['nombre' => 'Rosa Condori', 'telefono' => '76543210', 'cargo' => 'Gerente'],
             ['nombre' => '', 'telefono' => '', 'cargo' => ''],
@@ -135,23 +135,20 @@ test('registrar un cliente con empresa de referencia y contactos guarda la empre
 
     $cliente = DB::table('sol_clientes')->first();
     $respuesta->assertRedirect(route('panel.cuentas.clientes.show', $cliente->id));
-
-    expect($cliente->tipo)->toBe('persona')
-        ->and($cliente->empresa)->toBe('San Rafael SRL')
+    expect(Schema::hasColumn('sol_clientes', 'empresa'))->toBeFalse()
         ->and($cliente->estado)->toBe('pendiente')
         ->and((int) $cliente->created_by)->toBe(ADMIN_OFICINA)
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(2)
-        ->and(DB::table('sol_cliente_contactos')->where('es_principal', true)->value('nombre'))->toBe('Mario Suárez');
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(2)
+        ->and(DB::table('sec_contactos_referencia')->orderBy('id')->pluck('nombre')->all())->toContain('Mario Suárez');
 });
 
-test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue del cliente se ignora', function () {
+test('un cliente se registra sin contactos, y un tipo que aún llegue del cliente se ignora', function () {
     // «tipo» ya no es un campo del formulario (ADR 0096): si algo lo manda, el servidor lo ignora y fija persona.
     $this->post('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa']))->assertRedirect();
 
     $cliente = DB::table('sol_clientes')->first();
-    expect($cliente->tipo)->toBe('persona')
-        ->and($cliente->empresa)->toBeNull()
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
+    expect(Schema::hasColumn('sol_clientes', 'empresa'))->toBeFalse()
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(0);
 });
 
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
@@ -159,9 +156,8 @@ test('un cliente persona se registra sin contactos y comparte las reglas de cuen
 
     $cliente = DB::table('sol_clientes')->first();
     expect(DB::table('sol_clientes')->count())->toBe(1)
-        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0)
-        ->and($cliente->razon_social)->toBe('Luis Antelo')
-        ->and($cliente->empresa)->toBeNull();
+        ->and(DB::table('sec_contactos_referencia')->count())->toBe(0)
+        ->and($cliente->nombre)->toBe('Luis Antelo');
 });
 
 test('el cliente se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
@@ -190,7 +186,8 @@ test('un celular que ya tiene cuenta de cliente no abre otra desde el panel', fu
     $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra', 'apellido' => 'Persona', 'telefono' => '+591 72288410']))
         ->assertRedirect('/panel/cuentas/clientes/crear');
 
-    expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'));
+    expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'))
+        ->and(session('errors')->first('telefono'))->toBe(__('solicitudes.clientes.ya_registrado'));
 
     expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('sol_clientes')->count())->toBe(1);
 });
@@ -218,10 +215,11 @@ test('el proveedor no se registra desde el panel sin celular o con uno que no es
 test('un celular que ya tiene cuenta de proveedor no abre otra desde el panel', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
 
-    $this->from('/panel/cuentas/proveedores/crear')->post('/panel/cuentas/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_fiscal' => '9900', 'documento_identidad' => '654321']))
+    $this->from('/panel/cuentas/proveedores/crear')->post('/panel/cuentas/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_identidad' => '654321']))
         ->assertRedirect('/panel/cuentas/proveedores/crear');
 
-    expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'));
+    expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'))
+        ->and(session('errors')->first('telefono'))->toBe(__('proveedores.alta_manual.ya_registrado'));
 
     expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('prv_proveedores')->count())->toBe(1);
 });
@@ -301,7 +299,7 @@ test('el dron se registra pendiente para un operador solo con marca, modelo y ca
 
 test('los formularios de alta de cliente y de proveedor piden el celular y ya no piden usuario ni contraseña', function () {
     $formularios = [
-        view('solicitudes::pages.clientes._formulario', ['tipos' => TipoCliente::cases(), 'filasDeContacto' => 3, 'errors' => new ViewErrorBag]),
+        view('solicitudes::pages.clientes._formulario', ['filasDeContacto' => 3, 'errors' => new ViewErrorBag]),
         view('proveedores::pages.proveedores._formulario', ['tipos' => TipoProveedor::registrables(), 'errors' => new ViewErrorBag]),
     ];
 
@@ -312,12 +310,23 @@ test('los formularios de alta de cliente y de proveedor piden el celular y ya no
     }
 });
 
-test('el administrador recibe los permisos de alta de clientes, proveedores y operadores', function () {
+test('el administrador recibe los permisos de alta de clientes y proveedores', function () {
     $permisos = (new ReflectionClassConstant(SeguridadSeeder::class, 'PERMISOS'))->getValue();
     $deApp = array_merge(...array_values((array) config('permisos_app', [])));
 
-    foreach (['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear'] as $codigo) {
+    foreach (['solicitudes.cliente.crear', 'proveedores.proveedor.crear'] as $codigo) {
         // El administrador recibe todo el catálogo del panel salvo los permisos que ejercen las cuentas de app.
         expect($permisos)->toHaveKey($codigo)->and($deApp)->not->toContain($codigo);
     }
+});
+
+test('el mismo número de contacto escrito de dos formas marca el error en el campo de su fila y no registra nada', function () {
+    $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel(['contactos' => [
+        ['nombre' => 'Rosa', 'telefono' => '76543210'],
+        ['nombre' => '', 'telefono' => ''],
+        ['nombre' => 'Mario', 'telefono' => '+591 76543210'],
+    ]]))->assertRedirect();
+
+    expect(array_keys($respuesta->exception->errors()))->toBe(['contactos.0.telefono', 'contactos.2.telefono'])
+        ->and(DB::table('sol_clientes')->count())->toBe(0);
 });

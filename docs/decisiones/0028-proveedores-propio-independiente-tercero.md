@@ -24,3 +24,7 @@ Quien ejecuta el servicio puede ser personal de Agrocom, un operador con su prop
 ## Consecuencias
 
 Las políticas de verificación, calificación y cancelación se escriben una vez para todos los tipos.
+
+## Nota (2026-12-29, ADR 0117)
+
+Solo hay cuentas de cliente y de operador: ya no se suman operadores a un proveedor. Los que existen siguen. Detalle en el [ADR 0117](0117-solo-cuentas-de-cliente-y-de-operador.md).

@@ -2,10 +2,14 @@
 
 namespace App\Dominios\Soporte\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Soporte\Aplicacion\MaquinaEstados\MaquinaEstadosTicket;
+use App\Dominios\Soporte\Contratos\Eventos\TicketReabierto;
 use App\Dominios\Soporte\Dominio\EstadoTicket;
 use App\Dominios\Soporte\Dominio\Excepciones\TicketInvalido;
+use App\Dominios\Soporte\Infraestructura\Eloquent\HistorialDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reabre un ticket cerrado: vuelve a `abierto`. La persona puede hacerlo durante `soporte.reabrir_dias`
@@ -18,6 +22,7 @@ final class ReabrirTicket
         private readonly MaquinaEstadosTicket $estados,
         private readonly ParticipanteDeTicket $participantes,
         private readonly ParametrosDeSoporte $parametros,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /** @throws TicketInvalido */
@@ -40,7 +45,17 @@ final class ReabrirTicket
             throw TicketInvalido::limiteDeAbiertos($this->parametros->abiertosMax());
         }
 
-        return $this->reabrir($ticket, $usuarioId, $parte->value);
+        return DB::transaction(function () use ($ticket, $usuarioId, $parte): Ticket {
+            $this->cuentas->bloquear([$usuarioId]);
+            $reabierto = $this->reabrir($ticket, $usuarioId, $parte->value);
+
+            // La fila de historial de esta transición (el ticket sigue bloqueado) identifica la reapertura.
+            $reapertura = (int) HistorialDeTicket::query()->where('ticket_id', $reabierto->id)->max('id');
+
+            event(new TicketReabierto($reabierto->id, $reapertura, $usuarioId));
+
+            return $reabierto;
+        });
     }
 
     /** @throws TicketInvalido */
@@ -50,6 +65,11 @@ final class ReabrirTicket
 
         if ($ticket->estado !== EstadoTicket::Cerrado) {
             throw TicketInvalido::noEstaCerrado();
+        }
+
+        // Con los datos ya borrados (ADR 0112) no queda a quién responder.
+        if ($ticket->datos_borrados_en !== null) {
+            throw TicketInvalido::noAdmiteMensajes();
         }
 
         return $this->reabrir($ticket, $actorUsuarioId, 'soporte');

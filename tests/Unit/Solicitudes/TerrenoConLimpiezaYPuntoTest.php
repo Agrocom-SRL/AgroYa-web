@@ -30,6 +30,7 @@ function terrenosEsquema(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
+        'create_sol_solicitudes_servicio_table',
     ]);
 
     foreach (['sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
@@ -38,7 +39,7 @@ function terrenosEsquema(): void
 
     foreach ([TERRENO_USUARIO_ANA, TERRENO_USUARIO_BETO] as $usuario) {
         DB::table('sol_clientes')->insert([
-            'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuario}", 'telefono' => '70000000',
+            'usuario_id' => $usuario, 'nombre' => "Cliente {$usuario}", 'telefono' => '70000000',
             'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
         ]);
     }

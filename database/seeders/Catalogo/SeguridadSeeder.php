@@ -46,8 +46,8 @@ class SeguridadSeeder extends Seeder
      */
     private const ROLES_DE_APP = [
         'operador' => 'Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
-        'cliente' => 'Cliente del marketplace: solicita servicios de fumigación y califica al proveedor.',
-        'proveedor' => 'Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app.',
+        'cliente' => 'Cliente del marketplace: solicita servicios de fumigación y califica al operador.',
+        'proveedor' => 'Operador del marketplace: gestiona sus drones y sus documentos desde la app.',
     ];
 
     /** @var array<string, string> */
@@ -86,9 +86,8 @@ class SeguridadSeeder extends Seeder
         'seguridad.sesion.cerrar' => 'Cerrar una sesión activa de un usuario (revocación auditada)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel (queda pendiente; quien lo registra no lo aprueba)',
-        'proveedores.operador.crear' => 'Registrar a mano a un operador adicional de una cuenta ya existente (queda pendiente)',
-        'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
-        'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
+        'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que entra a su app una cuenta de operador (queda sin verificar y se cierran sus sesiones)',
+        'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que entra a su app una cuenta de operador (queda sin verificar y se cierran sus sesiones)',
         'proveedores.operador.cambiar_celular' => 'Cargar o corregir el celular con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'proveedores.operador.cambiar_correo' => 'Cargar o corregir el correo con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'flota.dron.crear' => 'Registrar a mano el dron de un operador (queda pendiente)',
@@ -99,6 +98,7 @@ class SeguridadSeeder extends Seeder
         'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.marcar_agrocom' => 'Marcar o quitar a un operador del equipo Agrocom',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'verificacion.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
         'verificacion.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',
@@ -112,7 +112,7 @@ class SeguridadSeeder extends Seeder
         'verificacion.foto_dron.ver' => 'Ver la bandeja de fotos de drones que esperan revisión',
         'verificacion.foto_dron.revisar' => 'Aprobar o rechazar las fotos de un dron, con motivo en el rechazo',
         // Marketplace, lado app (token de dispositivo): lo que cada rol hace sobre lo SUYO. El alcance lo hacen los casos de uso; el permiso es la puerta.
-        'proveedores.cuenta.gestionar' => 'Gestionar su propia cuenta de operador desde la app: drones, equipos y documentos',
+        'proveedores.cuenta.gestionar' => 'Gestionar su propia cuenta de operador desde la app: drones y documentos',
         'proveedores.disponibilidad.gestionar' => 'Cambiar su propia disponibilidad (disponible, ocupado, en trabajo) para recibir o no avisos de nuevas solicitudes desde la app',
         'proveedores.cuenta.ver' => 'Ver, solo lectura, la cuenta de operador a la que pertenece y los drones de sus equipos desde la app',
         'proveedores.documento.cargar' => 'Cargar los documentos propios o de lo que uno registró',
@@ -145,6 +145,7 @@ class SeguridadSeeder extends Seeder
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta, y las nuevas solicitudes, desde la app',
         // Moderación del chat (ADR 0047, puntos 15 a 17): la cola de reportes del panel. Reportar y bloquear, desde la app, usan `negociacion.mensaje.usar`.
         'negociacion.reporte.ver' => 'Ver los reportes del chat y leer lo reportado mientras están abiertos',
+        'negociacion.preferentes.gestionar' => 'Ver y cambiar la configuración de las solicitudes preferentes',
         'negociacion.reporte.resolver' => 'Resolver un reporte del chat: sin lugar, advertencia, ocultar el contenido o suspender la cuenta, con motivo',
         // Calificaciones (ADR 0031 y 0039): lado app y cola de moderación del panel.
         'calificaciones.calificacion.calificar_proveedor' => 'Calificar al operador de un servicio completado desde la app',
@@ -153,6 +154,9 @@ class SeguridadSeeder extends Seeder
         'calificaciones.calificacion.reportar' => 'Reportar desde la app una calificación recibida que considera abusiva',
         'calificaciones.calificacion.ver' => 'Ver las calificaciones y las que esperan moderación',
         'calificaciones.calificacion.moderar' => 'Ocultar o restablecer una calificación, con causa y motivo',
+        'seguridad.cuenta.vetar' => 'Vetar una cuenta de las apps y quitar o renovar el veto',
+        'seguridad.cuenta.eliminar' => 'Eliminar desde el panel una cuenta inactiva de las apps',
+        'seguridad.cuenta.escribir' => 'Escribirle a una cuenta de las apps por la campana y push',
         'calificaciones.sancion.ver' => 'Ver las penalizaciones provisionales por rescisión y las restricciones de cuenta',
         'calificaciones.sancion.resolver' => 'Exonerar, confirmar o trasladar una penalización, y confirmar, rechazar o levantar una restricción de cuenta',
         // Reclamos (ADR 0033 y 0039): lado app, cola y resolución en el panel.
@@ -201,10 +205,12 @@ class SeguridadSeeder extends Seeder
      *   `verificacion.foto_dron.revisar` (ADR 0096, F4); la migración
      *   `unifica_los_permisos_de_verificacion` copia los otorgamientos vivos al
      *   permiso nuevo antes de dar de baja el viejo, así que ningún rol pierde acceso.
+     * - `proveedores.operador.crear`: ya no se suman operadores a una cuenta (ADR 0117).
      *
      * @var list<string>
      */
     private const PERMISOS_RETIRADOS = [
+        'proveedores.operador.crear',
         'negociacion.seguimiento.registrar',
         'negociacion.seguimiento.ver',
         'negociacion.evidencia.subir',

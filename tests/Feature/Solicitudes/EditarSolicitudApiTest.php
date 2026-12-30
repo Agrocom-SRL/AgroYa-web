@@ -50,10 +50,10 @@ beforeEach(function () {
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_flo_drones_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
@@ -104,7 +104,7 @@ function editarCuenta(string $nombre, int $rol): SecUser
 function editarCliente(int $usuarioId): int
 {
     return DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $usuarioId, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuarioId}", 'telefono' => '70012345',
+        'usuario_id' => $usuarioId, 'nombre' => "Cliente {$usuarioId}", 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 }

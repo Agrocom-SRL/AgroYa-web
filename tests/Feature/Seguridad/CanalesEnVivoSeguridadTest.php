@@ -49,7 +49,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
@@ -84,7 +84,7 @@ function cuentaConToken(string $username, string $tipo): array
 function solicitudDelCliente(int $usuarioId): int
 {
     $cliente = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => $usuarioId, 'tipo' => 'persona', 'razon_social' => "Cliente {$usuarioId}", 'telefono' => '70012345',
+        'usuario_id' => $usuarioId, 'nombre' => "Cliente {$usuarioId}", 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $terreno = DB::table('sol_terrenos')->insertGetId([

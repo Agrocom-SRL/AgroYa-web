@@ -37,7 +37,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
@@ -45,7 +45,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -59,7 +59,7 @@ function datosDeCliente(string $username, string $telefono, array $cambios = [])
 {
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
-        'tipo' => 'persona', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
+        'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'documento_tipo' => 'ci', 'documento_numero' => '7845123 SC', 'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas',
         ...$cambios,
     ];
@@ -71,7 +71,7 @@ function datosDeProveedor(string $username, string $telefono, array $cambios = [
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
-        'razon_social' => 'Rosa Condori', 'documento_fiscal' => '5566'.crc32($username) % 1000,
+        'nombre' => 'Rosa Condori',
         'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => '7845123 SC',
         ...$cambios,
     ];

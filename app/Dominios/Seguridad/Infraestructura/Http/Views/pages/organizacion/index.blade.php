@@ -5,8 +5,9 @@
     `sec_datos_empresa` vía `OrganizacionController::actualizarEmpresa()`. El logo también es real.
     Los cuadros de plan de suscripción y funcionalidades se retiraron: ya no son parte del alcance.
 
-    Pestaña "Empresa" (antes "Organización"): también guarda razón social, NIT y
-    jurisdicción (ADR 0078). Ya no hay pestaña de Facturación.
+    El cuadro "Datos de empresa" es nombre, rubro y logo. Razón social, NIT y
+    jurisdicción no se ven ni se editan en el panel (ADR 0114). No hay pestaña de
+    Facturación (ADR 0078).
 
     Las dos pestañas reales comparten el mismo gate: `seguridad.organizacion.editar`
     ($puedeEditarOrganizacion) — sin ese permiso, los campos se muestran deshabilitados
@@ -76,7 +77,7 @@
                                 @csrf
                                 <x-molecules.form-section
                                     :title="__('seguridad.organizacion.seccion_datos_empresa')"
-                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 6])"
+                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 3])"
                                 >
                                     <x-atoms.input
                                         type="text"
@@ -95,36 +96,6 @@
                                         :value="old('rubro', $datosEmpresa?->rubro)"
                                         :error="$errors->first('rubro')"
                                         required
-                                        :disabled="! $puedeEditarOrganizacion"
-                                    />
-
-                                    <x-atoms.input
-                                        type="text"
-                                        name="razon_social"
-                                        :label="__('seguridad.organizacion.campo_razon_social')"
-                                        :value="old('razon_social', $datosEmpresa?->razon_social)"
-                                        :error="$errors->first('razon_social')"
-                                        :help="__('seguridad.organizacion.campo_razon_social_ayuda')"
-                                        :disabled="! $puedeEditarOrganizacion"
-                                    />
-
-                                    <x-atoms.input
-                                        type="text"
-                                        name="nit"
-                                        :label="__('seguridad.organizacion.campo_nit')"
-                                        :value="old('nit', $datosEmpresa?->nit)"
-                                        :error="$errors->first('nit')"
-                                        :help="__('seguridad.organizacion.campo_nit_ayuda')"
-                                        :disabled="! $puedeEditarOrganizacion"
-                                    />
-
-                                    <x-atoms.input
-                                        type="text"
-                                        name="jurisdiccion"
-                                        :label="__('seguridad.organizacion.campo_jurisdiccion')"
-                                        :value="old('jurisdiccion', $datosEmpresa?->jurisdiccion)"
-                                        :error="$errors->first('jurisdiccion')"
-                                        :help="__('seguridad.organizacion.campo_jurisdiccion_ayuda')"
                                         :disabled="! $puedeEditarOrganizacion"
                                     />
 
@@ -311,8 +282,6 @@
                                     ['label' => __('seguridad.organizacion.campo_email'), 'value' => $datosEmpresa?->email ?: $sinDato],
                                     ['label' => __('seguridad.organizacion.campo_telefono'), 'value' => $datosEmpresa?->telefono ?: $sinDato, 'mono' => true],
                                     ['label' => __('seguridad.organizacion.campo_direccion'), 'value' => $datosEmpresa?->direccion ?: $sinDato],
-                                    ['label' => __('seguridad.organizacion.campo_razon_social'), 'value' => $datosEmpresa?->razon_social ?: $sinDato],
-                                    ['label' => __('seguridad.organizacion.campo_nit'), 'value' => $datosEmpresa?->nit ?: $sinDato, 'mono' => true],
                                 ];
                             @endphp
                             <x-molecules.summary-card

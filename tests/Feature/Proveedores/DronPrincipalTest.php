@@ -47,9 +47,9 @@ beforeEach(function () {
         'create_prv_documentos_table', 'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos', 'create_prv_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table', 'create_flo_dron_fotos_table', 'create_flo_dron_cambios_estado_table',
         'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos', 'agrega_cuenta_en_espera_a_sol_clientes',
-        'create_sol_cliente_cambios_estado_table', 'create_sol_cliente_contactos_table', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
+        'create_sol_cliente_cambios_estado_table', 'crea_sec_contactos_referencia', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table', 'create_sol_solicitud_cambios_estado_table', 'create_cal_calificaciones_table',
-        'create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table',
         ...Esquema::PENALIZACIONES,
         ...Autorregistro::MIGRACIONES,
     ]);
@@ -65,10 +65,10 @@ beforeEach(function () {
         }
     }
     foreach ([1 => DP_TITULAR, 2 => DP_OTRO_TITULAR] as $id => $titular) {
-        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'razon_social' => "Piloto {$id}", 'documento_fiscal' => "100{$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
+        DB::table('prv_proveedores')->insert(['id' => $id, 'usuario_titular_id' => $titular, 'tipo' => 'independiente', 'nombre' => "Piloto {$id}", 'telefono' => null, 'estado' => 'aprobado', ...$marcas]);
         dpOperador($id * 5, $id, $titular);
     }
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => DP_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'aprobado', 'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => DP_ADMIN, ...$marcas]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => DP_CLIENTE, 'nombre' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'aprobado', 'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => DP_ADMIN, ...$marcas]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote', 'hectareas' => '100', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'departamento_codigo' => Ubicaciones::DEPARTAMENTO, 'provincia_codigo' => Ubicaciones::PROVINCIA, 'geometria' => json_encode(['type' => 'Point', 'coordinates' => [-60.8, -17.8]]), ...$marcas]);
 });
 
@@ -258,16 +258,57 @@ it('la oferta vigente conserva su dron y se puede aceptar después de cambiar el
     expect(DB::table('sol_solicitudes_servicio')->where('id', 1)->value('equipo_id'))->toEqual($oferta->equipo_id);
 });
 
-it('cambiar de dron no permite dos trabajos en las mismas fechas', function () {
+it('cambiar de dron no permite dos trabajos a la vez', function () {
     dpDron('T40');
     $b = dpDron('T50');
     app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, DP_CLIENTE, dpOfertar(dpSolicitud(1))->id);
 
     dpMarcar($b)->assertOk();
-    $otra = dpOfertar(dpSolicitud(2));
 
-    expect(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, DP_CLIENTE, $otra->id))
-        ->toThrow(fn (NegociacionInvalida $e) => expect($e->codigo)->toBe('equipo_no_disponible'));
+    expect(fn () => dpOfertar(dpSolicitud(2)))->toThrow(fn (NegociacionInvalida $e) => expect($e->codigo)->toBe('operador_con_trabajo'));
+});
+
+function dpOfertarPorApi(int $solicitudId, ?int $dronId): TestResponse
+{
+    return dpApi()->postJson("/api/solicitudes/{$solicitudId}/ofertas", ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'acepta_propuesta', ...($dronId === null ? [] : ['dron_id' => $dronId])]);
+}
+
+it('al ofertar se elige un dron propio aprobado, que pasa a ser el principal; sin elegir va el principal', function () {
+    $a = dpDron('T40');
+    $b = dpDron('T50');
+
+    $primera = dpOfertarPorApi(dpSolicitud(1), null)->assertCreated()->assertJsonPath('oferta.no_disponible', false)->json('oferta');
+    expect(dpDronDelEquipo($primera['equipo_id']))->toBe($a);
+
+    $segunda = dpOfertarPorApi(dpSolicitud(2), $b)->assertCreated()->json('oferta');
+    expect(dpDronDelEquipo($segunda['equipo_id']))->toBe($b)
+        ->and(dpPrincipales())->toBe([$b])
+        ->and(dpDronDelEquipo($primera['equipo_id']))->toBe($a);
+});
+
+it('no se oferta con un dron ajeno o sin aprobar, y el principal no cambia', function () {
+    $a = dpDron('T40');
+    $pendiente = dpDron('T50', aprobado: false);
+    $ajeno = dpDron('T60', titular: DP_OTRO_TITULAR);
+    dpSolicitud(1);
+
+    dpOfertarPorApi(1, $ajeno)->assertNotFound();
+    dpOfertarPorApi(1, $pendiente)->assertStatus(409)->assertJsonPath('codigo', 'dron_no_aprobado');
+
+    expect(dpPrincipales())->toBe([$a])
+        ->and(DB::table('neg_ofertas')->count())->toBe(0);
+});
+
+it('el perfil del operador dice su trabajo en marcha', function () {
+    dpDron('T40');
+    dpApi()->getJson('/api/proveedores/mi')->assertOk()->assertJsonPath('trabajo_en_marcha', null);
+
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, DP_CLIENTE, dpOfertar(dpSolicitud(1))->id);
+
+    dpApi()->getJson('/api/proveedores/mi')->assertOk()
+        ->assertJsonPath('trabajo_en_marcha.solicitud_id', 1)
+        ->assertJsonPath('trabajo_en_marcha.inicio', now()->addDays(5)->toDateString())
+        ->assertJsonPath('trabajo_en_marcha.puede_ofertar_hasta', now()->addDay()->toDateString());
 });
 
 it('un equipo cerrado sin reemplazo, o con su dron suspendido, no cumple la oferta', function () {

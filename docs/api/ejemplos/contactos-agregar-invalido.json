@@ -1,13 +1,11 @@
 {
-    "operationId": "agregarContacto",
-    "descripcion": "Validación: faltan el nombre y el teléfono.",
+    "operationId": "agregarContactoDeReferencia",
+    "descripcion": "Validación: faltan el nombre y el número.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/clientes/mi/contactos",
+        "ruta": "/api/cuenta/contactos",
         "autenticada": true,
-        "cuerpo": {
-            "cargo": "Administradora"
-        }
+        "cuerpo": []
     },
     "respuesta": {
         "estado": 422,

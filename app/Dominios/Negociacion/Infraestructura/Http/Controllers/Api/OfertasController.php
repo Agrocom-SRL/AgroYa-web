@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
+use App\Dominios\Flota\Contratos\DronNoElegible;
 use App\Dominios\Negociacion\Aplicacion\ConsultarOfertas;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
@@ -41,6 +42,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'monto_estimado', description: 'Total estimado: hectáreas solicitadas por `precio_ha`. Lo calcula el servidor (decimal exacto) y es de solo lectura; si una app lo envía, se ignora.', type: 'string', example: '9440.00'),
         new OA\Property(property: 'estado', type: 'string', enum: ['vigente', 'aceptada', 'reemplazada', 'rechazada', 'retirada', 'vencida', 'cerrada']),
         new OA\Property(property: 'es_definitiva', description: 'La última de la negociación: solo se acepta o se rechaza.', type: 'boolean'),
+        new OA\Property(property: 'no_disponible', description: '`true` si la oferta se retiró sola porque el operador ya no está disponible (su `estado` es `retirada`). El operador puede volver a ofertar más adelante (ADR 0118).', type: 'boolean'),
         new OA\Property(property: 'nota', type: 'string', nullable: true),
         new OA\Property(property: 'justificacion_precio', description: 'Texto opcional (hasta 500 caracteres, sin HTML) con que el autor de esta oferta explica su precio; lo ve la contraparte. Lo escribe solo el autor y no se edita: una contraoferta es otra fila.', type: 'string', nullable: true, example: 'Incluye el traslado del dron y dos pasadas.'),
         new OA\Property(property: 'oferta_anterior_id', type: 'integer', nullable: true),
@@ -80,6 +82,7 @@ final class OfertasController
                     new OA\Property(property: 'tipo', type: 'string', enum: ['acepta_propuesta', 'contraoferta']),
                     new OA\Property(property: 'precio_ha', description: 'Obligatorio en `contraoferta`.', type: 'string', nullable: true, example: '118'),
                     new OA\Property(property: 'equipo_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'dron_id', description: 'Opcional: un dron propio y aprobado. Pasa a ser el principal en la misma transacción; las ofertas anteriores conservan el suyo. Sin él se usa el principal (ADR 0118).', type: 'integer', nullable: true),
                     new OA\Property(property: 'nota', type: 'string', nullable: true, example: 'Puedo ir la primera semana.'),
                     new OA\Property(property: 'justificacion_precio', description: 'Opcional, hasta 500 caracteres: por qué ofreces ese precio. Lo ve el cliente.', type: 'string', nullable: true, example: 'Incluye el traslado del dron.'),
                 ],
@@ -92,9 +95,9 @@ final class OfertasController
             new OA\Response(response: 201, description: 'Oferta creada.', content: new OA\JsonContent(required: ['oferta'], properties: [new OA\Property(property: 'oferta', ref: '#/components/schemas/Oferta')], type: 'object')),
             new OA\Response(response: 200, description: 'Reintento: ya existía una oferta con ese `uuid_cliente`.', content: new OA\JsonContent(required: ['oferta'], properties: [new OA\Property(property: 'oferta', ref: '#/components/schemas/Oferta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 404, description: 'La solicitud no existe o la cuenta no es de un proveedor.'),
-            new OA\Response(response: 409, description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 404, description: 'La solicitud no existe, la cuenta no es de un proveedor o el `dron_id` no es suyo.'),
+            new OA\Response(response: 409, description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible. `operador_con_trabajo`: tiene un trabajo en marcha y este no termina más de 3 días antes de que empiece, o falta una fecha (ADR 0118). `dron_no_aprobado`, `dron_en_otro_equipo` u `operador_no_disponible`: el `dron_id` no se puede usar.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Precio inválido, sin equipo apto o sobre su propia cuenta.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -106,6 +109,8 @@ final class OfertasController
             [$oferta, $creada] = $this->negociar->ofertar($this->usuarioId(), $id, $request->validated());
         } catch (NegociacionInvalida $excepcion) {
             return RespuestaDeNegociacion::de($excepcion);
+        } catch (DronNoElegible $excepcion) {
+            return response()->json(array_filter(['message' => $excepcion->getMessage(), 'codigo' => $excepcion->codigo]), $excepcion->estatus);
         }
 
         return response()->json(['oferta' => Presentacion::oferta($oferta)], $creada ? 201 : 200);
@@ -267,9 +272,9 @@ final class OfertasController
             new OA\Response(response: 201, description: 'La oferta nueva.', content: new OA\JsonContent(required: ['oferta'], properties: [new OA\Property(property: 'oferta', ref: '#/components/schemas/Oferta')], type: 'object')),
             new OA\Response(response: 200, description: 'Reintento con el mismo `uuid_cliente`.', content: new OA\JsonContent(required: ['oferta'], properties: [new OA\Property(property: 'oferta', ref: '#/components/schemas/Oferta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otra cuenta.'),
-            new OA\Response(response: 409, description: 'La oferta ya no está vigente, no es su turno o es definitiva.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 409, description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte. `operador_con_trabajo` (solo al operador): su trabajo en marcha no le deja tomar este (ADR 0118).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Precio inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -289,7 +294,7 @@ final class OfertasController
     #[OA\Post(
         path: '/api/ofertas/{id}/aceptar',
         operationId: 'aceptarOferta',
-        description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes y abre el contacto y el chat. '
+        description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes de la solicitud, retira las otras ofertas vigentes del operador (`no_disponible`) y abre el contacto y el chat. '
             .'Dos aceptaciones simultáneas de ofertas distintas dejan una `aceptada` y la otra con 409 `solicitud_ya_adjudicada`. Aceptar dos veces la misma oferta devuelve la misma oferta.',
         summary: 'Aceptar una oferta',
         security: [['tokenDispositivo' => []]],
@@ -298,9 +303,9 @@ final class OfertasController
         responses: [
             new OA\Response(response: 200, description: 'Oferta aceptada: la solicitud queda `adjudicada`.', content: new OA\JsonContent(required: ['oferta'], properties: [new OA\Property(property: 'oferta', ref: '#/components/schemas/Oferta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otra cuenta.'),
-            new OA\Response(response: 409, description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno` o `solicitud_no_abierta`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 409, description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta`, `otra_parte_no_disponible` u `operador_con_trabajo` (solo al operador, ADR 0118).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
         ],
     )]
     public function aceptar(Request $request, int $id): JsonResponse

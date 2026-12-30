@@ -1,22 +1,16 @@
 {{--
-    Partial: formulario de alta a mano de un cliente (persona o empresa con sus
+    Partial: formulario de alta a mano de un cliente (la persona con sus
     contactos de referencia). Arquetipo Formulario, §6.3 de
     docs/diseno/guia_pantalla_panel.md. Solo alta: el cliente no se edita desde
     el panel.
 
-    Espera: $tipos (list<TipoCliente>) y $filasDeContacto (int, las filas de
+    Espera: $filasDeContacto (int, las filas de
     contacto que ofrece el formulario). Tras un error de validación, `old()`
     repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
     entra a su app con el celular y el código de un solo uso (ADR 0086).
 
-    Las filas de contacto son fijas (sin JS): las vacías se descartan al guardar.
-    Una empresa necesita al menos una; cuál es la principal se elige con un
-    único grupo de opciones.
+    Las filas de contacto son fijas (sin JS) y opcionales: las vacías se descartan al guardar.
 --}}
-@php
-    $opcionesPrincipal = collect(range(0, $filasDeContacto - 1))->mapWithKeys(fn ($indice) => [$indice => __('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])])->all();
-@endphp
-
 <form method="POST" action="{{ route('panel.cuentas.clientes.store') }}" class="ag-solicitudes" novalidate>
     @csrf
 
@@ -25,7 +19,7 @@
         :subtitle="__('solicitudes.clientes.registrar_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -78,16 +72,6 @@
                 required
                 autocomplete="off"
             />
-            <x-atoms.input
-                type="text"
-                name="empresa"
-                :label="__('solicitudes.clientes.campo_empresa')"
-                :value="old('empresa', '')"
-                :help="__('solicitudes.clientes.campo_empresa_ayuda')"
-                :error="$errors->first('empresa')"
-                maxlength="150"
-                autocomplete="off"
-            />
         </x-molecules.form-section>
 
         <x-molecules.form-section
@@ -119,7 +103,7 @@
             <x-molecules.form-section
                 accent="distintivo-1"
                 :title="__('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])"
-                :count="trans_choice('solicitudes.panel.campos_contador', 3, ['cantidad' => 3])"
+                :count="trans_choice('solicitudes.panel.campos_contador', 2, ['cantidad' => 2])"
             >
                 <x-atoms.input
                     type="text"
@@ -141,30 +125,9 @@
                     maxlength="30"
                     autocomplete="off"
                 />
-                <x-atoms.input
-                    type="text"
-                    name="contactos[{{ $indice }}][cargo]"
-                    id="contacto-{{ $indice }}-cargo"
-                    :label="__('solicitudes.clientes.campo_contacto_cargo')"
-                    :value="old('contactos.'.$indice.'.cargo', '')"
-                    :help="__('solicitudes.clientes.campo_contacto_cargo_ayuda')"
-                    :error="$errors->first('contactos.'.$indice.'.cargo')"
-                    maxlength="80"
-                    autocomplete="off"
-                />
             </x-molecules.form-section>
         @endforeach
 
-        <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.campo_contacto_principal')">
-            <x-atoms.radio-group
-                name="contacto_principal"
-                :label="__('solicitudes.clientes.campo_contacto_principal')"
-                :options="$opcionesPrincipal"
-                :value="old('contacto_principal', '0')"
-                :help="__('solicitudes.clientes.campo_contacto_principal_ayuda')"
-                class="ag-form-section__field--full"
-            />
-        </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('solicitudes.clientes.estado_form')">
             <x-slot:actions>

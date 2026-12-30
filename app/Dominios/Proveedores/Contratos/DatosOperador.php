@@ -18,5 +18,7 @@ final readonly class DatosOperador
          * calcula la aptitud de un equipo lo cuenta como documentado aunque le falten documentos de verdad.
          */
         public bool $verificadaPorOficina = false,
+        /** El celular de su cuenta; solo se entrega a quien el operador atiende. */
+        public ?string $telefono = null,
     ) {}
 }

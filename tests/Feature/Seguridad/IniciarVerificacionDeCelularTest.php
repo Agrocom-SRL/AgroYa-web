@@ -69,15 +69,15 @@ it('guarda solo el hash del código y lo envía por correo', function () {
     expect($volcado)->not->toContain('"'.$enviado['codigo'].'"');
 });
 
-it('vence a los 10 minutos y permite reenviar a los 30 segundos', function () {
+it('vence a los 10 minutos y permite reenviar al minuto', function () {
     $this->travelTo(now()->startOfSecond());
     $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
 
     expect(now()->diffInSeconds($r->expiraEn))->toEqualWithDelta(600, 1)
-        ->and(now()->diffInSeconds($r->reenviarEn))->toEqualWithDelta(30, 1);
+        ->and(now()->diffInSeconds($r->reenviarEn))->toEqualWithDelta(60, 1);
 });
 
-it('exige 30 segundos entre dos envíos al mismo correo y app, con los segundos que faltan', function () {
+it('exige 60 segundos entre dos envíos al mismo correo y app, con los segundos que faltan', function () {
     $caso = app(IniciarVerificacionDeCelular::class);
     $caso->ejecutar('ana@example.com', 'cliente');
 
@@ -87,7 +87,7 @@ it('exige 30 segundos entre dos envíos al mismo correo y app, con los segundos 
         $caso->ejecutar('ana@example.com', 'cliente');
         $this->fail('Debía pedir esperar.');
     } catch (DemasiadosCodigos $e) {
-        expect($e->segundos)->toBeBetween(19, 21)->and($e->motivo)->toBe(DemasiadosCodigos::INTERVALO);
+        expect($e->segundos)->toBeBetween(49, 51)->and($e->motivo)->toBe(DemasiadosCodigos::INTERVALO);
     }
 
     expect(EnviadorDeCelularDePrueba::$enviados)->toHaveCount(1);
@@ -96,7 +96,7 @@ it('exige 30 segundos entre dos envíos al mismo correo y app, con los segundos 
 it('pedir otro código anula el anterior: queda uno solo vigente', function () {
     $caso = app(IniciarVerificacionDeCelular::class);
     $primera = $caso->ejecutar('ana@example.com', 'cliente');
-    $this->travel(31)->seconds();
+    $this->travel(61)->seconds();
     $segunda = $caso->ejecutar('ana@example.com', 'cliente');
 
     expect($segunda->verificacionId)->not->toBe($primera->verificacionId);
@@ -201,7 +201,7 @@ it('con el candado del correo y app tomado lanza DemasiadosCodigos y no envía n
 it('si el envío falla el código previo sigue vigente y confirmable', function () {
     $previa = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
     $codigoPrevio = EnviadorDeCelularDePrueba::$enviados[0]['codigo'];
-    $this->travel(31)->seconds();
+    $this->travel(61)->seconds();
 
     app()->instance(EnviadorDeCodigo::class, new class implements EnviadorDeCodigo
     {
@@ -221,4 +221,17 @@ it('si el envío falla el código previo sigue vigente y confirmable', function 
 
     $res = app(ConfirmarVerificacionDeCelular::class)->ejecutar($previa->verificacionId, $codigoPrevio);
     expect($res['token_de_verificacion'])->toHaveLength(40);
+});
+
+it('el código anterior no sirve, ni con su verificacion_id viejo ni con el nuevo', function () {
+    $caso = app(IniciarVerificacionDeCelular::class);
+    $confirmar = app(ConfirmarVerificacionDeCelular::class);
+    $primera = $caso->ejecutar('ana@example.com', 'cliente');
+    $this->travel(61)->seconds();
+    $segunda = $caso->ejecutar('ana@example.com', 'cliente');
+    [$viejo, $nuevo] = array_column(EnviadorDeCelularDePrueba::$enviados, 'codigo');
+
+    expect(fn () => $confirmar->ejecutar($primera->verificacionId, $viejo))->toThrow(CodigoInvalido::class);
+    expect(fn () => $confirmar->ejecutar($segunda->verificacionId, $viejo))->toThrow(CodigoInvalido::class);
+    expect($confirmar->ejecutar($segunda->verificacionId, $nuevo)['token_de_verificacion'])->toHaveLength(40);
 });

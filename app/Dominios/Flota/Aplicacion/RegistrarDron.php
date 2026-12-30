@@ -3,6 +3,7 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosDron;
+use App\Dominios\Flota\Contratos\Eventos\DronEnviadoARevision;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
@@ -38,7 +39,11 @@ final class RegistrarDron
     {
         $proveedor = $this->proveedores->proveedorDelTitular($actorUsuarioId) ?? throw OperacionDeFlotaInvalida::sinProveedor();
 
-        return $this->registrarEn($proveedor, $actorUsuarioId, $datos);
+        $dron = $this->registrarEn($proveedor, $actorUsuarioId, $datos);
+
+        event(new DronEnviadoARevision($dron->id, $actorUsuarioId));
+
+        return $dron;
     }
 
     /**

@@ -13,6 +13,18 @@
  */
 
 return [
+    // Contactos de referencia de una cuenta (ADR 0109).
+    'contactos_referencia' => [
+        'limite_de_contactos' => 'Puedes registrar hasta 5 contactos. Elimina uno para agregar otro.',
+        'contacto_repetido' => 'Ese número ya está entre tus contactos.',
+        'contacto_no_existe' => 'El contacto no existe.',
+        'campos' => ['nombre' => 'nombre', 'telefono' => 'número'],
+        'titulo' => 'Contactos de referencia',
+        'vacio_titulo' => 'Sin contactos de referencia',
+        'vacio_detalle' => 'La cuenta no registró otros números.',
+        'columna_nombre' => 'Nombre',
+        'columna_telefono' => 'Número',
+    ],
 
     // Copy del panel editorial de templates/auth-layout (galería de fotos +
     // wordmark + headline) — compartido por login y selección de rol, ambos
@@ -441,8 +453,8 @@ return [
         'campos_contador' => ':cantidad campos',
 
         // Pestaña «Sitio público»: solo lo que no existe en las otras dos
-        // pestañas. Razón social, NIT, nombre, correo,
-        // teléfono y dirección salen de la pestaña Empresa (DatosPublicosDeLaEmpresa).
+        // pestañas. Nombre, correo, teléfono y dirección salen de la pestaña
+        // Empresa (DatosPublicosDeLaEmpresa).
         'sitio_seccion_origen' => 'Lo que ya publica el sitio',
         'sitio_origen_ayuda' => 'Estos datos se editan en su pestaña y el sitio los toma de ahí. Un dato vacío no se muestra.',
         'sitio_origen_vacio' => 'Sin dato',
@@ -463,14 +475,6 @@ return [
         'sitio_error_url' => 'Escribe una dirección completa que empiece con https://.',
         'sitio_error_largo' => 'El texto es demasiado largo.',
 
-        // Razón social, NIT y jurisdicción (ADR 0078): opcionales; vacíos, el sitio usa config/legal.php.
-        'campo_razon_social' => 'Razón social',
-        'campo_razon_social_ayuda' => 'Opcional. Se muestra en el pie del sitio y en los documentos legales.',
-        'campo_nit' => 'NIT',
-        'campo_nit_ayuda' => 'Opcional. Se muestra junto a la razón social.',
-        'campo_jurisdiccion' => 'Jurisdicción',
-        'campo_jurisdiccion_ayuda' => 'Opcional. Ciudad cuyos tribunales son competentes; sin valor, los textos legales omiten esa cláusula.',
-
         // "Datos de empresa"/"Datos de contacto" (salvo el logo): REALES desde el
         // 11/9/2026, ver OrganizacionController::actualizarEmpresa().
         'seccion_datos_empresa' => 'Datos de empresa',
@@ -487,10 +491,6 @@ return [
         'error_logo_subida' => 'No se pudo subir el archivo. Vuelve a intentarlo con una imagen más liviana.',
         'error_nombre_requerido' => 'Ingresa el nombre de la empresa.',
         'error_rubro_requerido' => 'Ingresa el rubro de la empresa.',
-        'error_razon_social_fiscal_requerida' => 'Ingresa la razón social fiscal.',
-        'error_nit_requerido' => 'Ingresa el NIT.',
-        'error_domicilio_fiscal_requerido' => 'Ingresa el domicilio fiscal.',
-        'error_actividad_economica_requerida' => 'Ingresa la actividad económica.',
 
         'seccion_contacto' => 'Datos de contacto',
         'campo_email' => 'Correo electrónico',
@@ -505,8 +505,6 @@ return [
         'aside_progreso_item_email' => 'Correo',
         'aside_progreso_item_telefono' => 'Teléfono',
         'aside_progreso_item_direccion' => 'Dirección',
-        'aside_progreso_item_razon_social' => 'Razón social',
-        'aside_progreso_item_nit' => 'NIT',
     ],
 
     // Perfil propio (tarea 66): autoservicio de nombre/correo/contraseña,
@@ -544,9 +542,9 @@ return [
         'persona_nota' => 'Solo lectura. Si algo no está correcto, pídele a un administrador que lo corrija.',
         'persona_nota_editable' => 'Solo lectura en esta pantalla. Puedes corregirlos desde Personal.',
         'persona_editar' => 'Editar en Personal',
-        'persona_vacio_titulo' => 'Tu cuenta no está vinculada a una persona',
+        'persona_vacio_titulo' => 'Tu cuenta no está asociada a una persona',
         'persona_vacio_detalle' => 'Un administrador puede vincularla desde Seguridad › Usuarios.',
-        'persona_baja_titulo' => 'La persona vinculada a tu cuenta ya no está activa',
+        'persona_baja_titulo' => 'La persona asociada a tu cuenta ya no está activa',
         'persona_baja_detalle' => 'Avisa a un administrador para que revise el vínculo.',
     ],
 
@@ -654,7 +652,7 @@ return [
             'cal_moderaciones' => 'Moderaciones de calificaciones',
             'flo_dron_fotos' => 'Fotos de dron',
             'flo_drones' => 'Drones',
-            'flo_equipos' => 'Equipos de proveedor',
+            'flo_equipos' => 'Equipos de operador',
             'flo_dron_cambios_estado' => 'Historial de estados de flota',
             'man_drones' => 'Drones (mantenimiento)',
             'neg_avances' => 'Avances de ejecución',
@@ -671,7 +669,7 @@ return [
             'per_accesorios' => 'Accesorios',
             'per_equipo_accesorios' => 'Accesorios de equipo',
             'prv_auxiliares' => 'Auxiliares',
-            'prv_cambios_estado' => 'Historial de estados del proveedor',
+            'prv_cambios_estado' => 'Historial de estados del operador',
             'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Operadores',
             'ver_documentos' => 'Documentos de verificación',
@@ -691,6 +689,7 @@ return [
             'sec_tokens_dispositivo' => 'Dispositivos con sesión',
             'sec_usuario_preferencias' => 'Preferencias de usuario',
             'sol_cliente_contactos' => 'Contactos de cliente',
+            'sec_contactos_referencia' => 'Contactos de referencia',
             'sol_cliente_cambios_estado' => 'Historial de estados del cliente',
             'sol_clientes' => 'Clientes',
             'sol_departamentos' => 'Departamentos',
@@ -721,6 +720,9 @@ return [
         'rol_protegido_ultimo_portador' => "':permiso' quedaría sin ningún rol activo que lo tenga. Otórgaselo antes a otro rol: nadie puede conceder un permiso que no tiene, así que un permiso que ningún rol tiene no se puede recuperar desde el panel.",
         'rol_protegido_permiso_reservado' => "':permiso' es exclusivo del administrador: no se puede otorgar al rol ':rol'.",
         'rol_protegido_permiso_de_app' => "':permiso' lo ejerce una cuenta de la app y no se asigna a un rol del panel.",
+        'registro_no_disponible' => 'No pudimos completar tu registro. Escríbenos a Soporte',
+        'cuenta_no_vigente' => 'No se puede completar la operación con una de las cuentas. Escríbenos a Soporte.',
+        'registro_vetado_oficina' => 'Ese celular, correo o documento es de una cuenta vetada. Revisa los vetos en Usuarios por revisar.',
         'cuenta_ya_registrada' => 'Ya tienes una cuenta de :tipo. Inicia sesión o recupera tu acceso.',
         'rol_protegido_cuenta_de_app' => 'Las cuentas de la app (cliente y operador) no se administran desde Usuarios: tienen su ficha en Clientes y Operadores.',
         'rol_protegido_matriz_administrador' => 'El administrador ve y hace todo: su matriz de permisos no se edita.',
@@ -813,8 +815,7 @@ return [
         'username' => 'Tu usuario no se puede cambiar.',
         'telefono' => 'El teléfono se cambia desde «Cambiar teléfono».',
         'no_editable' => 'Este dato no se puede cambiar desde la app.',
-        'empresa_operador' => 'La empresa de referencia es de quien gestiona el proveedor. Si hay un error, escribe a soporte.',
-        'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos, correo_respaldo o empresa.',
+        'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos o correo_respaldo.',
         'correo_cambiado_asunto' => 'Cambiaron tu correo de respaldo',
         'correo_cambiado_saludo' => 'Hola, :nombre',
         'correo_cambiado_linea' => 'El correo de respaldo de tu cuenta de AgroYa se cambió por otro. Los códigos para recuperar tu acceso ya no llegarán a este correo.',
@@ -870,7 +871,6 @@ return [
         ],
         'detalle_titulo' => 'Solicitud de cambio #:id',
         'detalle_subtitulo' => 'Compara los datos actuales con los propuestos antes de resolver.',
-        'volver' => 'Volver a las solicitudes',
         'seccion_solicitud' => 'Solicitud',
         'seccion_cambios' => 'Antes y después',
         'campo_persona' => 'Persona',
@@ -948,4 +948,7 @@ return [
         'badge_pausas_mes' => ':cantidad este mes',
     ],
 
+    'vetos' => [
+        'vencido' => 'Cumplió su plazo de 5 años.',
+    ],
 ];

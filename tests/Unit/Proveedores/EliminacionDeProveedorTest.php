@@ -18,14 +18,14 @@ const EP_OPERADOR = 602;
 
 function epMundo(string $estadoDelOtroOperador = 'aprobado'): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos', 'create_prv_cambios_estado_table', 'agrega_cuenta_en_espera_a_prv_operadores', 'agrega_cuenta_en_espera_a_prv_proveedores', 'agrega_verificacion_por_oficina_a_prv_operadores']);
 
     foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EP_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Mamani Agroservicios', 'documento_fiscal' => '4521897012', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EP_TITULAR, 'tipo' => 'tercero', 'nombre' => 'Mamani Agroservicios', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
         ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EP_TITULAR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
         ['id' => 12, 'proveedor_id' => 1, 'usuario_id' => EP_OPERADOR, 'estado' => $estadoDelOtroOperador, 'created_at' => $ahora, 'updated_at' => $ahora],
@@ -58,5 +58,5 @@ it('al ejecutar borra los documentos con su archivo y los datos personales de la
     expect(DB::table('ver_documentos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('proveedores/1/documentos/licencia.pdf');
     $ficha = DB::table('prv_proveedores')->first();
-    expect($ficha->razon_social)->toBe('Cuenta eliminada')->and($ficha->documento_fiscal)->toBeNull()->and($ficha->telefono)->toBeNull();
+    expect($ficha->nombre)->toBe('Cuenta eliminada')->and($ficha->telefono)->toBeNull();
 });

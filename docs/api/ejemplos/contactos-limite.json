@@ -1,0 +1,25 @@
+{
+    "operationId": "agregarContactoDeReferencia",
+    "descripcion": "El sexto se rechaza: `limite_de_contactos`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/cuenta/contactos",
+        "autenticada": true,
+        "cuerpo": {
+            "nombre": "Sexto",
+            "telefono": "70011399"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Puedes registrar hasta 5 contactos. Elimina uno para agregar otro.",
+            "codigo": "limite_de_contactos",
+            "errors": {
+                "base": [
+                    "Puedes registrar hasta 5 contactos. Elimina uno para agregar otro."
+                ]
+            }
+        }
+    }
+}

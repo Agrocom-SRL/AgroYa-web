@@ -71,6 +71,20 @@ return [
         'calificaciones_minimas_para_contar' => (int) env('NEGOCIACION_CALIFICACIONES_MINIMAS_PARA_CONTAR', 3),
     ],
 
+    /**
+     * Solicitudes preferentes (ADR 0120). Las listas van como JSON; las hectáreas mínimas, como decimal en texto. Apagada de
+     * fábrica: la enciende la oficina.
+     */
+    'preferentes' => [
+        'encendida' => '0',
+        'minutos' => 30,
+        'criterios_exigidos' => 3,
+        'hectareas_minimas' => null,
+        'limpiezas' => '[]',
+        'cultivos' => '[]',
+        'provincias' => '[]',
+    ],
+
     /** Plazo para calificar y para el chat tras `finalizada`, en días. */
     'plazo_calificacion_dias' => (int) env('NEGOCIACION_PLAZO_CALIFICACION_DIAS', 7),
 ];

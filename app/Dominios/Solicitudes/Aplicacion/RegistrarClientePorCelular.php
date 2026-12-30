@@ -10,7 +10,7 @@ use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\ClienteRegistrado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +27,6 @@ final class RegistrarClientePorCelular
     public function __construct(
         private readonly RegistroPorCelular $celular,
         private readonly RegistroCuentas $cuentas,
-        private readonly GestionarContactos $contactos,
         private readonly MaquinaEstadosCliente $estados,
     ) {}
 
@@ -40,7 +39,7 @@ final class RegistrarClientePorCelular
      */
     public function ejecutar(array $datos): array
     {
-        return DB::transaction(function () use ($datos): array {
+        $resultado = DB::transaction(function () use ($datos): array {
             // El contacto verificado sale del token; el otro, si viene en el cuerpo, queda sin verificar (ADR 0087).
             $contacto = $this->celular->canjear($datos['token_de_verificacion'], TipoCuenta::Cliente);
             $telefono = $contacto->telefono ?? (isset($datos['telefono']) && $datos['telefono'] !== '' ? (string) $datos['telefono'] : null);
@@ -58,25 +57,23 @@ final class RegistrarClientePorCelular
             $this->celular->aceptarDocumentosLegales($usuarioId, TipoCuenta::Cliente, $datos['acepta_terminos_version'] ?? null, $datos['acepta_privacidad_version'] ?? null);
 
             // Nace `pendiente` (ADR 0046): arma sus terrenos y borradores, pero no publica ni negocia hasta la aprobación.
-            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
 
             $cliente = $this->estados->registrar([
                 'usuario_id' => $usuarioId,
-                'tipo' => TipoCliente::Persona,
-                'razon_social' => $nombreCompleto,
-                'empresa' => $empresa,
-                'documento_fiscal' => null,
+                'nombre' => $nombreCompleto,
                 'telefono' => $telefono,
                 'created_by' => $usuarioId,
                 'updated_by' => $usuarioId,
             ], $usuarioId);
 
-            $this->contactos->registrarIniciales($cliente, []);
-
             $sesion = $this->celular->abrirSesion($usuarioId, $datos['uuid_dispositivo'], $datos['nombre_dispositivo'] ?? null);
 
-            return ['cliente' => $cliente->refresh()->load('contactos'), 'sesion' => $sesion];
+            return ['cliente' => $cliente->refresh(), 'sesion' => $sesion];
         });
+
+        event(new ClienteRegistrado($resultado['cliente']->id, $resultado['cliente']->usuario_id));
+
+        return $resultado;
     }
 
     /** @param  array{nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}}  $datos */

@@ -63,7 +63,7 @@ beforeEach(function () {
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_prv_proveedores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         ...Esquema::PENALIZACIONES,
@@ -86,7 +86,7 @@ beforeEach(function () {
     $this->luis = rbcCuenta('luis', 'proveedor', 'proveedor');
     $this->admin = rbcCuenta('ana.panel', 'panel', 'administrador');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('sol_terrenos')->insert([
         'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false, 'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -96,7 +96,7 @@ beforeEach(function () {
         'precio_ha_propuesto' => '120.0000', 'precio_ha_acordado' => '120.0000', 'monto_estimado' => '12000.00', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([7 => new DatosProveedor(7, $this->luis->id, 'tercero', 'Proveedor Siete', 'aprobado')]));
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([7 => new DatosProveedor(7, $this->luis->id, 'independiente', 'Proveedor Siete', 'aprobado')]));
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
     {

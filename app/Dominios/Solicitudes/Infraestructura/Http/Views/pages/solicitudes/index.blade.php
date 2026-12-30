@@ -16,6 +16,14 @@
     controlador. Estilos en resources/css/pages/solicitudes.css — cero color
     hardcodeado (CLAUDE.md invariante 11).
 --}}
+@php
+    // Si se llegó saltando (hay pasos apilados), abrir una fila apila también este listado.
+    $conPaso = fn (string $destino): string => session('navegacion_pila') ? \Illuminate\Support\Uri::of($destino)->withQuery([
+        'volver_a' => request()->fullUrlWithQuery(['volver_a' => null, 'volver_texto' => null, 'volver_p' => null]),
+        'volver_texto' => __('solicitudes.panel.titulo'),
+        'volver_p' => \App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion::profundidad(),
+    ])->value() : $destino;
+@endphp
 <x-templates.panel-shell :title="__('solicitudes.panel.titulo')" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
@@ -30,10 +38,27 @@
         :vista-actual="__('solicitudes.panel.titulo')"
     >
         <div class="ag-solicitudes">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="__('solicitudes.panel.titulo')"
                 :subtitle="__('solicitudes.panel.subtitulo')"
-            />
+            >
+                @if (session('navegacion_pila'))
+                    <x-slot:actions>
+                        <x-molecules.boton-volver :href="route('panel.solicitudes.index')" />
+                    </x-slot:actions>
+                @endif
+            </x-organisms.page-header>
+
+            @if ($relacion !== null)
+                <x-molecules.alert-strip variant="info" icon="filter_alt" class="ag-alert-strip--filtro">
+                    <x-slot:action>
+                        <a href="{{ route('panel.solicitudes.index') }}">{{ __('solicitudes.relaciones.filtro_quitar') }}</a>
+                    </x-slot:action>
+                    {{ $relacion['titulo'] }}
+                </x-molecules.alert-strip>
+            @endif
 
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
@@ -47,13 +72,16 @@
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('solicitudes.estado.'.$opcion->value)])->all();
             @endphp
 
-            @if ($hayFiltrosActivos || $solicitudes->isNotEmpty())
+            @if ($hayFiltrosActivos || $relacion !== null || $solicitudes->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.solicitudes.index')"
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                        @if ($relacion !== null)
+                            <input type="hidden" name="{{ $relacion['clave'] }}" value="{{ $relacion['id'] }}">
+                        @endif
                         <x-atoms.select
                             name="estado"
                             id="filtro-estado"
@@ -75,6 +103,7 @@
                     <x-molecules.table-search
                         :action="route('panel.solicitudes.index')"
                         :value="$filtros['q']"
+                        :preserve="$relacion === null ? [] : [$relacion['clave'] => $relacion['id']]"
                         :placeholder="__('solicitudes.panel.buscar_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
                     />
@@ -82,7 +111,7 @@
             @endif
 
             @if ($solicitudes->isEmpty())
-                @if ($hayFiltrosActivos)
+                @if ($hayFiltrosActivos || $relacion !== null)
                     <x-molecules.empty-state
                         icon="search_off"
                         :title="__('solicitudes.panel.filtro_vacio_titulo')"
@@ -114,7 +143,7 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-solicitudes__nombre">{{ $solicitud->terreno->nombre }}</span>
-                                <span class="ag-solicitudes__sub">#{{ $solicitud->id }} · {{ $solicitud->cliente->razon_social }}</span>
+                                <span class="ag-solicitudes__sub">#{{ $solicitud->id }} · {{ $solicitud->cliente->nombre }}</span>
                             </span>
                             <span role="cell">
                                 {{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}
@@ -130,7 +159,7 @@
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions>
                                     <x-slot:ver>
-                                        <x-molecules.row-action kind="ver" :href="route('panel.solicitudes.show', $solicitud)" icon="visibility" :label="__('solicitudes.panel.ver')" />
+                                        <x-molecules.row-action kind="ver" :href="$conPaso(route('panel.solicitudes.show', $solicitud))" icon="visibility" :label="__('solicitudes.panel.ver')" />
                                     </x-slot:ver>
                                 </x-organisms.row-actions>
                             </span>

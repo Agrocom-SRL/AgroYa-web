@@ -2,10 +2,12 @@
 
 namespace App\Dominios\Legal\Aplicacion;
 
+use App\Dominios\Legal\Dominio\Excepciones\BorradorCambiado;
 use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegVersion;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Crea o actualiza el borrador (`publicada_en` NULL) de un documento legal (ADR 0099 punto 7). Un documento tiene
@@ -15,12 +17,29 @@ use Illuminate\Support\Carbon;
  */
 final class GuardarBorradorDeDocumento
 {
-    /** @param  array<string, mixed>  $contenido */
-    public function ejecutar(string $documentoClave, array $contenido): LegVersion
+    /**
+     * @param  array<string, mixed>  $contenido
+     * @param  string|null  $huella  la de lo que se abrió ({@see HuellaDelBorrador}); null no compara
+     *
+     * @throws BorradorCambiado si ya no coincide: la comparación y la escritura van con el documento bloqueado.
+     */
+    public function ejecutar(string $documentoClave, array $contenido, ?string $huella = null): LegVersion
     {
-        $documento = LegDocumento::query()->where('clave', $documentoClave)->firstOrFail();
+        return DB::transaction(function () use ($documentoClave, $contenido, $huella): LegVersion {
+            $documento = LegDocumento::query()->where('clave', $documentoClave)->lockForUpdate()->firstOrFail();
 
-        $borrador = $documento->versiones()->borradores()->latest('id')->first();
+            if ($huella !== null && ! hash_equals(HuellaDelBorrador::de($documento, bloqueando: true), $huella)) {
+                throw new BorradorCambiado;
+            }
+
+            return $this->escribir($documento, $contenido);
+        });
+    }
+
+    /** @param  array<string, mixed>  $contenido */
+    private function escribir(LegDocumento $documento, array $contenido): LegVersion
+    {
+        $borrador = $documento->versiones()->borradores()->latest('id')->lockForUpdate()->first();
 
         if ($borrador !== null) {
             $borrador->update(['contenido' => $contenido]);
@@ -60,6 +79,7 @@ final class GuardarBorradorDeDocumento
         $anio = (int) Carbon::now()->format('Y');
 
         $numero = $documento->versiones()
+            ->lockForUpdate()
             ->get()
             ->filter(fn (LegVersion $version): bool => str_starts_with($version->version, "{$anio}-"))
             ->map(fn (LegVersion $version): int => (int) (explode('-', $version->version)[1] ?? 0))

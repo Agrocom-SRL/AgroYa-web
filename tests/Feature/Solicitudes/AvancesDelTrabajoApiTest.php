@@ -59,8 +59,8 @@ beforeEach(function () {
         [71 => new DatosOperador(71, 7, $this->operador->id, 'Operador Pedro', 'aprobado')],
     ));
 
-    $this->clienteId = DB::table('sol_clientes')->insertGetId(['usuario_id' => $this->ana->id, 'tipo' => 'persona', 'razon_social' => 'Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
-    DB::table('sol_clientes')->insert(['usuario_id' => $this->beto->id, 'tipo' => 'persona', 'razon_social' => 'Beto', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    $this->clienteId = DB::table('sol_clientes')->insertGetId(['usuario_id' => $this->ana->id, 'nombre' => 'Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['usuario_id' => $this->beto->id, 'nombre' => 'Beto', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     $this->solicitud = avanceSolicitud($this->clienteId, 'adjudicada');
 });
 

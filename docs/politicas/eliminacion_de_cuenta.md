@@ -2,7 +2,7 @@
 
 **Agrocom SRL · Vigente, pendiente de revisión legal** · Decisión: ADR 0047 (con su enmienda del 2026-12-09), ADR 0046 · Especificación: `docs/especificacion/marketplace.md` §4.10 y §10 · Requisitos de las tiendas: `tiendas-y-privacidad.md` §1.5 y §1.6
 
-Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios y para defenderse en un reclamo, cada cosa con su plazo, y esa lista está aquí y en la política de privacidad.
+Cualquier persona puede eliminar su cuenta de cliente o de operador, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios y para defenderse en un reclamo, cada cosa con su plazo, y esa lista está aquí y en la política de privacidad.
 
 ## Cómo se pide
 
@@ -12,7 +12,7 @@ Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la a
 | Web `/eliminar-cuenta` | Quien no puede entrar a la app | Teléfono, usuario o correo y la app (cliente o operador), más el código por el canal que elija; la respuesta es siempre la misma exista o no la cuenta |
 | Oficina | Quien perdió el acceso a su correo | Un administrador compara la selfie y el documento y registra la solicitud con su nombre y motivo |
 
-Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor de la misma persona.
+Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de operador de la misma persona.
 
 ## Cuándo no se puede
 
@@ -20,7 +20,7 @@ La app y la web explican el motivo y la salida:
 
 - Tienes un trabajo en marcha: el cliente espera a que el operador lo marque como terminado o lo rescinde (ADR 0102); el operador lo marca como terminado cuando acaba, o los rescinde todos de una sola vez con «Dar de baja todos mis trabajos» (ADR 0099 §D).
 - Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la contraparte, espera a que se resuelva.
-- Eres el encargado de una empresa con operadores vinculados: pide a un administrador el cambio de encargado. **Pendiente de decisión (anotado el 2026-12-21):** el dueño retiró «Liberar a mis operadores» (ya no hay empresas con varios operadores vinculados, ADR 0101 enmendado); falta decidir si este impedimento del modelo anterior se quita de la política y del código, o si sigue vigente para algún caso.
+- Tu cuenta todavía tiene otras cuentas asociadas de un registro anterior: pide a un administrador que lo resuelva.
 - **Pendiente de decisión, no implementado en el código (anotado el 2026-12-21):** «Tienes una incidencia grave o de emergencia abierta» y «Tu app tiene registros del lote sin sincronizar». Se mantienen en esta política como lo que el dueño decidió en algún momento, pero hoy no bloquean la eliminación: ningún `ParticipanteDeEliminacion` los comprueba.
 
 Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la eliminación espera a que se resuelva. Las cuentas que aún no fueron aprobadas se eliminan sin condiciones.
@@ -35,8 +35,8 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 
 | Dato | Qué pasa |
 |---|---|
-| Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres |
-| Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
+| Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres, salvo en una cuenta vetada (ADR 0116) |
+| Contactos de referencia, documentos y fotos del dron, terrenos sin trabajo | Se borran |
 | Mensajes y fotos que enviaste al chat | Se borra el texto y se borran las fotos (también de la nube); los de la otra parte siguen en su historial hasta que vence la retención del servicio |
 | Fotos del avance que subiste (ADR 0104) | Se borran, con sus archivos. Eliminar la cuenta del cliente no borra las que subió el operador: siguen hasta que vence la retención del servicio |
 | Texto de tus reclamos | Se borra el detalle de los reclamos que abriste y tus mensajes en ellos; el reclamo, su monto y su resolución se conservan |
@@ -45,8 +45,13 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran la ubicación de la propiedad, las fotos del terreno, los accesos, las observaciones y el municipio |
 | Tickets de soporte (ADR 0057) | Se borran las capturas y tu texto (asunto, detalle y mensajes) se reemplaza por el aviso de borrado; se conservan la categoría, los estados, las fechas y las respuestas de soporte |
 | Selfie y documento de identidad | Se borran, con sus archivos, al ejecutar la eliminación |
-| Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
-| Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
+| Tu persona: documento, nombres y apellidos | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de operador son de la misma persona), se conservan hasta que eliminas también esa; la cuenta eliminada se desliga de ella y puedes volver a registrarte en esa app |
+| Nota libre de una oferta | No se borra: queda en el historial de la negociación, que forma parte del registro del resultado. No escribas ahí datos personales |
+| Ticket enviado desde la página web (sin sesión), aunque use el mismo correo | No pertenece a la cuenta y no se borra con ella: su nombre, correo y celular se borran a los 12 meses de cerrado |
+| Avisos que ya recibieron otras personas o los administradores | Tu nombre se reemplaza por «Cuenta eliminada», también en su copia de la bitácora |
+| Verificaciones de celular o correo | Se borran el correo y el celular |
+| Registro antifraude | Solo en una cuenta vetada: una huella de celular, correo y documento (ver «Cuentas vetadas») |
+| Motivos que escribió la oficina al suspender, rechazar o poner en espera la cuenta | Se borran, también del historial de la ficha y de la bitácora |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
 | Aceptación de términos y privacidad (versión, fecha y app) | Se borra con la cuenta (ADR 0108) |
 | Logs de la aplicación | Rotan cada día y se borran a los 14 días |
@@ -73,3 +78,11 @@ Cada paso deja un evento sin datos personales; cada purga por retención deja un
 ## Por qué el borrado lógico y los respaldos de retiro no sirven
 
 Una fila con el nombre y el teléfono marcada como borrada sigue siendo el dato, y un esquema `respaldo_*` es otra copia del dato. Por eso los datos personales de una cuenta eliminada se anonimizan en el lugar o se borran físicamente (excepción a los invariantes 8 y 15 de `CLAUDE.md`, ADR 0047), y los respaldos de la base y de los archivos rotan en 30 días. Una restauración reaplica las eliminaciones ejecutadas desde un registro que vive fuera de la base.
+
+## Cuentas vetadas (ADR 0116)
+
+Cuando un administrador veta una cuenta, se guarda durante **5 años** una huella (HMAC-SHA256 con la clave de la aplicación) de su celular, correo y documento, para que no vuelva a registrarse; no se guardan los valores. Al cumplirse el plazo la huella se borra sola, salvo que un administrador renueve el veto con motivo. Eliminar la cuenta no borra esa huella. Es el único registro antifraude.
+
+## Eliminación hecha por la oficina sobre una cuenta inactiva (ADR 0116)
+
+Solo se puede tras un año (365 días) sin actividad; sin ninguna, desde el registro. Anonimiza lo mismo que el pedido propio, sin los 7 días de arrepentimiento, y no impide registrarse de nuevo.

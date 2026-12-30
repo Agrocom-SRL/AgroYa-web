@@ -31,6 +31,8 @@
         :vista-actual="$nombreDron"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="$nombreDron"
             >
@@ -38,7 +40,7 @@
                     <x-atoms.badge :variant="$dron->estado->tono()">{{ __('aprobacion.estado.'.$dron->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" />
                 <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="dron" />
                 </x-slot:actions>
             </x-organisms.page-header>
@@ -83,7 +85,25 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="trans_choice('proveedores.campos_contador', 4, ['cantidad' => 4])">
+                <x-molecules.form-section accent="distintivo-1" :title="__('flota.drones.campo_operador')">
+                    <div class="ag-form-section__field--full ag-relaciones">
+                        <x-molecules.tarjeta-relacion
+                            :tipo="__('solicitudes.relaciones.operador')"
+                            :nombre="$persona->nombre ?? $operador->nombre ?? __('proveedores.sin_dato')"
+                            :detalle="$persona !== null && $operador !== null && $operador->nombre !== $persona->nombre ? $operador->nombre : null"
+                            :foto="$fotoPersona ? url($fotoPersona) : null"
+                            icono="engineering"
+                            :href="$persona !== null && $puedeVerOperador ? route('panel.cuentas.operadores.show', $persona->id) : null"
+                            :origen="$nombreDron"
+                        />
+                    </div>
+                </x-molecules.form-section>
+
+                @if ($trabajos !== null)
+                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :total="$totalTrabajos" :filtro="['dron' => $dron->id]" :equipos="$equipos" :origen="$nombreDron" mostrar="nada" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
+                @endif
+
+                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="trans_choice('proveedores.campos_contador', 3, ['cantidad' => 3])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_marca') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->marca }}</p>
@@ -91,16 +111,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_modelo') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->modelo }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_operador') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            @if ($operador && $puedeVerProveedor)
-                                <a href="{{ route('panel.cuentas.operadores.show', $operador->id) }}" class="ag-detalle__link">{{ $operador->razonSocial }}</a>
-                            @else
-                                {{ $operador->razonSocial ?? __('proveedores.sin_dato') }}
-                            @endif
-                        </p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_aprobado') }}</p>

@@ -31,6 +31,8 @@ final class MercadoDeSolicitudes
         private readonly CumplimientoDeLasPartes $cumplimiento,
         private readonly Bloqueos $bloqueos,
         private readonly PreferenciasDeAviso $preferencias,
+        private readonly UnTrabajoALaVez $unTrabajo,
+        private readonly ReservaPreferente $reserva,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -77,14 +79,15 @@ final class MercadoDeSolicitudes
     public function detalle(int $usuarioId, int $solicitudId): array
     {
         $proveedor = $this->habilitado($usuarioId);
-        $solicitud = $this->mercado->abierta($solicitudId) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
+        // La de un cliente sancionado solo la sigue viendo quien ya negocia en ella.
+        $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
+        $solicitud = $this->mercado->abierta($solicitudId, $negociacion !== null) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
 
         // Un cliente bloqueado (o que bloqueó a este proveedor) no existe para él: 404 como cualquier solicitud ajena (ADR 0047, punto 18).
-        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id) || $this->reserva->oculta($proveedor, $solicitudId)) {
             throw NegociacionInvalida::ajeno('solicitud_ajena');
         }
 
-        $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
         $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
 
@@ -95,6 +98,8 @@ final class MercadoDeSolicitudes
 
         return [
             ...$this->item($solicitud, $negociacion, $vigentes, $propios),
+            // Solo por la regla de un trabajo a la vez (ADR 0118).
+            'puede_ofertar' => $this->unTrabajo->cuentaAdmite($usuarioId, $solicitud->ventanaHasta, $solicitud->id),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'fecha_limite' => $solicitud->fechaLimite,
@@ -104,6 +109,7 @@ final class MercadoDeSolicitudes
             'numero_aplicaciones' => $solicitud->numeroAplicaciones,
             'limpieza' => $solicitud->limpieza,
             'disposicion_lotes' => $solicitud->disposicionLotes,
+            'detalle_hectareas' => $solicitud->detalleHectareas,
             'observaciones' => $solicitud->observaciones,
             'justificacion_precio' => $solicitud->justificacionPrecio,
             'terreno' => $solicitud->terreno,
@@ -153,9 +159,11 @@ final class MercadoDeSolicitudes
         // Ni las de un cliente con el que tiene un bloqueo vigente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
         $bloqueados = $this->bloqueos->clientesBloqueadosDelProveedor($proveedor->id);
 
+        $reservadas = $this->reserva->ocultas($proveedor, $ids);
+
         $filas = [];
         foreach ($abiertas as $solicitud) {
-            if (in_array($solicitud->clienteUsuarioId, $propios, true) || in_array($solicitud->clienteUsuarioId, $bloqueados, true)) {
+            if (in_array($solicitud->clienteUsuarioId, $propios, true) || in_array($solicitud->clienteUsuarioId, $bloqueados, true) || in_array($solicitud->id, $reservadas, true)) {
                 continue;
             }
 
@@ -298,6 +306,7 @@ final class MercadoDeSolicitudes
             'urgente' => $s->urgente,
             // Continuos, separados o distantes: el operador lo ve en la tarjeta antes de abrir el detalle.
             'disposicion_lotes' => $s->disposicionLotes,
+            'detalle_hectareas' => $s->detalleHectareas,
             'foto_portada_url' => $s->fotoPortadaUrl,
             // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
             'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],

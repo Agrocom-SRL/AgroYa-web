@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
-use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
@@ -14,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Tests\Soporte\AltaDeOperador;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
@@ -53,7 +53,7 @@ beforeEach(function () {
         'create_sec_eliminaciones_table',
         'create_sol_clientes_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
@@ -71,7 +71,7 @@ beforeEach(function () {
 
     foreach ([
         'sec_rol_permisos', 'sec_permisos', 'sec_menus', 'sec_eliminaciones', 'sec_codigos_verificacion',
-        'ver_documentos', 'sol_cliente_cambios_estado', 'sol_cliente_contactos', 'sol_clientes',
+        'ver_documentos', 'sol_cliente_cambios_estado', 'sec_contactos_referencia', 'sol_clientes',
         'prv_cambios_estado', 'prv_operadores', 'prv_proveedores',
         'sec_tokens_dispositivo', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles',
     ] as $tabla) {
@@ -110,11 +110,9 @@ function avEmpresa(string $prefijo): array
         'email' => "titular.{$prefijo}@correo.test",
         'password' => 'abcd',
         'telefono' => '+59170'.random_int(100000, 999999),
-        'razon_social' => "Fumigaciones {$prefijo}",
-        'documento_fiscal' => strtoupper($prefijo).random_int(1000, 9999),
+        'nombre' => "Fumigaciones {$prefijo}",
     ]);
 
-    $registrar = app(RegistrarOperador::class);
     $datosOperador = fn (string $sufijo): array => [
         'nombre' => "Operador {$sufijo}",
         'email' => "operador.{$sufijo}@correo.test",
@@ -124,8 +122,8 @@ function avEmpresa(string $prefijo): array
         'categoria_habilitacion' => 'RPAS',
     ];
 
-    $operadorA = $registrar->ejecutar($proveedor->usuario_titular_id, $datosOperador("{$prefijo}A"));
-    $operadorB = $registrar->ejecutar($proveedor->usuario_titular_id, $datosOperador("{$prefijo}B"));
+    $operadorA = AltaDeOperador::en($proveedor->id, $proveedor->usuario_titular_id, $datosOperador("{$prefijo}A"));
+    $operadorB = AltaDeOperador::en($proveedor->id, $proveedor->usuario_titular_id, $datosOperador("{$prefijo}B"));
 
     return [
         'titular' => SesionDeApp::token($proveedor->usuario_titular_id, AV_UUID.'-titular-'.$prefijo),

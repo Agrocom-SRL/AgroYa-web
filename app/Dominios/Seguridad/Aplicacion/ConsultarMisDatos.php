@@ -94,8 +94,7 @@ final class ConsultarMisDatos
     /**
      * Qué puede cambiar la cuenta por `PATCH /api/cuenta/mis-datos` y, si no puede, el motivo listo para mostrar. El nombre se
      * edita libre hasta que un administrador aprueba la cuenta (ADR 0093, la misma regla que {@see CuentaAprobada}); después
-     * va por una solicitud de cambio. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin
-     * depender de la aprobación: un operador de una empresa no tiene una propia que editar. Registrarse no cuenta como edición.
+     * va por una solicitud de cambio. Registrarse no cuenta como edición.
      *
      * @param  array<string, mixed>  $datos
      * @return array<string, array{editable: bool, motivo: string|null, requiere_password?: bool}>
@@ -113,19 +112,11 @@ final class ConsultarMisDatos
         $nombre = ['editable' => $motivoNombre === null, 'motivo' => $motivoNombre];
         $cerrado = static fn (string $clave): array => ['editable' => false, 'motivo' => __("seguridad.mis_datos.{$clave}")];
 
-        $rolProveedor = $datos['proveedor']['rol'] ?? null;
-        $motivoEmpresa = match (true) {
-            $datos['cliente'] !== null, $rolProveedor === 'titular' => null,
-            $rolProveedor === 'operador' => __('seguridad.mis_datos.empresa_operador'),
-            default => __('seguridad.mis_datos.no_editable'),
-        };
-
         return [
             'nombres' => $nombre,
             'apellidos' => $nombre,
             // `requiere_password` se conserva en `false` por las apps ya instaladas: las cuentas de app no tienen contraseña (ADR 0082).
             'correo_respaldo' => ['editable' => true, 'motivo' => null, 'requiere_password' => false],
-            'empresa' => ['editable' => $motivoEmpresa === null, 'motivo' => $motivoEmpresa],
             'documento_identidad' => $cerrado('documento'),
             'username' => $cerrado('username'),
             'telefono' => $cerrado('telefono'),
@@ -152,10 +143,7 @@ final class ConsultarMisDatos
             'drones' => [],
             'aptitud' => null,
             'cliente' => $ficha === null ? null : [
-                'tipo' => $ficha->tipo,
-                'razon_social' => $ficha->razonSocial,
-                'empresa' => $ficha->empresa,
-                'documento_fiscal' => $ficha->documentoFiscal,
+                'nombre' => $ficha->nombre,
             ],
             'proveedor' => null,
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
@@ -186,9 +174,7 @@ final class ConsultarMisDatos
             'proveedor' => $ficha === null ? null : [
                 'rol' => $ficha->rol,
                 'tipo' => $ficha->tipo,
-                'razon_social' => $ficha->razonSocial,
-                'empresa' => $ficha->empresa,
-                'documento_fiscal' => $ficha->documentoFiscal,
+                'nombre' => $ficha->nombre,
                 'siguiente_paso' => $ficha->siguientePaso,
             ],
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],

@@ -6,7 +6,6 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\Penalizacio
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasAppsController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
-use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
 use App\Dominios\Legal\Infraestructura\Http\Controllers\Api\DocumentosLegalesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\AvisosDeSolicitudController;
@@ -21,11 +20,11 @@ use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\Dispositivo
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactosDeReferenciaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DatosPersonalesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
@@ -40,7 +39,6 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\AvancesDelTrab
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\BajaMasivaDeTrabajosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
-use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\RegistroClientePorCelularController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
@@ -190,6 +188,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::post('/cuenta/aceptaciones', [AceptacionesDeCuentaController::class, 'store'])->middleware('throttle:10,1')->name('api.cuenta.aceptaciones');
 
     // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
+    // Contactos de referencia propios, en las dos apps (ADR 0109).
+    Route::get('/cuenta/contactos', [ContactosDeReferenciaController::class, 'index'])->name('api.cuenta.contactos.index');
+    Route::post('/cuenta/contactos', [ContactosDeReferenciaController::class, 'store'])->middleware('throttle:20,1')->name('api.cuenta.contactos.store');
+    Route::put('/cuenta/contactos/{id}', [ContactosDeReferenciaController::class, 'update'])->middleware('throttle:20,1')->whereNumber('id')->name('api.cuenta.contactos.update');
+    Route::delete('/cuenta/contactos/{id}', [ContactosDeReferenciaController::class, 'destroy'])->whereNumber('id')->name('api.cuenta.contactos.destroy');
     Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
     Route::patch('/cuenta/mis-datos', [MisDatosController::class, 'update'])->middleware('throttle:10,1')->name('api.cuenta.mis-datos.editar');
 
@@ -241,17 +244,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
-    Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
-    // Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad, ya no nacen
-    // empresas con varios operadores por aquí. Sigue registrada para responder 410 `ruta_retirada` a una app vieja.
-    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->name('api.proveedores.operadores.store');
-    Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
-        ->whereNumber('id')
-        ->name('api.proveedores.operadores.disponibilidad');
-    Route::post('/proveedores/operadores/{id}/reenviar', [OperadoresController::class, 'reenviar'])
-        ->whereNumber('id')
-        ->name('api.proveedores.operadores.reenviar');
-
     // Adaptadores obsoletos (ADR 0100, puntos E.2/E.3 y fase F-D): delegan en los casos de uso de
     // `Verificacion` sin cambiar su forma de respuesta; `ruta.obsoleta` agrega `Deprecation`/`Link` hacia
     // `/api/verificacion`. Se retiran junto con `POST /api/proveedores/mi/reenviar` cuando la versión mínima
@@ -287,12 +279,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::get('/drones/fotos/{foto}/archivo', [FotosDeDronController::class, 'archivo'])
         ->whereNumber('foto')
         ->name('api.drones.fotos.archivo');
-
-    Route::get('/proveedores/equipos', [EquiposController::class, 'index'])->name('api.proveedores.equipos.index');
-    Route::post('/proveedores/equipos', [EquiposController::class, 'store'])->name('api.proveedores.equipos.store');
-    Route::put('/proveedores/equipos/{id}', [EquiposController::class, 'update'])
-        ->whereNumber('id')
-        ->name('api.proveedores.equipos.update');
 
     // Negociación oferta-demanda (`negociacion-contrato.md`): el operador ve el mapa de solicitudes
     // abiertas, ofrece su precio por hectárea y negocia por rondas con el cliente, que elige. Requieren
@@ -396,16 +382,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
 
-    // Contactos de referencia del cliente: las personas con quienes el proveedor coordina el servicio.
-    Route::get('/clientes/mi/contactos', [ContactosController::class, 'index'])->name('api.clientes.contactos.index');
-    Route::post('/clientes/mi/contactos', [ContactosController::class, 'store'])->name('api.clientes.contactos.store');
-    Route::put('/clientes/mi/contactos/{id}', [ContactosController::class, 'update'])
-        ->whereNumber('id')
-        ->name('api.clientes.contactos.update');
-    Route::delete('/clientes/mi/contactos/{id}', [ContactosController::class, 'destroy'])
-        ->whereNumber('id')
-        ->name('api.clientes.contactos.destroy');
-
     // Marketplace (ADR 0027): el cliente registra sus terrenos y pide servicios.
     // Superficie online, sin outbox (ADR 0028). El alcance (solo lo propio, un
     // id ajeno es 404) lo hacen los casos de uso; el permiso del rol del token
@@ -471,9 +447,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])-
     Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])
         ->whereNumber('id')
         ->name('api.solicitudes.rescision.consecuencia');
-    Route::post('/solicitudes/{id}/iniciado', [TrabajoController::class, 'iniciado'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.iniciado');
     Route::post('/solicitudes/{id}/reprogramar', [TrabajoController::class, 'reprogramar'])
         ->whereNumber('id')
         ->name('api.solicitudes.reprogramar');

@@ -31,8 +31,8 @@ function edcMundo(): void
     }
 
     $ahora = now();
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => EDC_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Luis Antelo', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDC_PROVEEDOR, 'tipo' => 'independiente', 'razon_social' => 'Drones del Este', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => EDC_CLIENTE, 'nombre' => 'Luis Antelo', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDC_PROVEEDOR, 'tipo' => 'independiente', 'nombre' => 'Drones del Este', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 3, 'proveedor_id' => 2, 'usuario_id' => EDC_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
 

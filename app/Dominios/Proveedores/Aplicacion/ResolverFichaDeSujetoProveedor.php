@@ -37,7 +37,7 @@ final class ResolverFichaDeSujetoProveedor implements FichaDeSujetoProveedor
 
         return [
             'proveedor_id' => $proveedor->id,
-            'nombre' => $proveedor->razon_social,
+            'nombre' => $proveedor->nombre,
             'usuario_id' => $proveedor->usuario_titular_id,
             'usuarios_a_avisar' => $this->cuentasUnicas([$proveedor->usuario_titular_id]),
             'estado' => $proveedor->estado->value,

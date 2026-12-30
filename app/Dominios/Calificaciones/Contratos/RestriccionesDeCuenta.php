@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 
 /**
  * Lo que los módulos que dejan operar en el mercado preguntan sobre una cuenta (ADR 0058): si tiene una restricción que un
- * administrador confirmó (suspensión de 14 días o revisión) y si cayó a menor prioridad por reincidencia.
+ * administrador confirmó (suspensión de 14 días o revisión) y si lleva la insignia de cumplimiento bajo por reincidencia.
  */
 interface RestriccionesDeCuenta
 {
@@ -16,7 +16,13 @@ interface RestriccionesDeCuenta
     /** @return array{restriccion_id: int, nivel: string, desde: ?string, hasta: ?string, motivo: string}|null */
     public function restriccionVigente(int $usuarioId): ?array;
 
-    /** 3 o más puntos firmes en 90 días: va fuera de la primera oleada y al final de su grupo en el comparador. */
+    /** @return list<int> todas las cuentas con restricción vigente, para filtrar una consulta sin preguntar una por una. */
+    public function cuentasRestringidas(): array;
+
+    /**
+     * 3 o más puntos firmes en 90 días: solo marca la insignia de cumplimiento bajo. Desde el ADR 0113 no cambia avisos ni
+     * orden (conserva el nombre porque otras implementaciones del contrato lo usan).
+     */
     public function tienePrioridadBaja(int $usuarioId): bool;
 
     /**

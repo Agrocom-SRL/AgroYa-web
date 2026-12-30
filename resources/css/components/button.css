@@ -316,3 +316,31 @@
         transform: rotate(360deg);
     }
 }
+
+/* Rellenos con el tono de la acción de fila, para las acciones de una cabecera. */
+.ag-button--info,
+.ag-button--success,
+.ag-button--warning,
+.ag-button--alert,
+.ag-button--neutral,
+.ag-button--distintivo-1 {
+    color: var(--ag-color-gray-0);
+    border-color: transparent;
+}
+
+.ag-button--info { background: var(--ag-color-info-contrast-fill); }
+.ag-button--success { background: var(--ag-color-success-contrast-fill); }
+.ag-button--warning { background: var(--ag-color-warning-contrast-fill); }
+.ag-button--alert { background: var(--ag-color-alert-contrast-fill); }
+.ag-button--neutral { background: var(--ag-color-gray-700); }
+.ag-button--distintivo-1 { background: var(--ag-color-distintivo-1-contrast-fill); }
+
+.ag-button--info:hover,
+.ag-button--success:hover,
+.ag-button--warning:hover,
+.ag-button--alert:hover,
+.ag-button--neutral:hover,
+.ag-button--distintivo-1:hover {
+    color: var(--ag-color-gray-0);
+    filter: brightness(0.92);
+}

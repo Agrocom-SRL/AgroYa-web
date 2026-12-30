@@ -4,6 +4,7 @@ namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
 
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
+use App\Dominios\Seguridad\Contratos\VetosDeCuentas;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 
 /**
@@ -41,5 +42,17 @@ class SecPersona extends ModeloDominio
         return [
             'documento_tipo' => TipoDocumento::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Todo cambio de documento pasa por el control de vetos (ADR 0116).
+        static::saving(function (self $persona): void {
+            $numero = $persona->getAttribute('documento_numero');
+            if ($persona->isDirty(['documento_numero', 'documento_tipo']) && $numero !== null) {
+                $tipo = $persona->getAttribute('documento_tipo');
+                app(VetosDeCuentas::class)->exigirLibre(null, null, $tipo instanceof TipoDocumento ? $tipo->value : $tipo, $numero);
+            }
+        });
     }
 }

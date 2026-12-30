@@ -24,10 +24,10 @@ final class RedactarBitacora
     /** Claves de la bitácora que llevan identidad, contacto o texto libre escrito por una persona. */
     public const array CLAVES_PERSONALES = [
         'name', 'username', 'email', 'telefono', 'password', 'remember_token',
-        'nombres', 'apellidos', 'documento_numero', 'fecha_nacimiento',
-        'razon_social', 'nombre_comercial', 'documento_fiscal', 'direccion', 'nombre', 'celular',
+        'nombres', 'apellidos', 'documento_numero', 'documento_identidad', 'fecha_nacimiento',
+        'razon_social', 'empresa', 'nombre_comercial', 'documento_fiscal', 'direccion', 'nombre', 'celular',
         'foto_perfil_ref', 'archivo', 'archivo_ref', 'nombre_original', 'uuid_dispositivo',
-        'texto', 'detalle', 'asunto', 'comentario', 'motivo', 'nota', 'observaciones',
+        'texto', 'detalle', 'asunto', 'comentario', 'motivo', 'nota', 'observaciones', 'detalle_hectareas',
         'motivo_cancelacion', 'motivo_rescision', 'verificada_por_oficina_motivo',
         'geometria', 'referencias_acceso', 'colindantes_sensibles', 'municipio', 'comunidad', 'ubicacion',
     ];

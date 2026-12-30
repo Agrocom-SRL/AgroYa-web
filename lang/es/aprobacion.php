@@ -45,7 +45,7 @@ return [
         'faltan' => 'Falta, pero no lo impide',
         'no_se_tocan' => 'No cambia',
         'cuenta' => 'La cuenta',
-        'empresa' => 'La empresa :nombre',
+        'proveedor' => 'El operador :nombre',
         'dron' => 'Dron :nombre',
         'fotos_del_dron' => 'Fotos del dron :nombre',
         'rechazado' => ':nombre (rechazado antes)',
@@ -59,7 +59,7 @@ return [
         'errores' => [
             'imposible' => 'No se aprobó nada. :causa',
             'cambio' => 'No se aprobó nada: los datos cambiaron mientras confirmabas. Revísalos y vuelve a aprobar.',
-            'estado' => 'La cuenta o su empresa está en estado «:estado» y esta acción no lo cambia.',
+            'estado' => 'La cuenta está en estado «:estado» y esta acción no la cambia.',
         ],
     ],
     // Lo que queda en el historial del panel al aprobar; nunca lo ve la persona.

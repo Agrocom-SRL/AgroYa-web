@@ -48,9 +48,9 @@ function canalesEnVivo(array $restringidas = [], ?OfertaVigenteDelProveedor $ofe
 
         public function adjudicar(int $solicitudId, int $proveedorId, int $equipoId, int $ofertaId, string $precioHaAcordado, string $origen, ?int $actorUsuarioId): void {}
 
-        public function equipoOcupado(int $equipoId, ?string $ventanaDesde, ?string $ventanaHasta, int $exceptoSolicitudId): bool
+        public function trabajosEnMarcha(array $equipoIds): array
         {
-            return false;
+            return [];
         }
     };
 
@@ -106,6 +106,11 @@ function canalesEnVivo(array $restringidas = [], ?OfertaVigenteDelProveedor $ofe
             return in_array($usuarioId, $this->restringidas, true)
                 ? ['restriccion_id' => 1, 'nivel' => 'suspension', 'desde' => null, 'hasta' => null, 'motivo' => 'x']
                 : null;
+        }
+
+        public function cuentasRestringidas(): array
+        {
+            return $this->restringidas;
         }
 
         public function tienePrioridadBaja(int $usuarioId): bool
@@ -170,14 +175,16 @@ it('autoriza conversacion.{solicitudId}.{proveedorId} a las dos partes del hilo'
     expect(canalesEnVivo()->conversacion($usuario, $solicitud, $proveedor))->toBe($esperado);
 })->with('canal conversacion');
 
-it('no autoriza ningún canal a una cuenta con restricción vigente', function () {
+it('a una cuenta con restricción vigente le deja su canal y el de sus trabajos adjudicados, no el del mercado', function () {
     $canales = canalesEnVivo([900, 701]);
 
-    expect($canales->usuario(900, 900))->toBeFalse()
-        ->and($canales->solicitud(900, 2))->toBeFalse()
-        ->and($canales->conversacion(900, 2, 7))->toBeFalse()
-        ->and($canales->conversacion(701, 2, 7))->toBeFalse()
-        ->and($canales->conversacion(711, 2, 7))->toBeTrue();
+    expect($canales->usuario(900, 900))->toBeTrue()
+        ->and($canales->solicitud(900, 2))->toBeTrue()
+        ->and($canales->solicitud(701, 2))->toBeTrue()
+        ->and($canales->conversacion(900, 2, 7))->toBeTrue()
+        ->and($canales->conversacion(701, 2, 7))->toBeTrue()
+        ->and($canales->solicitud(900, 1))->toBeFalse()
+        ->and($canales->solicitud(701, 1))->toBeFalse();
 });
 
 it('solo cuenta como oferta vigente la que está en estado vigente', function () {

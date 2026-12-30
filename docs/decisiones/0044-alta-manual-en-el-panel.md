@@ -17,3 +17,7 @@ Quien llega a la oficina (cliente, operador, proveedor) no siempre se registra s
 ## Consecuencias
 
 Los documentos del proveedor y las fotos del dron se cargan aparte; sin ellos no se aprueba. El panel aún no tiene el formulario de carga de esos archivos.
+
+## Nota (2026-12-29, ADR 0117)
+
+El panel y la API ya no dan de alta un operador bajo una cuenta existente, y se retira el permiso `proveedores.operador.crear`. Detalle en el [ADR 0117](0117-solo-cuentas-de-cliente-y-de-operador.md).

@@ -1,0 +1,219 @@
+/*
+ * Indicador de cuenta (ADR 0111): punto, barra no editable y resumen. El color acompaña siempre a un texto, y el borde
+ * con el color del texto separa el negro y el blanco del fondo en los dos temas.
+ */
+.ag-semaforo-punto {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ag-semaforo-punto__color,
+.ag-semaforo__marcador {
+    display: inline-block;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--ag-color-text);
+    border-radius: 50%;
+    background: var(--ag-semaforo-color);
+}
+
+.ag-semaforo-punto__color--riesgo {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
+.ag-semaforo--vetado { --ag-semaforo-color: var(--ag-color-semaforo-negro); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); --ag-semaforo-borde: var(--ag-color-text-muted); }
+.ag-semaforo--bloquear { --ag-semaforo-color: var(--ag-color-semaforo-rojo); --ag-semaforo-sobre: var(--ag-color-semaforo-blanco); }
+.ag-semaforo--observacion {
+    --ag-semaforo-color: var(--ag-color-semaforo-naranja-oscuro);
+    --ag-semaforo-sobre: var(--ag-color-semaforo-blanco);
+}
+.ag-semaforo--atencion { --ag-semaforo-color: var(--ag-color-semaforo-naranja); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--leve { --ag-semaforo-color: var(--ag-color-semaforo-amarillo-claro); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--activo { --ag-semaforo-color: var(--ag-color-semaforo-verde); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--nuevo,
+.ag-semaforo--poco_uso { --ag-semaforo-color: var(--ag-color-semaforo-lechuga); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--uso_escaso { --ag-semaforo-color: var(--ag-color-semaforo-pistacho); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); }
+.ag-semaforo--sin_actividad { --ag-semaforo-color: var(--ag-color-semaforo-blanco); --ag-semaforo-sobre: var(--ag-color-semaforo-negro); --ag-semaforo-borde: var(--ag-color-text-muted); }
+
+.ag-semaforo__barra {
+    position: relative;
+    height: 0.75rem;
+    margin: 0.75rem 0.75rem 0.25rem;
+    border: 1px solid var(--ag-color-text);
+    border-radius: 0.375rem;
+    /* Cada color cae donde cae su posición: el verde pasto en el centro y el degradado suave hacia los dos extremos. */
+    background: linear-gradient(
+        to right,
+        var(--ag-color-semaforo-negro) 0%,
+        var(--ag-color-semaforo-rojo) 10%,
+        var(--ag-color-semaforo-naranja-oscuro) 20%,
+        var(--ag-color-semaforo-naranja) 30%,
+        var(--ag-color-semaforo-amarillo-claro) 40%,
+        var(--ag-color-semaforo-verde) 50%,
+        var(--ag-color-semaforo-lechuga) 62%,
+        var(--ag-color-semaforo-pistacho) 80%,
+        var(--ag-color-semaforo-blanco) 100%
+    );
+}
+
+.ag-semaforo__barra .ag-semaforo__marcador {
+    position: absolute;
+    top: 50%;
+    left: var(--ag-semaforo-posicion);
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translate(-50%, -50%);
+}
+
+.ag-semaforo__extremos {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+}
+
+.ag-semaforo__subtitulo {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ag-semaforo__nota {
+    margin-bottom: 0;
+    font-size: 0.75rem;
+}
+
+/* Mercado › Calificaciones. */
+.ag-conducta__kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--ag-space-3);
+}
+
+.ag-conducta__kpis .ag-stat-card__label {
+    min-width: 0;
+    white-space: normal;
+}
+
+.ag-conducta__partes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--ag-space-1);
+}
+
+.ag-conducta__partes a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+}
+
+.ag-conducta__partes a[aria-current] {
+    color: var(--ag-color-text);
+    font-weight: var(--ag-font-weight-bold);
+}
+
+
+.ag-conducta__enlace,
+.ag-conducta__enlace:hover {
+    color: var(--ag-color-primary-emphasis);
+}
+
+.ag-conducta__explica {
+    margin: 0;
+    color: var(--ag-color-text-muted);
+}
+
+.ag-conducta__pestanas {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.ag-conducta__pestanas .ag-tabs__tab {
+    flex: none;
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        gap: var(--ag-space-3);
+        padding-inline: var(--ag-space-1) var(--ag-space-4);
+    }
+
+    .ag-conducta__pestanas .ag-tabs__tab {
+        min-height: 2.75rem;
+        font-size: 0.78125rem;
+    }
+
+
+}
+
+/* En el teléfono la lista manda: tabla angosta, menos aire y la explicación al final. */
+@media (max-width: 767.98px) {
+    .ag-solicitudes.ag-conducta {
+        gap: var(--ag-space-3);
+    }
+
+    .ag-conducta__kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--ag-space-2);
+    }
+
+    .ag-conducta__partes {
+        font-size: 0.75rem;
+    }
+}
+
+/* En el teléfono las pestañas saltan de línea: ninguna queda cortada. */
+@media (max-width: 767.98px) {
+    .ag-conducta__pestanas {
+        flex-wrap: wrap;
+    }
+}
+
+/* Foto de la cuenta en su resumen, con sus iniciales debajo. */
+.ag-conducta__foto {
+    position: relative;
+    flex-shrink: 0;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+    background: var(--ag-color-primary);
+    color: var(--ag-color-primary-contrast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--ag-font-weight-bold);
+}
+
+.ag-conducta__foto .ag-image-modal-trigger {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: transparent;
+}
+
+.ag-conducta__foto .ag-image-modal-trigger__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Vetar y eliminar, apartados de las demás acciones de la cabecera. */
+.ag-conducta__peligrosas {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--ag-space-2);
+    margin-left: var(--ag-space-5);
+}

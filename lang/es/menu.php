@@ -97,6 +97,7 @@ return [
             'organizacion' => 'Organización',
             'avisos' => 'Historial de notificaciones',
             'configuracion' => 'Configuración',
+            'preferentes' => 'Solicitudes preferentes',
             'legal' => 'Legal',
         ],
     ],

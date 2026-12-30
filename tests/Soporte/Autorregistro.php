@@ -8,6 +8,7 @@ use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Lo que el autorregistro desde la app exige además de los datos de la cuenta (ADR 0046, punto 31): el correo de
@@ -38,7 +39,7 @@ final class Autorregistro
      */
     public static function cliente(array $datos): Cliente
     {
-        $datos = [...self::campos((string) ($datos['email'] ?? 'cliente@correo.test')), 'tipo' => 'persona', ...$datos];
+        $datos = [...self::campos((string) ($datos['email'] ?? 'cliente@correo.test')), ...$datos];
 
         return app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
     }
@@ -52,6 +53,23 @@ final class Autorregistro
     {
         $datos = [...self::campos((string) ($datos['email'] ?? 'proveedor@correo.test')), 'tipo' => 'independiente', ...$datos];
 
-        return app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
+        $tipo = $datos['tipo'];
+        $datos['tipo'] = 'independiente';
+
+        $proveedor = app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
+
+        return $tipo === 'tercero' ? self::comoTerceroHeredado($proveedor) : $proveedor;
+    }
+
+    /** Ya no nacen `tercero` (ADR 0115): reproduce el heredado, con titular y sin operador propio. */
+    public static function comoTerceroHeredado(Proveedor $proveedor): Proveedor
+    {
+        DB::table('prv_operadores')->where('proveedor_id', $proveedor->id)->delete();
+        // El titular de una empresa tenía solo el rol `proveedor`.
+        DB::table('sec_usuario_roles')->where('usuario_id', $proveedor->usuario_titular_id)
+            ->whereIn('rol_id', DB::table('sec_roles')->where('name', 'operador')->pluck('id'))->delete();
+        DB::table('prv_proveedores')->where('id', $proveedor->id)->update(['tipo' => 'tercero']);
+
+        return $proveedor->refresh();
     }
 }

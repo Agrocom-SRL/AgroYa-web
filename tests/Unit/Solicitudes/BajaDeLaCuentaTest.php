@@ -11,6 +11,7 @@ use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
@@ -38,6 +39,13 @@ function bcMundo(): void
     Ubicaciones::sembrar();
     Esquema::migrar([
         'create_plt_bitacoras_table',
+        // El indicador de cuenta (ADR 0111) se recalcula al guardar la ficha.
+        'create_sec_usuarios_table',
+        'create_ind_posiciones_table',
+        'create_sec_eliminaciones_table',
+        'crea_sec_cuentas_revision',
+        'create_prv_operadores_table',
+        'agrega_ultima_actividad_a_sec_usuarios',
         'create_sol_clientes_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_prv_proveedores_table',
@@ -45,7 +53,7 @@ function bcMundo(): void
         'create_cal_moderaciones_table',
         'agrega_republicacion_a_sol_solicitudes_servicio',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         ...Esquema::PENALIZACIONES,
     ]);
 
@@ -55,7 +63,10 @@ function bcMundo(): void
 
     Event::fake([SolicitudRescindida::class, SolicitudAbierta::class]);
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => BC_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => BC_CLIENTE, 'nombre' => 'Cliente Ana', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+
+    // Publicar la copia exige la cuenta habilitada (ADR 0116).
+    DB::table('sec_usuarios')->updateOrInsert(['id' => BC_CLIENTE], ['name' => 'Cliente Ana', 'username' => 'cliente.ana', 'password' => 'x', 'state' => true, 'tipo_cuenta' => 'cliente']);
 
     DB::table('sol_terrenos')->insert([
         'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,
@@ -184,3 +195,30 @@ test('la solicitud del cliente se republica sola cuando el operador da de baja e
         ->and($copia->estado)->toBe('abierta')
         ->and($copia->proveedor_id)->toBeNull();
 });
+
+test('la republicación automática de un cliente sancionado se salta sin error', function (string $sancion, ?string $copiaEn) {
+    bcMundo();
+    $id = bcSolicitud();
+
+    if ($sancion === 'restriccion') {
+        $restriccion = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => BC_CLIENTE, 'solicitud_id' => $id, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $restriccion, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now()]);
+    } elseif ($sancion === 'cuenta') {
+        // Vetada o eliminada: la cuenta queda sin habilitar.
+        DB::table('sec_usuarios')->where('id', BC_CLIENTE)->update(['state' => false]);
+    } else {
+        DB::table('sol_clientes')->where('id', 1)->update(['estado' => $sancion]);
+    }
+    Exceptions::fake();
+
+    expect(app(DarDeBajaTodosMisTrabajos::class)->ejecutar(BC_TITULAR, MOTIVO))->toBe([$id]);
+
+    Exceptions::assertNothingReported();
+    Event::assertNotDispatched(SolicitudAbierta::class);
+    $copia = DB::table('sol_solicitudes_servicio')->where('republicada_de_id', $id)->first();
+    expect($copia?->estado)->toBe($copiaEn);
+})->with([
+    'restricción: la copia queda en borrador para publicarla al levantarse' => ['restriccion', 'borrador'],
+    'cuenta vetada o eliminada: no se copia ni es una falla' => ['cuenta', null],
+    'suspendido: no se copia; la republica a mano al volver' => ['suspendido', null],
+]);

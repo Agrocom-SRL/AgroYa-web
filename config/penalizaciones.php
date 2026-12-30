@@ -36,8 +36,8 @@ return [
 
     /**
      * Reincidencia: puntos firmes en la ventana, por cuenta. Cada corte es el mínimo de puntos del nivel.
-     * `prioridad_baja` y `suspension` los decide el servidor; la suspensión la propone el sistema y la confirma un
-     * administrador (no es automática).
+     * `prioridad_baja` solo marca la insignia de cumplimiento bajo (ADR 0113: no cambia avisos ni orden). La suspensión la
+     * propone el sistema y la confirma un administrador (no es automática).
      */
     'reincidencia' => [
         'dias' => 90,

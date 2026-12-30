@@ -14,7 +14,7 @@
         :subtitle="__('flota.alta_manual.subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" />
         </x-slot:actions>
     </x-organisms.page-header>
 

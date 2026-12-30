@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
@@ -51,7 +52,7 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
-        'create_flo_drones_table',
+        'create_flo_drones_table', 'create_flo_dron_fotos_table',
         'create_flo_equipos_table',
         // F6 (#648): `create_neg_preferencias_table` arrastra `create_ntf_preferencias_avisos_table`
         // y su migraciÃ³n de silencio (ver Esquema::migrar()).
@@ -111,12 +112,12 @@ beforeEach(function () {
  *
  * @return array{0: int, 1: int} [proveedorId, operadorId]
  */
-function sfoIndependiente(int $usuarioId, string $razonSocial = 'Rosa Condori'): array
+function sfoIndependiente(int $usuarioId, string $nombre = 'Rosa Condori'): array
 {
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'razon_social' => $razonSocial,
-        'documento_fiscal' => (string) (7000000 + $usuarioId), 'telefono' => '+59170011223', 'estado' => 'aprobado',
+        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'nombre' => $nombre,
+        'telefono' => '+59170011223', 'estado' => 'aprobado',
         'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([
@@ -259,4 +260,18 @@ test('la ficha muestra la disponibilidad en un badge junto al nombre y las hectÃ
         ->assertSee(__('proveedores.operadores.seccion_notificaciones'))
         ->assertSee(__('solicitudes.cuentas.operador_no_disponible'))
         ->assertSee('12.5000 ha', false);
+});
+
+test('la ficha del operador muestra sus contactos de referencia junto a las tarjetas de sus drones', function () {
+    [$proveedorId, $operadorId] = sfoIndependiente(609, 'Dora Rocha');
+    app(GestionarContactosDeReferencia::class)->agregar(609, ['nombre' => 'Marta Villca', 'telefono' => '71112237']);
+    DB::table('flo_drones')->insert(['dueno_proveedor_id' => $proveedorId, 'operador_proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'panel', 'created_at' => now(), 'updated_at' => now()]);
+    sfoPermisos(['proveedores.operador.ver', 'proveedores.proveedor.ver', 'flota.dron.ver']);
+
+    $this->get("/panel/cuentas/operadores/{$operadorId}")
+        ->assertOk()
+        ->assertSee(__('seguridad.contactos_referencia.titulo'))
+        ->assertSee('Marta Villca')
+        ->assertSee('ag-tarjeta-relacion', false)
+        ->assertSee('DJI T40');
 });

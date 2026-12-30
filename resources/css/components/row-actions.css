@@ -203,3 +203,8 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+/* El texto de una acción de fila no se parte en dos líneas. */
+.ag-row-actions__visible .ag-row-action .ag-button {
+    white-space: nowrap;
+}

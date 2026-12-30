@@ -2,9 +2,14 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Indicadores\Contratos\IndicadoresDeCuentas;
+use App\Dominios\Indicadores\Contratos\RefrescoAlGuardar;
+use App\Dominios\Solicitudes\Aplicacion\AccionesParaElIndicador;
+use App\Dominios\Solicitudes\Aplicacion\DirectorioDeClientes;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeAvances;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
+use App\Dominios\Solicitudes\Aplicacion\EstadoDeClienteDesdeConducta;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
 use App\Dominios\Solicitudes\Aplicacion\ReenviarClienteSiEstaCompleto;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
@@ -19,6 +24,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaMapaDeSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
+use App\Dominios\Solicitudes\Contratos\LecturaParaPreferentes;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\LecturaTrabajosTerminados;
@@ -27,10 +33,13 @@ use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Contratos\RetencionDeAvances;
+use App\Dominios\Solicitudes\Contratos\TrabajosAbiertosDeEquipos;
+use App\Dominios\Solicitudes\Contratos\TrabajosParaPanel;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
-use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
+use App\Dominios\Solicitudes\Infraestructura\Console\RevisarNombresDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
@@ -45,12 +54,18 @@ final class SolicitudesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(EstadoDeClienteDesdeConducta::class, 'indicadores.estados');
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
+        $this->app->tag(DirectorioDeClientes::class, 'indicadores.directorios');
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeCliente::class, 'eliminacion.participantes');
         $this->app->tag(EliminacionDeAvances::class, 'eliminacion.participantes');
         $this->app->tag(EliminacionDeMotivosDeRescision::class, 'eliminacion.participantes');
 
+        $this->app->bind(TrabajosParaPanel::class, TrabajosParaPanelEloquent::class);
+        $this->app->bind(TrabajosAbiertosDeEquipos::class, TrabajosAbiertosDeEquiposEloquent::class);
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
+        $this->app->bind(LecturaParaPreferentes::class, LecturaParaPreferentesEloquent::class);
         $this->app->bind(LecturaCultivos::class, LecturaCultivosEloquent::class);
         $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);
         $this->app->bind(LecturaContextoSolicitudes::class, LecturaContextoSolicitudesEloquent::class);
@@ -77,6 +92,11 @@ final class SolicitudesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // El indicador (ADR 0111) marca las suspendidas: se recalcula cuando cambia el estado.
+        Cliente::saved(static function (Cliente $sujeto): void {
+            $id = $sujeto->id;
+            RefrescoAlGuardar::despues(static fn (IndicadoresDeCuentas $i) => $i->refrescarEntidad('cliente', $id));
+        });
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
 
         // ADR 0100, punto D.14: el cliente reenvía solo a revisión al completar sus documentos, igual que el
@@ -91,7 +111,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EvaluarClientesCommand::class, RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
+            $this->commands([RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class, RevisarNombresDeClientesCommand::class]);
         }
     }
 }

@@ -19,15 +19,21 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\CancelarComoProveedor;
 use App\Dominios\Negociacion\Aplicacion\ConsultarOfertas;
+use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\MercadoDeSolicitudes;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
+use App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
+use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
+use App\Dominios\Negociacion\Dominio\ReglaDePreferente;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\CompararOfertasRequest;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\ContraofertarRequest;
@@ -37,28 +43,38 @@ use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Aplicacion\GestionarContactosDeReferencia;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
+use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\VisibilidadDeContactosDeReferencia;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
+use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CambiarPrecioRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -102,12 +118,13 @@ function negMundo(): void
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
-        'create_neg_ofertas_table',
+        'crea_sec_contactos_referencia',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
+        'agrega_republicacion_a_sol_solicitudes_servicio',
         'create_flo_dron_fotos_table',
         'create_sol_terreno_fotos_table',
         'create_ntf_notificaciones_table',
@@ -125,7 +142,7 @@ function negMundo(): void
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     foreach ([1 => [NEG_CLIENTE, 'Cliente Ana', '70011122'], 2 => [NEG_OTRO_CLIENTE, 'Cliente Beto', '70033344']] as $id => [$usuario, $nombre, $telefono]) {
-        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     }
 
     DB::table('sol_terrenos')->insert([
@@ -134,6 +151,17 @@ function negMundo(): void
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    // Los equipos que citan las ofertas: de ellos sale qué trabajos tiene en marcha cada operador (ADR 0118).
+    DB::table('flo_equipos')->delete();
+    foreach ([7 => 70, 8 => 80] as $proveedor => $equipo) {
+        DB::table('flo_equipos')->insert(['id' => $equipo, 'proveedor_id' => $proveedor, 'operador_id' => $equipo + 1, 'dron_id' => $proveedor * 100, 'vigente_desde' => '2026-01-01', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [
             7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
@@ -457,16 +485,113 @@ test('el proveedor acepta la contraoferta del cliente y esa oferta adjudica', fu
         ->and(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('precio_ha_acordado'))->toEqual('112.5000');
 });
 
-test('el mismo equipo no se adjudica a dos solicitudes con fechas que se cruzan', function () {
-    negMundo();
-    negAdjudicada();
-    $segunda = negAbierta();
-    $oferta = negOfertar(NEG_TITULAR_7, $segunda);
+/** Adjudica al proveedor 7 un trabajo que empieza el 20 de enero. */
+function negTrabajoDelVeinte(?string $inicio = '2027-01-20'): int
+{
+    [$solicitud] = negAdjudicada();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['inicio_desde' => $inicio]);
 
-    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('equipo_no_disponible:409')
-        ->and($oferta->refresh()->estado->value)->toBe('vigente')
-        ->and(negEstado($segunda))->toBe('con_ofertas');
+    return $solicitud;
+}
+
+function negConFin(?string $fin): int
+{
+    $solicitud = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['ventana_desde' => $fin === null ? null : '2027-01-02', 'ventana_hasta' => $fin]);
+
+    return $solicitud;
+}
+
+test('con un trabajo en marcha solo se toma otro que termine más de 3 días antes de su inicio', function (?string $inicio, ?string $fin, bool $admite) {
+    negMundo();
+    negTrabajoDelVeinte($inicio);
+    $otra = negConFin($fin);
+
+    expect(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe($admite ? 'sin_error' : 'operador_con_trabajo:409')
+        // Otro operador no tiene esa limitación.
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $otra)))->toBe('sin_error');
+})->with([
+    'termina el 16' => ['2027-01-20', '2027-01-16', true],
+    'termina el 17' => ['2027-01-20', '2027-01-17', false],
+    'termina el 18' => ['2027-01-20', '2027-01-18', false],
+    'en marzo' => ['2027-01-20', '2027-03-10', false],
+    'el nuevo sin fecha' => ['2027-01-20', null, false],
+    'el primero sin fecha' => [null, '2027-01-02', false],
+]);
+
+test('terminar o rescindir libera al operador, y un reclamo posterior no lo ocupa', function (string $estado) {
+    negMundo();
+    $primera = negTrabajoDelVeinte();
+    $otra = negConFin('2027-03-10');
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->not->toBeNull(); // La cuenta 711 es el operador 71.
+
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['estado' => $estado]);
+
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->toBeNull()
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe('sin_error');
+})->with(['finalizada', 'cancelada', 'en_reclamo', 'calificada']);
+
+test('el trabajo en marcha y hasta cuándo se puede ofertar, con el inicio más próximo', function () {
+    negMundo();
+    $primera = negTrabajoDelVeinte();
+
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7))->toBe(['solicitud_id' => $primera, 'inicio' => '2027-01-20', 'puede_ofertar_hasta' => '2027-01-16']);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['inicio_desde' => '2026-12-11']);
+    expect(app(UnTrabajoALaVez::class)->de(NEG_OPERADOR_7)['puede_ofertar_hasta'])->toBeNull()
+        ->and(app(MercadoDeSolicitudes::class)->detalle(NEG_OPERADOR_7, negConFin('2027-03-10'))['puede_ofertar'])->toBeFalse()
+        ->and(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, negConFin('2027-03-10'))['puede_ofertar'])->toBeTrue();
 });
+
+test('cerrar un trato retira las demás ofertas del operador sin decirle al cliente por qué', function (string $quienCierra) {
+    negMundo();
+    $primera = negAbierta();
+    $segunda = negConFin('2027-03-10');
+    $ganadora = negOfertar(NEG_TITULAR_7, $primera, 'contraoferta', '118');
+    $otra = negOfertar(NEG_TITULAR_7, $segunda);
+    $ajena = negOfertar(NEG_TITULAR_8, $primera);
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['ventana_desde' => '2027-01-20', 'ventana_hasta' => '2027-01-25']);
+
+    if ($quienCierra === 'cliente') {
+        app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $ganadora->id);
+    } else {
+        [$respuesta] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $ganadora->id, '110', null, null);
+        app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $respuesta->id);
+    }
+
+    expect($otra->refresh()->estado->value)->toBe('retirada')
+        ->and($otra->no_disponible)->toBeTrue()
+        ->and($otra->motivo)->toBeNull()
+        ->and($ajena->refresh()->estado->value)->toBe('cerrada')
+        ->and($ajena->no_disponible)->toBeFalse()
+        ->and(negEstado($segunda))->toBe('abierta')
+        ->and(DB::table('cal_penalizaciones')->count())->toBe(0)
+        ->and(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id, '90', null, null)))->toBe('otra_parte_no_disponible:409');
+
+    $avisos = [];
+    Event::assertDispatched(AvisoDeNegociacion::class, function (AvisoDeNegociacion $aviso) use ($segunda, &$avisos): bool {
+        if ($aviso->solicitudId === $segunda && $aviso->tipo !== 'oferta_recibida') {
+            $avisos[] = $aviso;
+        }
+
+        return true;
+    });
+    expect($avisos)->toHaveCount(1)
+        ->and($avisos[0]->tipo)->toBe('operador_no_disponible')
+        ->and($avisos[0]->usuarios)->toBe([NEG_CLIENTE])
+        ->and(array_keys($avisos[0]->parametros))->toBe(['solicitud']);
+
+    // Lo que el cliente recibe de esa oferta no nombra el otro trabajo.
+    $visto = app(ConsultarOfertas::class)->una(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id);
+    expect($visto['no_disponible'])->toBeTrue()
+        ->and(array_column($visto, 'solicitud_id'))->not->toContain($primera)
+        ->and(json_encode($visto))->not->toContain('operador_con_trabajo')->not->toContain('en_marcha')->not->toContain('2027-01-2');
+
+    // Liberado, puede volver a ofertar sobre la misma solicitud.
+    DB::table('sol_solicitudes_servicio')->where('id', $primera)->update(['estado' => 'finalizada']);
+    expect(negOfertar(NEG_TITULAR_7, $segunda)->estado->value)->toBe('vigente');
+})->with(['cliente', 'proveedor']);
 
 test('rechazar la última oferta reabre la solicitud y el proveedor no vuelve a ofertar; retirar sí lo permite', function () {
     negMundo();
@@ -1109,6 +1234,25 @@ test('la justificación del precio tiene un máximo de 500 caracteres en todas l
     }
 });
 
+test('el comparador pone primero al equipo Agrocom sin decirlo (ADR 0119)', function () {
+    negMundo();
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'independiente', 'Proveedor Ocho', 'aprobado', esDeAgrocom: true),
+        ],
+        [],
+    ));
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '110');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '118');
+
+    $filas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+
+    expect(array_column($filas, 'proveedor_id'))->toBe([8, 7])
+        ->and(strtolower(json_encode($filas, JSON_THROW_ON_ERROR)))->not->toContain('agrocom');
+});
+
 test('el comparador ordena y filtra en el servidor sin exponer contacto', function () {
     negMundo();
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
@@ -1280,8 +1424,36 @@ test('una cuenta con suspensión confirmada no ofrece ni publica: 403 cuenta_res
     expect($rechazo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('cuenta_restringida')
         ->and($rechazo(fn () => negAbierta(usuario: NEG_CLIENTE)))->toBe('cuenta_restringida')
         ->and(Oferta::query()->count())->toBe(0)
-        // La otra cuenta del mismo proveedor y la del otro cliente no se ven afectadas: la suspensión es de la cuenta que rescindió.
-        ->and($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
+        // Mientras el cliente está sancionado su solicitud está oculta para los demás.
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404');
+
+    // La suspensión es de la cuenta que rescindió: levantada la del cliente, el otro proveedor oferta sin problema.
+    DB::table('cal_restriccion_resoluciones')->whereIn('restriccion_id', DB::table('cal_restricciones')->where('cuenta_usuario_id', NEG_CLIENTE)->pluck('id'))->delete();
+
+    expect($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
+});
+
+/** @return array<string, mixed> una penalización firme con `$puntos` puntos de reincidencia */
+function negPenalizacion(int $proveedorId, int $usuario, int $puntos): array
+{
+    return [
+        'solicitud_id' => 1, 'parte' => 'proveedor', 'cliente_id' => 1, 'proveedor_id' => $proveedorId, 'cuenta_usuario_id' => $usuario,
+        'autor_usuario_id' => $usuario, 'motivo' => 'Rescisión de prueba.', 'puntos' => $puntos, 'created_at' => now(), 'updated_at' => now(),
+    ];
+}
+
+test('los puntos por rescisión no bajan a un proveedor en el comparador (ADR 0113)', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '110');
+    $orden = fn (): array => array_map(fn (array $fila): int => $fila['proveedor_id'], app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud));
+    $antes = $orden();
+
+    DB::table('cal_penalizaciones')->insert(negPenalizacion(7, NEG_TITULAR_7, 6));
+
+    expect(app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud)[0]['proveedor']['cumplimiento']['nivel'])->toBe('bajo')
+        ->and($orden())->toBe($antes);
 });
 
 test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el del cliente', function () {
@@ -1352,7 +1524,7 @@ test('el mapa trae solo la primera foto del terreno como portada, sin datos del 
 
     foreach ($lista['items'] as $item) {
         expect($item['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo")->toContain('signature=')
-            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'razon_social']);
+            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'nombre']);
     }
 
     // Una sola ronda de consultas para cualquier cantidad de solicitudes: no crece con ellas.
@@ -1457,4 +1629,564 @@ test('un operador en espera conserva su negociación en curso: el cliente le adj
     app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
 
     expect(negEstado($solicitud))->toBe('adjudicada');
+});
+
+// ADR 0109: los contactos de referencia son datos de terceros y no salen antes de adjudicar.
+test('los contactos de referencia no viajan en el mercado, las ofertas ni el chat y aparecen solo al adjudicar', function () {
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table']);
+    $usuarioDelProveedor = (int) app(LecturaProveedores::class)->proveedor(7)->usuarioTitularId;
+    foreach ([NEG_CLIENTE => '+59176000001', $usuarioDelProveedor => '+59176000002'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => "Referencia {$telefono}", 'telefono' => $telefono]);
+    }
+
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+
+    $fila = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($fila);
+
+    $antes = json_encode([
+        app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, []),
+        app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $solicitud),
+        app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud),
+        app(ConsultarOfertas::class)->delProveedor(NEG_TITULAR_7),
+        (new SolicitudServicioResource($fila))->resolve(),
+    ], JSON_THROW_ON_ERROR);
+
+    expect($antes)->not->toContain('76000001')->not->toContain('76000002')
+        // El operador ni siquiera abre el chat antes de adjudicar.
+        ->and(negCodigo(fn () => app(Mensajeria::class)->listar(NEG_TITULAR_7, $solicitud, null, 50)))->toBe('solicitud_ajena:404');
+
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, (int) DB::table('neg_ofertas')->where('solicitud_id', $solicitud)->value('id'));
+
+    $adjudicada = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($adjudicada);
+    $servicio = app(LecturaServiciosDelProveedor::class)->delProveedor(7, [])[0];
+
+    expect($adjudicada->getAttributes()['contactos_del_operador'][0]['telefono'])->toBe('+59176000002')
+        ->and($servicio->contactosDeReferencia[0]['telefono'])->toBe('+59176000001');
+});
+
+test('los contactos de referencia solo se leen donde la regla de visibilidad lo permite', function () {
+    $lectores = collect(File::allFiles(app_path()))
+        ->filter(fn ($archivo): bool => str_contains($archivo->getContents(), 'LecturaContactosDeReferencia'))
+        ->map(fn ($archivo): string => $archivo->getFilename())->sort()->values()->all();
+
+    expect($lectores)->toEqualCanonicalizing([
+        'CompletarListadoDeSolicitudes.php',
+        'LecturaContactosDeReferencia.php',
+        'LecturaContactosDeReferenciaEloquent.php',
+        'LecturaServiciosDelProveedorEloquent.php',
+        // Las dos fichas del panel (la oficina los ve sin plazo).
+        'ClientesController.php',
+        'OperadoresController.php',
+        'SeguridadServiceProvider.php',
+    ]);
+});
+
+// Cuentas sancionadas (ADR 0058): suspendidas, dadas de baja o con restricción vigente.
+
+dataset('sanciones del proveedor', [
+    'restricción del titular' => [fn () => negSuspender(NEG_TITULAR_7)],
+    'restricción del operador del equipo' => [fn () => negSuspender(NEG_OPERADOR_7)],
+    'proveedor suspendido' => [fn () => negProveedorEn('suspendido')],
+    'proveedor de baja' => [fn () => negProveedorEn('baja')],
+]);
+
+dataset('sanciones del cliente', [
+    'restricción' => [fn () => negSuspender(NEG_CLIENTE)],
+    'cliente suspendido' => [fn () => negClienteEn('suspendido')],
+    'cliente de baja' => [fn () => negClienteEn('baja')],
+]);
+
+test('el cliente no acepta ni contraoferta a un operador sancionado, pero sí puede rechazar', function (Closure $sancionar) {
+    negMundo();
+    $oferta = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    $sancionar();
+
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id, '120', null, null)))->toBe('otra_parte_no_disponible:409')
+        ->and(app(Negociar::class)->rechazar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)->estado)->toBe(EstadoOferta::Rechazada);
+})->with('sanciones del proveedor');
+
+test('el operador no acepta ni contraoferta la contraoferta de un cliente sancionado, pero sí puede rechazar', function (Closure $sancionar) {
+    negMundo();
+    $primera = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    [$contra] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $primera->id, '110', null, null);
+    $sancionar();
+
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id)))->toBe('otra_parte_no_disponible:409')
+        ->and(negCodigo(fn () => app(Negociar::class)->contraofertar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id, '115', null, null)))->toBe('otra_parte_no_disponible:409')
+        ->and(app(Negociar::class)->rechazar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra->id)->estado)->toBe(EstadoOferta::Rechazada);
+})->with('sanciones del cliente');
+
+test('las solicitudes de un cliente sancionado salen del mercado y de los avisos, sin cancelarse', function (Closure $sancionar) {
+    negMundo();
+    $solicitud = negAbierta();
+    $negociada = negAbierta('130');
+    negOfertar(NEG_TITULAR_7, $negociada);
+    $para = new SolicitudParaAviso('80', Ubicaciones::DEPARTAMENTO, 'herbicida', false);
+    expect(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->not->toBe([]);
+
+    $sancionar();
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toBe([])
+        ->and(negCodigo(fn () => $mercado->detalle(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
+        ->and($mercado->detalle(NEG_TITULAR_7, $negociada)['id'])->toBe($negociada)
+        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
+        ->and(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->toBe([])
+        ->and(negEstado($solicitud))->toBe('abierta');
+
+    DB::table('cal_restriccion_resoluciones')->delete();
+    negClienteEn('aprobado');
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(2)
+        ->and(app(DestinatariosDeNuevaSolicitud::class)->ordenados($para, NEG_CLIENTE))->not->toBe([]);
+})->with('sanciones del cliente');
+
+test('un cliente sancionado no cambia el precio propuesto', function (Closure $sancionar, string $excepcion) {
+    negMundo();
+    $solicitud = negAbierta();
+    $sancionar();
+
+    expect(fn () => app(CambiarPrecioPropuesto::class)->ejecutar(NEG_CLIENTE, $solicitud, '140'))->toThrow($excepcion);
+})->with([
+    'restricción' => [fn () => negSuspender(NEG_CLIENTE), CuentaRestringida::class],
+    'suspendido' => [fn () => negClienteEn('suspendido'), CuentaNoAprobada::class],
+    'de baja' => [fn () => negClienteEn('baja'), CuentaNoAprobada::class],
+]);
+
+test('con restricción vigente no se mueve una solicitud publicada: ni editar ni republicar; los borradores sí se editan y cancelar sigue', function () {
+    negMundo();
+    $publicada = negAbierta();
+    $cancelada = negAbierta('130');
+    app(CancelarSolicitud::class)->porCliente(NEG_CLIENTE, $cancelada, 'Cambié de idea');
+    [$borrador] = app(CrearSolicitud::class)->ejecutar(NEG_CLIENTE, [
+        'uuid_cliente' => (string) Str::uuid(), 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida', 'hectareas_solicitadas' => '50',
+        'producto_indicado' => 'Glifosato', 'precio_ha_propuesto' => '100',
+    ]);
+    negSuspender(NEG_CLIENTE);
+
+    $restringida = function (callable $accion): ?string {
+        try {
+            $accion();
+        } catch (CuentaRestringida $excepcion) {
+            return $excepcion->cuerpo()['codigo'];
+        }
+
+        return null;
+    };
+    $editar = fn (int $id, array $datos) => app(EditarSolicitud::class)->ejecutar(NEG_CLIENTE, $id, $datos);
+
+    foreach ([
+        ['precio_ha_propuesto' => '150'],
+        ['hectareas_solicitadas' => '60'],
+        ['amplia_a_otros_departamentos' => true],
+        ['urgente' => true, 'fecha_limite' => '2026-12-22'],
+        ['observaciones' => 'otra'],
+    ] as $cambio) {
+        expect($restringida(fn () => $editar($publicada, $cambio)))->toBe('cuenta_restringida');
+    }
+
+    expect($editar($borrador->id, ['observaciones' => 'otra'])->observaciones)->toBe('otra')
+        ->and($restringida(fn () => app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada)))->toBe('cuenta_restringida')
+        ->and(DB::table('sol_solicitudes_servicio')->where('republicada_de_id', $cancelada)->value('estado'))->toBe('borrador');
+
+    app(CancelarSolicitud::class)->porCliente(NEG_CLIENTE, $publicada, 'Ya no lo necesito');
+    expect(negEstado($publicada))->toBe('cancelada');
+
+    // Levantada la sanción, el mismo reintento publica la copia que quedó.
+    DB::table('cal_restriccion_resoluciones')->delete();
+    [$copia] = app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada);
+    expect(negEstado($copia->id))->toBe('abierta');
+});
+
+function negOperadorEn(string $estado): void
+{
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado'),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado'),
+        ],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Operador Siete', $estado)],
+    ));
+}
+
+/** Dos negociaciones del proveedor 7: en una le toca responder al proveedor y la otra es una solicitud sin ofertar. */
+function negTurnoDelProveedor(): array
+{
+    $primera = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', '118');
+    [$contra] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $primera->id, '110', null, null);
+
+    return [$contra->id, negAbierta('130')];
+}
+
+test('la restricción de una cuenta del proveedor frena a la otra: no oferta, contraoferta ni acepta', function (int $restringida, int $actua) {
+    negMundo();
+    [$contra, $otra] = negTurnoDelProveedor();
+    negSuspender($restringida);
+    $negociar = app(Negociar::class);
+    // El operador restringido deja su equipo fuera; el titular restringido deja fuera al proveedor entero.
+    $alOfertar = $restringida === NEG_OPERADOR_7 ? 'equipo_no_apto:422' : 'proveedor_no_habilitado:403';
+
+    expect(negCodigo(fn () => negOfertar($actua, $otra)))->toBe($alOfertar)
+        ->and(negCodigo(fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, $actua, $contra, '115', null, null)))->toBe('proveedor_no_habilitado:403')
+        ->and(negCodigo(fn () => $negociar->aceptar(Negociar::LADO_PROVEEDOR, $actua, $contra)))->toBe('proveedor_no_habilitado:403')
+        ->and($negociar->rechazar(Negociar::LADO_PROVEEDOR, $actua, $contra)->estado)->toBe(EstadoOferta::Rechazada);
+})->with([
+    'titular restringido, actúa su operador' => [NEG_TITULAR_7, NEG_OPERADOR_7],
+    'operador restringido, actúa el titular' => [NEG_OPERADOR_7, NEG_TITULAR_7],
+]);
+
+test('el operador suspendido o de baja no oferta, contraoferta ni acepta, y nadie lo hace con su equipo', function (string $estado) {
+    negMundo();
+    [$contra, $otra] = negTurnoDelProveedor();
+    negOperadorEn($estado);
+    $negociar = app(Negociar::class);
+
+    foreach ([
+        fn () => negOfertar(NEG_OPERADOR_7, $otra),
+        fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, NEG_OPERADOR_7, $contra, '115', null, null),
+        fn () => $negociar->aceptar(Negociar::LADO_PROVEEDOR, NEG_OPERADOR_7, $contra),
+    ] as $accion) {
+        expect(negCompuerta($accion))->toBe(['codigo' => 'cuenta_no_aprobada', 'estado' => $estado]);
+    }
+
+    expect(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $otra)))->toBe('equipo_no_apto:422')
+        ->and(negCodigo(fn () => $negociar->contraofertar(Negociar::LADO_PROVEEDOR, NEG_TITULAR_7, $contra, '115', null, null)))->toBe('proveedor_no_habilitado:403');
+})->with(['suspendido', 'baja']);
+
+test('un cliente restringido no toca la propiedad ni las fotos de una solicitud publicada; las demás sí', function () {
+    negMundo();
+    Storage::fake('local');
+    negAbierta();
+    $terrenos = app(GestionarTerrenos::class);
+    $fotos = app(GestionarFotosDeTerreno::class);
+    $foto = $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('a.jpg'), null);
+    $libre = $terrenos->crear(NEG_CLIENTE, ['nombre' => 'Lote Sur', 'hectareas' => '10', 'cultivo' => 'Soya']);
+    negSuspender(NEG_CLIENTE);
+
+    expect(fn () => $terrenos->actualizar(NEG_CLIENTE, 1, ['nombre' => 'Otro']))->toThrow(CuentaRestringida::class)
+        ->and(fn () => $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('b.jpg'), null))->toThrow(CuentaRestringida::class)
+        ->and(fn () => $fotos->borrar(NEG_CLIENTE, 1, $foto->id))->toThrow(CuentaRestringida::class)
+        ->and($terrenos->actualizar(NEG_CLIENTE, $libre->id, ['nombre' => 'Lote Sur 2'])->nombre)->toBe('Lote Sur 2');
+
+    $suya = $fotos->subir(NEG_CLIENTE, $libre->id, UploadedFile::fake()->image('c.jpg'), null);
+    $fotos->borrar(NEG_CLIENTE, $libre->id, $suya->id);
+});
+
+test('en un trabajo ya adjudicado las dos partes sancionadas siguen conversando', function () {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+    negSuspender(NEG_CLIENTE);
+    negSuspender(NEG_TITULAR_7);
+    negClienteEn('suspendido');
+
+    $chat = app(Mensajeria::class);
+    $chat->enviar(NEG_CLIENTE, $solicitud, (string) Str::uuid(), 'Llego a las 7');
+    $chat->enviar(NEG_TITULAR_7, $solicitud, (string) Str::uuid(), 'De acuerdo');
+
+    expect(DB::table('neg_mensajes')->where('solicitud_id', $solicitud)->whereIn('texto', ['Llego a las 7', 'De acuerdo'])->count())->toBe(2);
+});
+
+/** Un trabajo adjudicado con un contacto de referencia en cada parte; devuelve el id de la solicitud. */
+function negConContactos(): int
+{
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table', 'create_rcl_reclamos_table']);
+    $usuarioDelProveedor = (int) app(LecturaProveedores::class)->proveedor(7)->usuarioTitularId;
+    foreach ([NEG_CLIENTE => '+59176000001', $usuarioDelProveedor => '+59176000002'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => 'Referencia', 'telefono' => $telefono]);
+    }
+
+    return negAdjudicada()[0];
+}
+
+/** @return array{0: int, 1: int} cuántos contactos ve el cliente y cuántos el proveedor. */
+function negContactosVisibles(int $solicitudId): array
+{
+    $delCliente = SolicitudServicio::query()->findOrFail($solicitudId);
+    app(CompletarListadoDeSolicitudes::class)->soloContactos($delCliente);
+    $servicio = app(LecturaServiciosDelProveedor::class)->delProveedor(7, [])[0];
+
+    // El teléfono principal no tiene plazo.
+    expect($servicio->contacto['telefono'])->not->toBeEmpty();
+
+    return [count($delCliente->getAttributes()['contactos_del_operador']), count($servicio->contactosDeReferencia)];
+}
+
+function negReclamo(int $solicitudId, string $estado, Carbon $resueltoEn): void
+{
+    DB::table('rcl_reclamos')->insert([
+        'solicitud_id' => $solicitudId, 'cliente_id' => 1, 'cliente_usuario_id' => NEG_CLIENTE, 'abierta_por_rol' => 'cliente',
+        'abierta_por_usuario_id' => NEG_CLIENTE, 'motivo' => 'acceso_negado', 'detalle' => 'x', 'monto_en_reclamo' => '1.00',
+        'estado' => $estado, 'created_at' => $resueltoEn, 'updated_at' => $resueltoEn,
+    ]);
+}
+
+test('los contactos de referencia se ven hasta 30 días después de cerrar el trabajo, en las dos direcciones', function (array $columnas, int $dias, int $visibles) {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(array_map(
+        fn ($valor) => $valor === 'fecha' ? Carbon::now()->subDays($dias) : $valor,
+        $columnas,
+    ));
+
+    expect(negContactosVisibles($solicitud))->toBe([$visibles, $visibles]);
+})->with([
+    'terminado hace 29 días' => [['estado' => 'finalizada', 'finalizada_en' => 'fecha'], 29, 1],
+    'terminado hace 31 días' => [['estado' => 'finalizada', 'finalizada_en' => 'fecha'], 31, 0],
+    'rescindido hace 29 días' => [['estado' => 'cancelada', 'rescindida_por' => 'cliente', 'rescindida_en' => 'fecha'], 29, 1],
+    'rescindido hace 31 días' => [['estado' => 'cancelada', 'rescindida_por' => 'cliente', 'rescindida_en' => 'fecha'], 31, 0],
+    'en curso desde hace mucho' => [['estado' => 'en_ejecucion'], 200, 1],
+    'terminado sin ninguna fecha' => [['estado' => 'finalizada', 'finalizada_en' => null], 0, 0],
+]);
+
+test('con un reclamo, el plazo se cuenta desde que se resuelve', function () {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'en_reclamo', 'finalizada_en' => Carbon::now()->subDays(90)]);
+    negReclamo($solicitud, 'en_revision', Carbon::now()->subDays(80));
+
+    expect(negContactosVisibles($solicitud))->toBe([1, 1]);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'finalizada']);
+    DB::table('rcl_reclamos')->update(['estado' => 'resuelta', 'updated_at' => Carbon::now()->subDays(29)]);
+    expect(negContactosVisibles($solicitud))->toBe([1, 1]);
+
+    DB::table('rcl_reclamos')->update(['updated_at' => Carbon::now()->subDays(31)]);
+    expect(negContactosVisibles($solicitud))->toBe([0, 0]);
+});
+
+test('saber qué trabajos vencieron no hace una consulta por trabajo', function () {
+    $solicitud = negConContactos();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'finalizada', 'finalizada_en' => null]);
+    $una = SolicitudServicio::query()->findOrFail($solicitud);
+    $muchas = collect(range(1, 5))->map(function (int $id) use ($una): SolicitudServicio {
+        $copia = clone $una;
+        $copia->id = 1000 + $id;
+
+        return $copia;
+    });
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    app(VisibilidadDeContactosDeReferencia::class)->vencidas($muchas);
+    $consultas = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($consultas)->toBe(3);
+});
+
+// ADR 0115: en un `tercero` el cliente ve a quien opera, nunca el teléfono, los contactos ni la foto del titular.
+test('en un tercero el cliente recibe los datos del operador y ninguno de la persona titular', function () {
+    negMundo();
+    Esquema::migrar(['create_sec_usuarios_table', 'create_cal_calificaciones_table']);
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [7 => new DatosProveedor(7, NEG_TITULAR_7, 'tercero', 'Persona Titular', 'aprobado', telefono: '+59176000777')],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Persona Operadora', 'aprobado', telefono: '+59176000888')],
+    ));
+    app()->instance(FotosDePerfil::class, new class implements FotosDePerfil
+    {
+        public function urlDe(int $usuarioId): ?string
+        {
+            return "/foto/{$usuarioId}";
+        }
+    });
+    foreach ([NEG_TITULAR_7 => '+59176000701', NEG_OPERADOR_7 => '+59176000711'] as $usuarioId => $telefono) {
+        app(GestionarContactosDeReferencia::class)->agregar($usuarioId, ['nombre' => "Referencia {$telefono}", 'telefono' => $telefono]);
+    }
+
+    $solicitud = negAbierta();
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    $ofertas = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
+
+    $fila = SolicitudServicio::query()->findOrFail($solicitud);
+    app(CompletarListadoDeSolicitudes::class)->ejecutar([$fila]);
+    $listado = $fila->getAttributes();
+
+    expect($listado['oferta_adjudicada']['proveedor_nombre'])->toBe('Persona Operadora')
+        ->and($listado['oferta_adjudicada']['proveedor_telefono'])->toBe('+59176000888')
+        ->and(array_column($listado['contactos_del_operador'], 'telefono'))->toBe(['+59176000711'])
+        ->and(json_encode([$ofertas, $listado]))->not->toContain('Persona Titular')->not->toContain('76000777')
+        ->not->toContain('76000701')->not->toContain('/foto/'.NEG_TITULAR_7);
+});
+
+/*
+ * Solicitudes preferentes (ADR 0120). El proveedor 7 es del equipo (cuentas 701 y 711) y el 8 es independiente (702). La solicitud
+ * (80 ha en la provincia del catálogo) cumple dos criterios.
+ */
+function negEquipo(string $disponibilidad = 'disponible', bool $encendida = true, int $operador = NEG_OPERADOR_7): void
+{
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', disponibilidad: $disponibilidad, esDeAgrocom: true),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado'),
+        ],
+        [71 => new DatosOperador(71, 7, $operador, 'Operador Siete', 'aprobado', disponibilidad: $disponibilidad)],
+    ));
+    config([
+        'negociacion.preferentes.encendida' => $encendida ? '1' : '0',
+        'negociacion.preferentes.criterios_exigidos' => 2,
+        'negociacion.preferentes.hectareas_minimas' => '80',
+        'negociacion.preferentes.provincias' => json_encode([Ubicaciones::PROVINCIA]),
+    ]);
+}
+
+function negAvisar(int $solicitud): void
+{
+    app(OleadasDeAvisos::class)->abrirCiclo(new SolicitudAbierta($solicitud, 1, NEG_CLIENTE, '80.0000', '125.0000', 'herbicida', Ubicaciones::DEPARTAMENTO));
+}
+
+/** @return list<int> */
+function negAvisados(int $solicitud): array
+{
+    return DB::table('neg_solicitud_avisos')->where('solicitud_id', $solicitud)->orderBy('usuario_id')->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all();
+}
+
+/** @return array{lista: int, detalle: string, oferta: string} lo que ve y puede el independiente. */
+function negIndependiente(int $solicitud): array
+{
+    return [
+        'lista' => count(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items']),
+        'detalle' => negCodigo(fn () => app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, $solicitud)),
+        'oferta' => negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)),
+    ];
+}
+
+const NEG_OCULTA = ['lista' => 0, 'detalle' => 'solicitud_ajena:404', 'oferta' => 'solicitud_ajena:404'];
+const NEG_VISIBLE = ['lista' => 1, 'detalle' => 'sin_error', 'oferta' => 'sin_error'];
+
+test('preferente: cada criterio cuenta por separado, un nulo no cumple y lo no configurado no cuenta', function (ReglaDePreferente $regla, array $datos, bool $esperado) {
+    expect($regla->esPreferente(...$datos))->toBe($esperado);
+})->with([
+    'hectáreas iguales al mínimo' => [new ReglaDePreferente(1, hectareasMinimas: '80'), ['80.0000', null, null, null], true],
+    'hectáreas por debajo' => [new ReglaDePreferente(1, hectareasMinimas: '80'), ['79.9999', null, null, null], false],
+    'sin hectáreas' => [new ReglaDePreferente(1, hectareasMinimas: '80'), [null, null, null, null], false],
+    'limpieza' => [new ReglaDePreferente(1, limpiezas: ['limpio']), [null, 'limpio', null, null], true],
+    'limpieza nula' => [new ReglaDePreferente(1, limpiezas: ['limpio']), ['500', null, 'Soya', '0701'], false],
+    'cultivo sin mayúsculas ni espacios' => [new ReglaDePreferente(1, cultivos: ['Caña de azúcar']), [null, null, '  CAÑA  de  Azúcar ', null], true],
+    'cultivo nulo' => [new ReglaDePreferente(1, cultivos: ['Soya']), ['500', 'limpio', null, '0701'], false],
+    'provincia' => [new ReglaDePreferente(1, provincias: ['0701']), [null, null, null, '0701'], true],
+    'provincia nula' => [new ReglaDePreferente(1, provincias: ['0701']), ['500', 'limpio', 'Soya', null], false],
+    'faltan criterios configurados' => [new ReglaDePreferente(3, hectareasMinimas: '1', provincias: ['0701']), ['500', 'limpio', 'Soya', '0701'], false],
+    'tres de cuatro' => [new ReglaDePreferente(3, '1', ['limpio'], ['Soya'], ['0701']), ['500', 'limpio', 'Soya', '0999'], true],
+]);
+
+test('reserva apagada: se avisa y se ve como siempre, sin registrar nada', function () {
+    negMundo();
+    negEquipo(encendida: false);
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->count())->toBe(0)
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('mientras dura la reserva solo el equipo la recibe, la ve y oferta; a los 30 minutos se abre aunque el programador se atrase', function () {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    $publicada = DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('publicada_en');
+    negAvisar($solicitud);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:29:00'));
+    app(OleadasDeAvisos::class)->avanzar();
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_OPERADOR_7])
+        ->and(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(1)
+        ->and(negIndependiente($solicitud))->toBe(NEG_OCULTA)
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('publicada_en'))->toBe($publicada);
+
+    // Cambiar la configuración no altera la que está en curso.
+    config(['negociacion.preferentes.encendida' => '0', 'negociacion.preferentes.minutos' => 5]);
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:30:00'));
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(1);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:31:00'));
+    expect(app(OleadasDeAvisos::class)->avanzar()['anillos'])->toBe(1)
+        ->and(app(OleadasDeAvisos::class)->avanzar()['anillos'])->toBe(0)
+        ->and(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe('vencida')
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('si todo el equipo la omite, se abre y el anillo siguiente sale enseguida', function () {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    app(RegistroDeAvisos::class)->omitir(NEG_TITULAR_7, $solicitud);
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_OPERADOR_7]);
+
+    app(RegistroDeAvisos::class)->omitir(NEG_OPERADOR_7, $solicitud);
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe('omitida')
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('se abre si el equipo ya no puede tomarla o si el cliente la marca urgente', function (string $caso, string $motivo) {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    if ($caso === 'ocupado') {
+        negEquipo('ocupado');
+    } else {
+        DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['urgente' => true]);
+    }
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+
+    expect(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe($motivo)
+        ->and(negAvisados($solicitud))->toContain(NEG_TITULAR_8)
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+})->with([['ocupado', 'sin_equipo'], ['urgente', 'urgente']]);
+
+test('no se reserva una urgente, una relanzada ni una sin nadie del equipo que pueda tomarla', function (string $caso) {
+    negMundo();
+    negEquipo($caso === 'equipo ocupado' ? 'ocupado' : 'disponible');
+    $solicitud = negAbierta();
+
+    if ($caso === 'urgente') {
+        DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['urgente' => true]);
+    }
+    if ($caso === 'relanzada') {
+        app(RegistroDeAvisos::class)->registrar($solicitud, [NEG_TITULAR_8]);
+    }
+    if ($caso === 'equipo con otro trabajo') {
+        // Un trabajo en marcha sin fecha no deja tomar ningún otro (ADR 0118).
+        // La cuenta del equipo es la de quien opera.
+        negEquipo(operador: NEG_TITULAR_7);
+        $otra = negAbierta();
+        DB::table('sol_solicitudes_servicio')->where('id', $otra)->update(['estado' => 'adjudicada', 'equipo_id' => 70, 'proveedor_id' => 7, 'ventana_desde' => null, 'ventana_hasta' => null]);
+    }
+    negAvisar($solicitud);
+
+    expect(DB::table('neg_reservas')->count())->toBe(0)
+        ->and(negAvisados($solicitud))->toContain(NEG_TITULAR_8);
+})->with(['urgente', 'relanzada', 'equipo ocupado', 'equipo con otro trabajo']);
+
+test('quien ya negociaba la sigue viendo durante la reserva, y el cliente puede cerrar trato', function () {
+    negMundo();
+    negEquipo(encendida: false);
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_8, $solicitud);
+    config(['negociacion.preferentes.encendida' => '1']);
+    negAvisar($solicitud);
+
+    expect(DB::table('neg_reservas')->count())->toBe(1)
+        ->and(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(1)
+        ->and(negCodigo(fn () => app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, $solicitud)))->toBe('sin_error');
+
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud);
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('sin_error');
 });

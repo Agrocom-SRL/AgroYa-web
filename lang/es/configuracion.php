@@ -12,6 +12,7 @@ return [
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
     'grupo_oleadas' => 'Oleadas de avisos',
+    'grupo_preferentes' => 'Solicitudes preferentes',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
@@ -38,10 +39,19 @@ return [
         'correo.password' => 'Contraseña de aplicación',
         'correo.remitente' => 'Correo de Gmail del remitente',
         'correo.remitente_nombre' => 'Nombre visible del remitente',
+        'correo.avisos_activos' => 'Enviar los avisos del sistema por correo',
+        'correo.avisos_destinatarios' => 'Correos que reciben los avisos del sistema',
         'oleadas.minutos_normal' => 'Minutos entre anillos, solicitud normal',
         'oleadas.minutos_urgente' => 'Minutos entre anillos, solicitud urgente',
         'oleadas.tamano_anillo' => 'Cuentas por anillo',
         'oleadas.horas_en_visto' => 'Horas sin respuesta para «en visto»',
+        'preferentes.encendida' => 'Solicitudes preferentes encendidas',
+        'preferentes.minutos' => 'Minutos de prioridad',
+        'preferentes.criterios_exigidos' => 'Criterios exigidos',
+        'preferentes.hectareas_minimas' => 'Hectáreas mínimas',
+        'preferentes.limpiezas' => 'Limpiezas admitidas',
+        'preferentes.cultivos' => 'Cultivos',
+        'preferentes.provincias' => 'Provincias',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).
@@ -53,6 +63,11 @@ return [
     // Pestaña Correo: el servidor que envía los códigos de verificación y los enlaces para recuperar el acceso.
     'correo' => [
         'ayuda_password' => 'No es la contraseña de tu correo. Déjala vacía para conservar la guardada; para cambiarla, escribe la nueva completa.',
+        'ayuda_avisos' => 'Uno o varios, separados por comas. Si lo dejas vacío, llegan a los administradores activos.',
+        'sin_destinatarios' => 'Nadie está recibiendo los avisos: agrega un correo.',
+        'avisos_si' => 'Activados',
+        'avisos_no' => 'Desactivados',
+        'destinatarios_invalidos' => 'Escribe correos válidos separados por comas.',
         'ayuda_remitente' => 'La cuenta de Gmail o de Google Workspace que envía los correos: con ella se inicia sesión y es la dirección que ve quien los recibe.',
         'password_guardada' => 'Guardada',
         'prueba_ayuda' => 'Guarda los cambios y luego envía un correo de prueba a la dirección de tu cuenta.',

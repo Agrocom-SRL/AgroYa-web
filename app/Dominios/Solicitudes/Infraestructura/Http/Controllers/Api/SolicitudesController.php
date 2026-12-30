@@ -92,7 +92,6 @@ final class SolicitudesController
                 properties: [
                     new OA\Property(property: 'uuid_cliente', type: 'string', format: 'uuid'),
                     new OA\Property(property: 'terreno_id', type: 'integer', example: 12),
-                    new OA\Property(property: 'contacto_id', description: 'Contacto de referencia (uno de `GET /api/clientes/mi/contactos`). Opcional: una empresa que no elige usa su contacto principal.', type: 'integer', nullable: true, example: 7),
                     new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
                     new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '80'),
                     new OA\Property(property: 'cultivo', type: 'string', nullable: true),
@@ -109,6 +108,7 @@ final class SolicitudesController
                     new OA\Property(property: 'amplia_a_otros_departamentos', description: 'Abre la solicitud a operadores de otros departamentos. Por defecto false.', type: 'boolean', nullable: true),
                     new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                     new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true),
+                    new OA\Property(property: 'detalle_hectareas', description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.', type: 'string', maxLength: 500, nullable: true),
                     new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                     new OA\Property(property: 'precio_ha_propuesto', type: 'string', nullable: true, example: '125'),
                     new OA\Property(property: 'justificacion_precio', description: 'Opcional, hasta 500 caracteres: por qué propones ese precio. Lo ve el proveedor.', type: 'string', nullable: true),
@@ -123,7 +123,7 @@ final class SolicitudesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
             new OA\Response(response: 404, description: 'El terreno no existe o es de otro cliente.'),
-            new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(CrearSolicitudRequest $request): JsonResponse
@@ -136,7 +136,7 @@ final class SolicitudesController
             return RechazoDeDominio::respuesta($excepcion);
         }
 
-        $solicitud->load(['terreno', 'contacto', 'historial']);
+        $solicitud->load(['terreno', 'historial']);
 
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)], $creada ? 201 : 200);
     }
@@ -223,6 +223,7 @@ final class SolicitudesController
         try {
             $solicitud = $this->obtener->ejecutar($this->usuarioId(), $id);
             $this->completar->soloCalificacion([$solicitud]);
+            $this->completar->soloContactos($solicitud);
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }
@@ -261,6 +262,7 @@ final class SolicitudesController
                 new OA\Property(property: 'amplia_a_otros_departamentos', type: 'boolean'),
                 new OA\Property(property: 'limpieza', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                 new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). Cambio menor: no cierra las ofertas vigentes.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true),
+                new OA\Property(property: 'detalle_hectareas', description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.', type: 'string', maxLength: 500, nullable: true),
                 new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                 new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '130'),
                 new OA\Property(property: 'justificacion_precio', type: 'string', nullable: true),
@@ -271,11 +273,11 @@ final class SolicitudesController
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.',
+                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno e historial.',
                 content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object'),
             ),
             new OA\Response(response: 401, description: 'Sin token de dispositivo.'),
-            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
+            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente con restricción vigente que edita una solicitud publicada: `cuenta_restringida`.'),
             new OA\Response(response: 404, description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'),
             new OA\Response(response: 409, description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
@@ -380,10 +382,10 @@ final class SolicitudesController
             new OA\Response(response: 200, description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 201, description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada o con restricción vigente (`cuenta_restringida`) queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 409, description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function republicar(Request $request, int $id): JsonResponse
@@ -454,7 +456,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud con el precio nuevo.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente sancionado: `cuenta_no_aprobada` (suspendida o de baja) o `cuenta_restringida`.'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Precio inválido o la solicitud ya no admite el cambio.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -475,7 +477,7 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/rescindir',
         operationId: 'rescindirSolicitud',
-        description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
+        description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto: 2 y 2). `iniciada` (3 y 3) solo queda para trabajos anteriores marcados como iniciados. Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
             .'Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.',
         summary: 'Rescindir un servicio adjudicado o en ejecución',
         security: [['tokenDispositivo' => []]],

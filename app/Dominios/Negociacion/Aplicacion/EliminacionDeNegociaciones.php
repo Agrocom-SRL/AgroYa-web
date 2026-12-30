@@ -3,11 +3,13 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\ImpideEliminacionPorOficina;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +22,14 @@ use Illuminate\Support\Facades\DB;
  * la conversación de la contraparte no pierda el orden. Las ofertas, el precio acordado y los mensajes de la contraparte se
  * conservan hasta la retención del servicio (ADR 0047, punto 9, {@see PurgarRetencionDeServicios}).
  */
-final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
+final class EliminacionDeNegociaciones implements ImpideEliminacionPorOficina, ParticipanteDeEliminacion
 {
-    public function __construct(
+    public function __construct(private readonly RedactarAvisosDelProveedor $avisos,
         private readonly Negociar $negociar,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaServicios $servicios,
         private readonly AlmacenDeMedios $almacen,
+        private readonly AlcanceDelIntegrante $alcance,
     ) {}
 
     public function impedimentos(int $usuarioId): array
@@ -40,6 +43,8 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         $solicitudes = Oferta::query()
             ->where('proveedor_id', $proveedor->id)
             ->where('estado', EstadoOferta::Aceptada->value)
+            ->get()
+            ->filter(fn (Oferta $oferta): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $oferta->equipo_id, $oferta->solicitud_id))
             ->pluck('solicitud_id');
 
         foreach ($solicitudes as $solicitudId) {
@@ -51,6 +56,17 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         }
 
         return [];
+    }
+
+    public function impedimentosDeOficina(int $usuarioId): array
+    {
+        $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
+        $vigentes = $proveedor === null ? collect() : Oferta::query()->where('proveedor_id', $proveedor->id)
+            ->where('estado', EstadoOferta::Vigente->value)->orderBy('solicitud_id')->get()
+            ->filter(fn (Oferta $oferta): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $oferta->equipo_id, $oferta->solicitud_id))
+            ->pluck('solicitud_id')->unique();
+
+        return $vigentes->isEmpty() ? [] : ['oferta_vigente:#'.$vigentes->implode(', #')];
     }
 
     public function alSolicitar(int $usuarioId): void
@@ -65,6 +81,7 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
             ->where('proveedor_id', $proveedor->id)
             ->where('estado', EstadoOferta::Vigente->value)
             ->get()
+            ->filter(fn (Oferta $oferta): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $oferta->equipo_id, $oferta->solicitud_id))
             ->each(function (Oferta $oferta) use ($usuarioId): void {
                 try {
                     $oferta->autor === Negociar::LADO_PROVEEDOR
@@ -78,6 +95,8 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
+        $this->avisos->ejecutar($usuarioId);
+
         $tabla = (new Mensaje)->getTable();
         $borrado = __('seguridad.eliminacion.mensaje_borrado');
 

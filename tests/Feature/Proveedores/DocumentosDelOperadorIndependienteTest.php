@@ -112,12 +112,12 @@ function fdiEntrar(object $prueba, SecUser $cuenta, string $rol): void
 }
 
 /** Proveedor independiente `pendiente`, con su único operador (el titular), también `pendiente`. */
-function fdiIndependientePendiente(int $usuarioId = 701, string $razonSocial = 'Juana Mamani'): array
+function fdiIndependientePendiente(int $usuarioId = 701, string $nombre = 'Juana Mamani'): array
 {
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'razon_social' => $razonSocial,
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente',
+        'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'nombre' => $nombre,
+        'telefono' => '+59170099887', 'estado' => 'pendiente',
         'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([
@@ -129,12 +129,12 @@ function fdiIndependientePendiente(int $usuarioId = 701, string $razonSocial = '
 }
 
 /** Empresa (tercero) pendiente, con un operador vinculado — no tiene fila de proveedor propia. */
-function fdiEmpresaConOperador(int $usuarioIdOperador = 801, string $razonSocial = 'Fumigaciones Oriente SRL'): array
+function fdiEmpresaConOperador(int $usuarioIdOperador = 801, string $nombre = 'Fumigaciones Oriente SRL'): array
 {
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
-        'usuario_titular_id' => null, 'tipo' => 'tercero', 'razon_social' => $razonSocial,
-        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => 'aprobado', 'aprobado_en' => $ahora,
+        'usuario_titular_id' => null, 'tipo' => 'tercero', 'nombre' => $nombre,
+        'telefono' => null, 'estado' => 'aprobado', 'aprobado_en' => $ahora,
         'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([

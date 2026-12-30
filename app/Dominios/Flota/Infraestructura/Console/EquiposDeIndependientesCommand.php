@@ -65,7 +65,7 @@ final class EquiposDeIndependientesCommand extends Command
             }
 
             if ($simular) {
-                $this->line("Armaría el equipo de «{$proveedor->razonSocial}» (proveedor #{$proveedor->id}) con el dron #{$dron->id}.");
+                $this->line("Armaría el equipo de «{$proveedor->nombre}» (proveedor #{$proveedor->id}) con el dron #{$dron->id}.");
                 $armados++;
 
                 continue;
@@ -79,10 +79,10 @@ final class EquiposDeIndependientesCommand extends Command
                 ->exists();
 
             if ($quedoVinculado) {
-                $this->info("Equipo armado para «{$proveedor->razonSocial}» (proveedor #{$proveedor->id}), dron #{$dron->id}.");
+                $this->info("Equipo armado para «{$proveedor->nombre}» (proveedor #{$proveedor->id}), dron #{$dron->id}.");
                 $armados++;
             } else {
-                $this->warn("No se armó el equipo de «{$proveedor->razonSocial}» (proveedor #{$proveedor->id}), dron #{$dron->id}: su operador ya está en otro equipo abierto, queda para decidir a mano.");
+                $this->warn("No se armó el equipo de «{$proveedor->nombre}» (proveedor #{$proveedor->id}), dron #{$dron->id}: su operador ya está en otro equipo abierto, queda para decidir a mano.");
                 $pendientesDeDecision++;
             }
         }

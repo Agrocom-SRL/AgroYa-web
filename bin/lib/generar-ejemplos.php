@@ -294,7 +294,6 @@ try {
         'nombre_dispositivo' => 'Celular del cliente',
         ...$aceptacion,
     ];
-    registrar('clientes-registro-version-vieja', 'registrarClientePorCelular', 'La app mostró una versión vieja de los términos: no se crea nada, no se gasta el token y responde `version_legal_desactualizada` con las vigentes.', 'POST', '/api/clientes/registro-por-celular', [...$registroCliente, 'acepta_terminos_version' => '2025-1'], null, 422);
     registrar('clientes-registro-sin-mayoria', 'registrarClientePorCelular', 'Validación: falta el celular y la declaración de mayoría de edad no es `true`.', 'POST', '/api/clientes/registro-por-celular', [...array_diff_key($registroCliente, ['telefono' => true]), 'mayor_de_edad' => false], null, 422);
     [$estadoCliente, $emision] = registrar('clientes-registro-por-celular', 'registrarClientePorCelular', 'Autorregistro del cliente con el correo verificado: la cuenta nace `pendiente`, guarda la constancia legal y abre la sesión del dispositivo (el token se muestra una sola vez).', 'POST', '/api/clientes/registro-por-celular', $registroCliente, null, 201);
     if ($estadoCliente !== 201) {
@@ -309,25 +308,19 @@ try {
     registrar('cuenta-mis-datos-editar-correo-unico-verificado', 'editarMisDatos', 'El correo es el único contacto verificado de la cuenta (ADR 0089): no se cambia por este medio y responde 422 `ultimo_contacto_verificado`.', 'PATCH', '/api/cuenta/mis-datos', ['correo_respaldo' => 'rosario.antelo@example.com'], $tokenCliente, 422);
     registrar('cuenta-mis-datos-editar-no-editable', 'editarMisDatos', 'Un dato que no se edita por este medio (aquí el teléfono) responde 422 con su motivo.', 'PATCH', '/api/cuenta/mis-datos', ['telefono' => '+59170000000'], $tokenCliente, 422);
     registrar('clientes-mi', 'verMiCliente', 'Perfil del cliente de la cuenta.', 'GET', '/api/clientes/mi', null, $tokenCliente, 200);
-    [, $contactos] = registrar('contactos-lista', 'listarMisContactos', 'Contactos de referencia vigentes del cliente, el principal primero.', 'GET', '/api/clientes/mi/contactos', null, $tokenCliente, 200);
-    registrar('contactos-pagina', 'listarMisContactos', 'Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/clientes/mi/contactos?limite=1', null, $tokenCliente, 200);
-    $contactoElegidoId = $contactos['contactos'][1]['id'] ?? ($contactos['contactos'][0]['id'] ?? null);
-    [, $contactoNuevo] = registrar('contactos-agregar', 'agregarContacto', 'Agrega una persona de referencia; el primer contacto de un cliente queda como principal.', 'POST', '/api/clientes/mi/contactos', [
-        'nombre' => 'Elena Chávez Soliz', 'telefono' => '+591 70011223', 'cargo' => 'Administradora',
-    ], $tokenCliente, 201);
-    registrar('contactos-agregar-invalido', 'agregarContacto', 'Validación: faltan el nombre y el teléfono.', 'POST', '/api/clientes/mi/contactos', [
-        'cargo' => 'Administradora',
-    ], $tokenCliente, 422);
-    $contactoNuevoId = $contactoNuevo['contacto']['id'] ?? null;
-    if ($contactoNuevoId !== null) {
-        registrar('contactos-actualizar', 'actualizarContacto', 'Corrige un contacto propio; marcarlo principal releva al anterior.', 'PUT', "/api/clientes/mi/contactos/{$contactoNuevoId}", [
-            'nombre' => 'Elena Chávez Soliz', 'telefono' => '+591 70011224', 'cargo' => 'Administradora general', 'es_principal' => false,
-        ], $tokenCliente, 200);
-        registrar('contactos-baja', 'darDeBajaContacto', 'Baja lógica de un contacto propio; las solicitudes ya creadas conservan a la persona elegida.', 'DELETE', "/api/clientes/mi/contactos/{$contactoNuevoId}", null, $tokenCliente, 204);
+    $ruta = '/api/cuenta/contactos';
+    [, $contactoNuevo] = registrar('contactos-agregar', 'agregarContactoDeReferencia', 'Agrega un número de referencia; se guarda en E.164.', 'POST', $ruta, ['nombre' => 'Elena Chávez Soliz', 'telefono' => '70011223'], $tokenCliente, 201);
+    registrar('contactos-repetido', 'agregarContactoDeReferencia', 'El mismo número no se repite en la cuenta: `contacto_repetido`.', 'POST', $ruta, ['nombre' => 'Elena', 'telefono' => '+591 70011223'], $tokenCliente, 422);
+    registrar('contactos-agregar-invalido', 'agregarContactoDeReferencia', 'Validación: faltan el nombre y el número.', 'POST', $ruta, [], $tokenCliente, 422);
+    registrar('contactos-lista', 'listarContactosDeReferencia', 'Mis contactos y el máximo por cuenta.', 'GET', $ruta, null, $tokenCliente, 200);
+    $contactoId = $contactoNuevo['contacto']['id'] ?? 0;
+    registrar('contactos-actualizar', 'editarContactoDeReferencia', 'Corrige un contacto propio.', 'PUT', "{$ruta}/{$contactoId}", ['nombre' => 'Elena Chávez Soliz', 'telefono' => '+591 70011224'], $tokenCliente, 200);
+    foreach (range(2, 5) as $n) {
+        registrar('contactos-agregar', 'agregarContactoDeReferencia', 'Agrega un número de referencia; se guarda en E.164.', 'POST', $ruta, ['nombre' => "Ayudante {$n}", 'telefono' => "7001130{$n}"], $tokenCliente, 201);
     }
-    registrar('contactos-ajeno', 'actualizarContacto', 'Un id que no es del cliente responde 404, nunca 403 (invariante 5).', 'PUT', '/api/clientes/mi/contactos/999999', [
-        'nombre' => 'Otra persona', 'telefono' => '+591 70011225',
-    ], $tokenCliente, 404);
+    registrar('contactos-limite', 'agregarContactoDeReferencia', 'El sexto se rechaza: `limite_de_contactos`.', 'POST', $ruta, ['nombre' => 'Sexto', 'telefono' => '70011399'], $tokenCliente, 422);
+    registrar('contactos-baja', 'eliminarContactoDeReferencia', 'Elimina un contacto propio.', 'DELETE', "{$ruta}/{$contactoId}", null, $tokenCliente, 204);
+    registrar('contactos-ajeno', 'editarContactoDeReferencia', 'Un id de otra cuenta responde 404 (invariante 5).', 'PUT', "{$ruta}/999999", ['nombre' => 'Otra persona', 'telefono' => '70011225'], $tokenCliente, 404);
     registrar('catalogos-ubicaciones', 'listarUbicaciones', 'Catálogo oficial de departamentos y provincias de Bolivia con su código del INE; sin token, de solo lectura.', 'GET', '/api/catalogos/ubicaciones', null, null, 200);
     registrar('medios-limites', 'verLimitesDeMedios', 'Cuántos archivos multimedia admite cada entidad (config/medios.php): la app avisa antes de subir; el servidor responde 422 al pasarse.', 'GET', '/api/medios/limites', null, $tokenCliente, 200);
     registrar('catalogos-productos', 'listarCatalogoDeProductos', 'Productos por tipo de insumo (HU-79), tope de aplicaciones y limpieza del terreno (HU-73); sin token, de solo lectura.', 'GET', '/api/catalogos/productos', null, null, 200);
@@ -390,9 +383,9 @@ try {
     $cuerpoSolicitud = [
         'uuid_cliente' => $uuidSolicitud,
         'terreno_id' => $terrenoId,
-        'contacto_id' => $contactoElegidoId,
         'tipo_aplicacion' => 'herbicida',
         'hectareas_solicitadas' => '100.0000',
+        'detalle_hectareas' => 'Son dos lotes de 50 ha; el del norte tiene una acequia.',
         'producto_indicado' => 'Glifosato 480 SL, 2 L/ha',
         'aporta_producto' => 'cliente',
         'ventana_desde' => $desde,
@@ -516,12 +509,6 @@ try {
     [, $mi] = registrar('proveedores-mi', 'verMiProveedor', 'El proveedor de la cuenta y su estado de aprobación.', 'GET', '/api/proveedores/mi', null, $tokenProveedor, 200);
     registrar('proveedores-documentos', 'listarDocumentosProveedor', 'Documentos del proveedor: se consultan por sujeto.', 'GET', '/api/proveedores/documentos?sujeto_tipo=proveedor&sujeto_id='.($mi['proveedor']['id'] ?? 0), null, $tokenProveedor, 200);
     [, $drones] = registrar('flota-drones', 'listarDrones', 'Drones del proveedor, con su modelo.', 'GET', '/api/proveedores/drones', null, $tokenProveedor, 200);
-    registrar('flota-equipos', 'listarEquipos', 'Equipos del proveedor.', 'GET', '/api/proveedores/equipos', null, $tokenProveedor, 200);
-    [, $operadoresDelProveedor] = registrar('proveedores-operadores', 'listarOperadores', 'Operadores del proveedor.', 'GET', '/api/proveedores/operadores', null, $tokenProveedor, 200);
-    // Disponibilidad (ADR 0045, punto 8): el encargado marca a un operador, la propia cuenta se marca, y se vuelve a `disponible`.
-    $operadorDelProveedorId = (int) ($operadoresDelProveedor['data'][0]['id'] ?? 0);
-    registrar('proveedores-operador-disponibilidad', 'cambiarDisponibilidadDeOperador', 'El encargado marca a un operador de su proveedor como ocupado: a ese operador no se le avisa de nuevas solicitudes.', 'PUT', "/api/proveedores/operadores/{$operadorDelProveedorId}/disponibilidad", ['disponibilidad' => 'ocupado'], $tokenProveedor, 200);
-    registrar('proveedores-operador-disponibilidad-volver', 'cambiarDisponibilidadDeOperador', 'El encargado vuelve a marcar al operador como disponible; no llegan avisos atrasados.', 'PUT', "/api/proveedores/operadores/{$operadorDelProveedorId}/disponibilidad", ['disponibilidad' => 'disponible'], $tokenProveedor, 200);
     registrar('proveedores-mi-disponibilidad', 'cambiarMiDisponibilidad', 'El titular se marca «en trabajo»: ni él ni sus operadores reciben avisos de nuevas solicitudes, pero ve el mapa y puede ofertar.', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'en_trabajo'], $tokenProveedor, 200);
     registrar('proveedores-mi-disponibilidad-invalida', 'cambiarMiDisponibilidad', 'Un valor que no es disponible, ocupado ni en_trabajo se rechaza con 422.', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'vacaciones'], $tokenProveedor, 422);
     registrar('proveedores-mi-disponibilidad-volver', 'cambiarMiDisponibilidad', 'El titular vuelve a «disponible».', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'disponible'], $tokenProveedor, 200);

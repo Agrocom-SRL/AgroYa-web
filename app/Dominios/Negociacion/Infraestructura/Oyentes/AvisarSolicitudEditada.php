@@ -6,7 +6,10 @@ use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
+use App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos;
 use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
+use App\Dominios\Negociacion\Aplicacion\ReservaPreferente;
+use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -31,6 +34,9 @@ final class AvisarSolicitudEditada
         private readonly Avisador $avisos,
         private readonly DestinatariosDeNuevaSolicitud $destinatarios,
         private readonly RegistroDeAvisos $registro,
+        private readonly UnTrabajoALaVez $unTrabajo,
+        private readonly ReservaPreferente $reserva,
+        private readonly OleadasDeAvisos $oleadas,
     ) {}
 
     public function handle(SolicitudEditada $evento): void
@@ -55,6 +61,8 @@ final class AvisarSolicitudEditada
         }
 
         $this->avisarALosQueAhoraCoinciden($evento);
+        // Si la marcó urgente (o ya nadie del equipo puede tomarla), la reserva termina acá mismo.
+        $this->oleadas->revisarReserva($evento->solicitudId);
     }
 
     /** @return list<int> */
@@ -92,7 +100,9 @@ final class AvisarSolicitudEditada
 
         $antes = $this->destinatarios->de($this->paraAviso($evento->antes), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
         $ahora = $this->destinatarios->de($this->paraAviso($evento->despues), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
-        $nuevos = array_values(array_diff($ahora, $antes));
+        // Quien tiene un trabajo en marcha que no le deja tomarla no recibe el aviso (ADR 0118); tampoco quien aún no puede verla.
+        $nuevos = array_values(array_filter(array_diff($ahora, $antes), fn (int $usuario): bool => $this->puedeVerla($usuario, $evento->solicitudId)
+            && $this->unTrabajo->cuentaAdmiteSolicitud($usuario, $evento->solicitudId)));
 
         if ($nuevos === []) {
             return;
@@ -106,6 +116,13 @@ final class AvisarSolicitudEditada
             'hectareas' => $evento->despues['hectareas'],
             'precio' => $evento->precioHa,
         ], $evento->solicitudId, $nuevos, [$evento->clienteUsuarioId]);
+    }
+
+    private function puedeVerla(int $usuarioId, int $solicitudId): bool
+    {
+        $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
+
+        return $proveedor === null || ! $this->reserva->oculta($proveedor, $solicitudId);
     }
 
     /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $datos */

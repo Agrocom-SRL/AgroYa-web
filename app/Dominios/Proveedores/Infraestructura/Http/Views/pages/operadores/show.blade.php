@@ -12,7 +12,7 @@
     los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas,
     $motivosDeNoAptitud (códigos), $drones (list<DatosDronDeCuenta>|null sin permiso) y $aprobarTodo (?ResumenDeAprobacionTotal, ADR 0103).
     F6 (ADR 0096): $puedeVerSesiones, $sesionesVivas, $sesionesRevocadas, $puedeCerrarSesion,
-    $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador.
+    $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador; $esDeAgrocom y $marcaAgrocom (ADR 0119).
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
@@ -34,7 +34,7 @@
 --}}
 @php
     // Sin nombre de persona en la cuenta, el nombre con el que se registró.
-    $nombreOperador = $cuenta->nombre ?? ($proveedor->razon_social ?: "#{$operador->usuario_id}");
+    $nombreOperador = $cuenta->nombre ?? ($proveedor->nombre ?: "#{$operador->usuario_id}");
 @endphp
 <x-templates.panel-shell :title="$nombreOperador" :tema="$tema">
     <x-templates.panel-layout
@@ -50,11 +50,10 @@
         :vista-actual="$nombreOperador"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             @php
                 $subtitulo = null;
-                if ($esIndependiente && $proveedor->empresa && $proveedor->empresa !== $nombreOperador) {
-                    $subtitulo = __('proveedores.operadores.detalle_subtitulo_empresa', ['empresa' => $proveedor->empresa]);
-                }
             @endphp
             <x-organisms.page-header
                 :title="$nombreOperador"
@@ -62,12 +61,18 @@
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
+                    @if ($esDeAgrocom)
+                        <x-atoms.badge variant="primary-2">{{ __('proveedores.agrocom.equipo') }}</x-atoms.badge>
+                    @endif
                     @if ($preferenciaOperador && $preferenciaOperador['nuevas_solicitudes'] !== null)
                         <x-atoms.badge :variant="$preferenciaOperador['nuevas_solicitudes'] ? 'success' : 'neutral'">{{ $preferenciaOperador['nuevas_solicitudes'] ? __('solicitudes.cuentas.operador_disponible') : __('solicitudes.cuentas.operador_no_disponible') }}</x-atoms.badge>
                     @endif
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" />
+                    @if ($urlCalificacion !== null)
+                        <x-atoms.button :href="$urlCalificacion" variant="distintivo-1" icon="star">{{ __('ui.navegacion.ver_calificacion') }}</x-atoms.button>
+                    @endif
                     @if ($aprobarTodo !== null)
                         <x-atoms.button type="button" variant="primary" icon="done_all" data-bs-toggle="modal" data-bs-target="#operador-aprobar-todo-modal">
                             {{ __('aprobacion.total.boton') }}
@@ -122,9 +127,6 @@
             @php
                 // Contar campos reales que se muestran
                 $camposConteo = 3; // Nombre, Correo, Teléfono siempre
-                if ($esIndependiente && $proveedor->empresa) {
-                    $camposConteo++;
-                }
                 $camposConteo++; // Puede ofertar siempre
             @endphp
             <x-molecules.form-layout>
@@ -144,14 +146,6 @@
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $proveedor->telefono ?? __('proveedores.sin_dato') }}</p>
                     </div>
-                    {{-- Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular
-                         independiente; el operador de una empresa ya muestra la suya como «campo_proveedor». --}}
-                    @if ($esIndependiente && $proveedor->empresa)
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_empresa') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ $proveedor->empresa }}</p>
-                        </div>
-                    @endif
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
                         <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>
@@ -170,6 +164,8 @@
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
 
+                <x-molecules.contactos-referencia :contactos="$contactosDeReferencia" />
+
                 {{-- Sus drones junto a sus documentos (ADR 0103): el estado y las fotos de cada uno; se revisa y se aprueba en su ficha. --}}
                 @if ($drones !== null)
                     <x-molecules.form-section accent="success" :title="__('flota.del_operador.titulo')" :count="(string) count($drones)">
@@ -177,31 +173,29 @@
                             @if ($drones === [])
                                 <x-molecules.empty-state icon="flight" :title="__('flota.del_operador.vacio_titulo')" :detail="__('flota.del_operador.vacio_detalle')" />
                             @else
-                                <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
-                                    <x-slot:head>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_dron') }}</span>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_fotos') }}</span>
-                                        <span role="columnheader">{{ __('flota.del_operador.col_estado') }}</span>
-                                        <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
-                                    </x-slot:head>
+                                <div class="ag-relaciones">
                                     @foreach ($drones as $dron)
-                                        <div class="ag-index-table__row" role="row">
-                                            <span role="cell">{{ $dron->nombre }}@if ($dron->principal) <x-atoms.badge variant="success">{{ __('flota.del_operador.principal') }}</x-atoms.badge>@endif</span>
-                                            <span role="cell">{{ trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos]) }}</span>
-                                            <span role="cell"><x-atoms.badge :variant="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()">{{ __('aprobacion.estado.'.$dron->estado) }}</x-atoms.badge></span>
-                                            <span role="cell" class="ag-index-table__acciones">
-                                                <x-organisms.row-actions>
-                                                    <x-slot:ver>
-                                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.drones.show', $dron->id)" icon="visibility" :label="__('flota.del_operador.revisar', ['nombre' => $dron->nombre])" />
-                                                    </x-slot:ver>
-                                                </x-organisms.row-actions>
-                                            </span>
-                                        </div>
+                                        @php $miniatura = $miniaturasDrones[$dron->id] ?? null; @endphp
+                                        <x-molecules.tarjeta-relacion
+                                            :tipo="$dron->principal ? __('solicitudes.relaciones.dron').' · '.__('flota.del_operador.principal') : __('solicitudes.relaciones.dron')"
+                                            :nombre="$dron->nombre"
+                                            :detalle="trans_choice('flota.del_operador.fotos', $dron->fotos, ['cantidad' => $dron->fotos])"
+                                            :foto="$miniatura ? route('panel.cuentas.drones.foto', ['foto' => $miniatura, 'variante' => 'miniatura']) : null"
+                                            icono="flight"
+                                            :estado="__('aprobacion.estado.'.$dron->estado)"
+                                            :tono="\App\Dominios\Compartido\Dominio\EstadoAprobacion::from($dron->estado)->tono()"
+                                            :href="route('panel.cuentas.drones.show', $dron->id)"
+                                            :origen="$nombreOperador"
+                                        />
                                     @endforeach
-                                </x-molecules.index-table>
+                                </div>
                             @endif
                         </div>
                     </x-molecules.form-section>
+                @endif
+
+                @if ($trabajos !== null)
+                    <x-organisms.cuentas.trabajos-del-equipo :trabajos="$trabajos" :total="$totalTrabajos" :filtro="['operador' => $operador->id]" :equipos="$equipos" :origen="$nombreOperador" :ver-solicitud="true" :ver-propiedad="$puedeVerPropiedades" />
                 @endif
 
                 {{--
@@ -272,11 +266,15 @@
                          para cuando haya cobro/suscripción, no una cuenta gratuita. El organism y su backend
                          siguen vivos (otro PR los retoma); acá simplemente no se muestra ni cuenta. --}}
                     @php
-                        $accionesCount = collect([$celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
+                        $accionesCount = collect([$marcaAgrocom, $celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
                     @endphp
                     @if ($accionesCount > 0)
                         <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) $accionesCount">
                             <div class="ag-form-section__field--full" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                @isset($marcaAgrocom)
+                                    <x-organisms.cuentas.equipo-agrocom :marca="$marcaAgrocom" :nombre="$nombreOperador" />
+                                @endisset
+
                                 @isset($celular)
                                     <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset

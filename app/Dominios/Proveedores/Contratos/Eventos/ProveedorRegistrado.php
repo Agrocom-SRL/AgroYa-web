@@ -13,7 +13,9 @@ final readonly class ProveedorRegistrado implements ShouldDispatchAfterCommit
 {
     public function __construct(
         public int $proveedorId,
-        public string $razonSocial,
+        public string $nombre,
         public string $tipo,
+        /** La cuenta que se registró; nulo cuando el alta la hace la oficina. */
+        public ?int $usuarioId = null,
     ) {}
 }

@@ -39,6 +39,7 @@ function pvMundo(): void
         'create_flo_drones_table',
         'create_flo_equipos_table',
         'create_flo_dron_fotos_table',
+        'create_sol_solicitudes_servicio_table',
     ]);
 
     foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
@@ -47,8 +48,8 @@ function pvMundo(): void
 
     $ahora = now();
     DB::table('prv_proveedores')->insert([
-        ['id' => 1, 'usuario_titular_id' => PV_TITULAR, 'tipo' => 'propio', 'razon_social' => 'Agrocom SRL', 'documento_fiscal' => '1018273029', 'telefono' => '+591 33512000', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 2, 'usuario_titular_id' => 999, 'tipo' => 'tercero', 'razon_social' => 'Otro Proveedor', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 1, 'usuario_titular_id' => PV_TITULAR, 'tipo' => 'propio', 'nombre' => 'Agrocom SRL', 'telefono' => '+591 33512000', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 2, 'usuario_titular_id' => 999, 'tipo' => 'tercero', 'nombre' => 'Otro Proveedor', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     DB::table('prv_operadores')->insert([
         ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
@@ -151,9 +152,9 @@ test('el operador propio de Agrocom ve su proveedor en solo lectura, sin el docu
     $datos = json_decode((string) $respuesta->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     expect($respuesta->getStatusCode())->toBe(200)
-        ->and($datos['proveedor']['razon_social'])->toBe('Agrocom SRL')
+        ->and($datos['proveedor']['nombre'])->toBe('Agrocom SRL')
         ->and($datos['proveedor']['tipo'])->toBe('propio')
-        ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
+        ->and($datos['proveedor'])->not->toHaveKey('documento_fiscal')
         ->and($datos['apto_para_ofertas'])->toBeTrue()
         ->and($datos['documentos_faltantes'])->toBeArray()
         ->and(json_encode($datos))->not->toContain('1018273029');
@@ -163,7 +164,7 @@ test('el titular sigue viendo su proveedor completo con el permiso de gestión',
     pvMundo();
     $datos = json_decode((string) pvMi(PV_TITULAR, ['proveedores.cuenta.gestionar'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    expect($datos['proveedor']['documento_fiscal'])->toBe('1018273029');
+    expect($datos['proveedor'])->not->toHaveKey('documento_fiscal');
 });
 
 test('una cuenta sin permiso de proveedor recibe 403 y un operador sin registro recibe 404', function () {
@@ -222,4 +223,16 @@ test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cua
 
     expect($datos['documentos_por_subir'])->toBe([])
         ->and($datos['siguiente_paso'])->toBe('en_revision');
+});
+test('el operador de un tercero del que no es titular ve su nombre y su teléfono, nunca los del titular', function () {
+    pvMundo();
+    DB::table('prv_proveedores')->where('id', 2)->update(['nombre' => 'Persona Titular', 'telefono' => '+59170000999']);
+    DB::table('sec_usuarios')->insert(['id' => PV_OTRO_OPERADOR, 'name' => 'Persona Operadora', 'username' => 'po', 'password' => 'x', 'telefono' => '+59170000303', 'created_at' => now(), 'updated_at' => now()]);
+
+    $respuesta = (string) pvMi(PV_OTRO_OPERADOR, ['proveedores.cuenta.ver'])->getContent();
+    $datos = json_decode($respuesta, true, 512, JSON_THROW_ON_ERROR);
+
+    expect($datos['proveedor']['nombre'])->toBe('Persona Operadora')
+        ->and($datos['proveedor']['telefono'])->toBe('+59170000303')
+        ->and($respuesta)->not->toContain('Persona Titular')->not->toContain('70000999');
 });

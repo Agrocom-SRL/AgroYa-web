@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
@@ -15,6 +16,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Crea una solicitud de servicio en `borrador` (especificación §10.1,
@@ -33,16 +35,30 @@ final class CrearSolicitud
     public function __construct(
         private readonly ClienteDeLaCuenta $clientes,
         private readonly MaquinaEstadosSolicitud $estados,
-        private readonly GestionarContactos $contactos,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
-     * @param  array{uuid_cliente: string, terreno_id: int, contacto_id?: ?int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, amplia_a_otros_departamentos?: bool, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string, disposicion_lotes?: ?string}  $datos
+     * @param  array{uuid_cliente: string, terreno_id: int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, amplia_a_otros_departamentos?: bool, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string, disposicion_lotes?: ?string, detalle_hectareas?: ?string}  $datos
      * @return array{0: SolicitudServicio, 1: bool} la solicitud y si se creó ahora (`false` = reintento).
      *
      * @throws SolicitudInvalida
      */
     public function ejecutar(int $usuarioId, array $datos): array
+    {
+        // La fila de la cuenta, antes que nada: un veto o una eliminación a la vez esperan o la encuentran rechazada (ADR 0116).
+        return DB::transaction(function () use ($usuarioId, $datos): array {
+            $this->cuentas->bloquear([$usuarioId]);
+
+            return $this->crear($usuarioId, $datos);
+        });
+    }
+
+    /**
+     * @param  array{uuid_cliente: string, terreno_id: int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, amplia_a_otros_departamentos?: bool, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string, disposicion_lotes?: ?string, detalle_hectareas?: ?string}  $datos
+     * @return array{0: SolicitudServicio, 1: bool}
+     */
+    private function crear(int $usuarioId, array $datos): array
     {
         $cliente = $this->clientes->activo($usuarioId);
 
@@ -56,8 +72,6 @@ final class CrearSolicitud
         if ($terreno === null) {
             throw SolicitudInvalida::terrenoAjeno();
         }
-
-        $contacto = $this->contactos->paraSolicitud($cliente, isset($datos['contacto_id']) ? (int) $datos['contacto_id'] : null);
 
         $hectareas = BigDecimal::of((string) $datos['hectareas_solicitadas']);
         if ($hectareas->isGreaterThan(BigDecimal::of($terreno->hectareas))) {
@@ -91,7 +105,6 @@ final class CrearSolicitud
             'uuid_cliente' => $datos['uuid_cliente'],
             'cliente_id' => $cliente->id,
             'terreno_id' => $terreno->id,
-            'contacto_id' => $contacto?->id,
             'tipo_aplicacion' => TipoAplicacionServicio::from($datos['tipo_aplicacion']),
             'hectareas_solicitadas' => (string) $hectareas,
             'cultivo' => $datos['cultivo'] ?? $terreno->cultivo,
@@ -102,6 +115,7 @@ final class CrearSolicitud
             'urgente' => $urgente,
             'amplia_a_otros_departamentos' => (bool) ($datos['amplia_a_otros_departamentos'] ?? false),
             'observaciones' => $datos['observaciones'] ?? null,
+            'detalle_hectareas' => $datos['detalle_hectareas'] ?? null,
             'precio_ha_propuesto' => $precio,
         ];
 

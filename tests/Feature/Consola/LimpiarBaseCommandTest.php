@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserRole;
 use Database\Seeders\Catalogo\CatalogoSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -131,4 +132,57 @@ it('conserva los documentos legales con sus versiones y las cuentas de revisión
     expect(DB::table('leg_documentos')->count())->toBe($documentos)
         ->and(DB::table('leg_versiones')->count())->toBe($versiones)
         ->and(DB::table('sec_cuentas_revision')->count())->toBe(1);
+});
+
+it('borra las preferencias de las cuentas de app, también las eliminadas, y conserva las del panel', function () {
+    // Sin claves foráneas activas esta prueba no demostraría nada.
+    expect((int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys)->toBe(1);
+
+    $baseDatos = lbBaseDatos();
+    $appId = DB::table('sec_usuarios')->where('tipo_cuenta', 'cliente')->value('id');
+    DB::table('sec_usuario_preferencias')->delete();
+    DB::table('sec_usuario_preferencias')->insert([
+        ['usuario_id' => $this->adminId, 'tema' => 'oscuro', 'deleted_at' => null],
+        ['usuario_id' => $appId, 'tema' => 'oscuro', 'deleted_at' => null],
+        ['usuario_id' => $appId, 'tema' => 'claro', 'deleted_at' => now()],
+    ]);
+
+    Artisan::call('agroya:limpiar-base', ['--simular' => true, '--no-interaction' => true]);
+    $plan = Artisan::output();
+    preg_match('/Se borrarían (\d+) fila\(s\) en (\d+) tabla\(s\)/u', $plan, $totales);
+
+    expect($totales)->toHaveCount(3);
+
+    // Lo que se borra de verdad es lo que anunció el plan.
+    $this->artisan('agroya:limpiar-base')
+        ->expectsQuestion(__('ui.consola.limpiar_base.confirmar', ['base' => $baseDatos]), $baseDatos)
+        ->expectsOutputToContain("Se borraron {$totales[1]} fila(s) en {$totales[2]} tabla(s)")
+        ->assertExitCode(0)
+        ->run();
+
+    expect(DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->count())->toBe(0)
+        ->and(DB::table('sec_usuario_preferencias')->pluck('tema', 'usuario_id')->all())->toBe([$this->adminId => 'oscuro'])
+        ->and($plan)->toMatch('/'.__('ui.consola.limpiar_base.fila_preferencias_app').'\s*\|\s*2\s*\|/u');
+});
+
+it('si el borrado se corta, no borra ninguna fila ni ningún archivo', function () {
+    $baseDatos = lbBaseDatos();
+
+    // Una cuenta de panel con persona (no debería existir) impide borrar `sec_personas` a mitad del recorrido.
+    DB::table('sec_usuarios')->where('id', $this->adminId)->update(['persona_id' => DB::table('sec_personas')->value('id')]);
+
+    $contar = fn (): array => array_map(
+        fn (string $tabla): int => DB::table($tabla)->count(),
+        ['sec_usuarios', 'sec_personas', 'sec_usuario_roles', 'sol_terrenos', 'neg_ofertas', 'neg_mensajes', 'ver_documentos', 'flo_dron_fotos'],
+    );
+    $antes = $contar();
+    $archivosAntes = Storage::disk('local')->allFiles();
+
+    expect($archivosAntes)->not->toBe([])
+        ->and(fn () => $this->artisan('agroya:limpiar-base')
+            ->expectsQuestion(__('ui.consola.limpiar_base.confirmar', ['base' => $baseDatos]), $baseDatos)
+            ->run())->toThrow(QueryException::class);
+
+    expect($contar())->toBe($antes)
+        ->and(Storage::disk('local')->allFiles())->toBe($archivosAntes);
 });

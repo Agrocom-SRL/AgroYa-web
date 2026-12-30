@@ -21,6 +21,7 @@
         </div>
     </div>
 
+    <div class="ag-editor-legal__campo" data-campo="titulo" data-error="{{ $error('titulo') }}">
     <x-atoms.input
         :name="$nombre('titulo')"
         :label="__('legal.panel.editor.seccion_titulo')"
@@ -28,6 +29,8 @@
         :error="$error('titulo')"
         required
     />
+    </div>
+    <div class="ag-editor-legal__campo" data-campo="parrafos" data-error="{{ $error('parrafos') }}">
     <x-atoms.textarea
         :name="$nombre('parrafos')"
         :label="__('legal.panel.editor.parrafos')"
@@ -36,6 +39,8 @@
         :error="$error('parrafos')"
         :rows="4"
     />
+    </div>
+    <div class="ag-editor-legal__campo" data-campo="items" data-error="{{ $error('items') }}">
     <x-atoms.textarea
         :name="$nombre('items')"
         :label="__('legal.panel.editor.items')"
@@ -44,6 +49,8 @@
         :error="$error('items')"
         :rows="4"
     />
+    </div>
+    <div class="ag-editor-legal__campo" data-campo="parrafos_finales" data-error="{{ $error('parrafos_finales') }}">
     <x-atoms.textarea
         :name="$nombre('parrafos_finales')"
         :label="__('legal.panel.editor.parrafos_finales')"
@@ -52,6 +59,8 @@
         :error="$error('parrafos_finales')"
         :rows="2"
     />
+    </div>
+    <div class="ag-editor-legal__campo" data-campo="preguntas" data-error="{{ $error('preguntas') }}">
     <x-atoms.textarea
         :name="$nombre('preguntas')"
         :label="__('legal.panel.editor.preguntas')"
@@ -60,10 +69,11 @@
         :error="$error('preguntas')"
         :rows="4"
     />
+    </div>
 
-    <input type="hidden" name="{{ $nombre('condicionales') }}" value="{{ $campos['condicionales'] ?? '' }}">
+    <input type="hidden" data-condicionales name="{{ $nombre('condicionales') }}" value="{{ $campos['condicionales'] ?? '' }}">
     @if ($claves !== '')
-        <p class="ag-editor-legal__nota">{{ __('legal.panel.editor.condicionales', ['claves' => $claves]) }}</p>
+        <p class="ag-editor-legal__nota ag-editor-legal__campo">{{ __('legal.panel.editor.condicionales', ['claves' => $claves]) }}</p>
     @endif
     @if ($error('condicionales'))
         <p class="ag-editor-legal__nota ag-editor-legal__nota--error">{{ $error('condicionales') }}</p>

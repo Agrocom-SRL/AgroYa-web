@@ -90,7 +90,7 @@ function calMundo(): CalificacionesGuardadas
     }
 
     DB::table('sol_clientes')->insert([
-        'id' => 1, 'usuario_id' => CAL_CLIENTE_USUARIO, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'estado' => 'aprobado',
+        'id' => 1, 'usuario_id' => CAL_CLIENTE_USUARIO, 'nombre' => 'Cliente Ana', 'estado' => 'aprobado',
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -334,6 +334,7 @@ test('un promedio bajo del cliente con diez calificaciones le avisa y el proveed
 
     expect(DB::table('sol_clientes')->find(1)->calificacion_promedio)->toEqual('3.00')
         ->and(DB::table('sol_clientes')->find(1)->aviso_calificacion_en)->not->toBeNull()
+        ->and(DB::table('sol_clientes')->find(1)->publicacion_limitada_en)->toBeNull()
         ->and(app(ListarCalificacionesRecibidas::class)->ejecutar(CAL_TITULAR)['pagina']->total())->toBe(0);
 });
 

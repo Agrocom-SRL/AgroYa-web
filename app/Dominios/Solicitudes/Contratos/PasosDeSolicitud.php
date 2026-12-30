@@ -26,6 +26,11 @@ interface PasosDeSolicitud
      */
     public function adjudicar(int $solicitudId, int $proveedorId, int $equipoId, int $ofertaId, string $precioHaAcordado, string $origen, ?int $actorUsuarioId): void;
 
-    /** Estados de las solicitudes que cruzan la ventana de fecha deseada del equipo (para la disponibilidad al adjudicar); sin fecha deseada no hay cruce. */
-    public function equipoOcupado(int $equipoId, ?string $ventanaDesde, ?string $ventanaHasta, int $exceptoSolicitudId): bool;
+    /**
+     * Los trabajos en marcha (`adjudicada` o `en_ejecucion`) de estos equipos, con su inicio acordado (`Y-m-d`, o `null` sin fecha).
+     *
+     * @param  list<int>  $equipoIds
+     * @return list<array{solicitud_id: int, inicio: string|null}>
+     */
+    public function trabajosEnMarcha(array $equipoIds): array;
 }

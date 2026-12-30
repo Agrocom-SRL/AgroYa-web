@@ -55,14 +55,14 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -78,7 +78,7 @@ function autorregistroDeCliente(string $username = 'rosa.condori', array $cambio
 {
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
-        'tipo' => 'persona', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'abcd', 'telefono' => '70012345',
+        'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'abcd', 'telefono' => '70012345',
         'uuid_dispositivo' => UUID_DISPOSITIVO_REGISTRO,
         ...$cambios,
     ];
@@ -90,7 +90,7 @@ function autorregistroDeProveedor(string $username = 'carlos.mamani', array $cam
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Carlos Mamani', 'username' => $username, 'password' => 'abcd', 'telefono' => '70012399',
-        'razon_social' => 'Carlos Mamani', 'documento_fiscal' => '4521897012', 'nombres' => 'Carlos', 'apellidos' => 'Mamani Quispe',
+        'nombre' => 'Carlos Mamani', 'nombres' => 'Carlos', 'apellidos' => 'Mamani Quispe',
         'documento_identidad' => '7845123',
         ...$cambios,
     ];
@@ -161,7 +161,7 @@ test('el mensaje de la mayoría de edad y el del correo dicen para qué son', fu
 });
 
 test('regresión: las reglas del alta de la oficina no piden correo, declaración ni versiones', function () {
-    $cliente = ['tipo' => 'persona', 'nombre' => 'Rosa', 'username' => 'rosa.oficina', 'password' => 'abcd', 'telefono' => '70012345'];
+    $cliente = ['nombre' => 'Rosa', 'username' => 'rosa.oficina', 'password' => 'abcd', 'telefono' => '70012345'];
     $proveedor = autorregistroDeProveedor('carlos.oficina');
     unset($proveedor['email'], $proveedor['mayor_de_edad'], $proveedor['acepta_terminos_version'], $proveedor['acepta_privacidad_version']);
 
@@ -218,7 +218,7 @@ test('el proveedor que se autorregistra queda creado sin ninguna aceptación', f
 });
 
 test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin aceptaciones ni declaración', function () {
-    $cliente = app(RegistrarCliente::class)->ejecutar(['tipo' => 'persona', 'nombre' => 'Rosa', 'username' => 'rosa.oficina', 'email' => null, 'password' => 'abcd', 'telefono' => '70012345', 'razon_social' => null, 'documento_fiscal' => null]);
+    $cliente = app(RegistrarCliente::class)->ejecutar(['nombre' => 'Rosa', 'username' => 'rosa.oficina', 'email' => null, 'password' => 'abcd', 'telefono' => '70012345']);
 
     expect(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->toBeNull()
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);

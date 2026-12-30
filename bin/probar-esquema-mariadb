@@ -31,6 +31,7 @@ declare(strict_types=1);
  */
 
 use App\Dominios\Compartido\Dominio\TipoDocumento as TipoDocumentoDeProveedor;
+use App\Dominios\Negociacion\Dominio\MotivoDeLiberacion;
 use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
@@ -44,6 +45,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 require __DIR__.'/../vendor/autoload.php';
 require_once __DIR__.'/lib/ConvencionEsquema.php';
@@ -230,13 +232,13 @@ try {
     // La siembra ya trae el proveedor propio: se aparta dentro de la transacción.
     DB::table('prv_proveedores')->where('tipo', 'propio')->update(['deleted_at' => $borrado]);
     $unico('prv_proveedores', 'prv_proveedores_tipo_propio_unique',
-        ['tipo' => 'propio', 'razon_social' => 'Propio de prueba'],
-        ['tipo' => 'propio', 'razon_social' => 'Otro propio'],
-        ['un independiente' => ['tipo' => 'independiente', 'razon_social' => 'Independiente']]);
-    $unico('sol_cliente_contactos', 'sol_cliente_contactos_cliente_id_principal_unique',
-        ['cliente_id' => 900091, 'es_principal' => true],
-        ['cliente_id' => 900091, 'es_principal' => true],
-        ['un contacto no principal' => ['cliente_id' => 900091, 'es_principal' => false]]);
+        ['tipo' => 'propio', 'nombre' => 'Propio de prueba'],
+        ['tipo' => 'propio', 'nombre' => 'Otro propio'],
+        ['un independiente' => ['tipo' => 'independiente', 'nombre' => 'Independiente']]);
+    $unico('sec_contactos_referencia', 'sec_contactos_referencia_usuario_telefono_vigente_unique',
+        ['usuario_id' => 900091, 'telefono' => '+59170000001'],
+        ['usuario_id' => 900091, 'telefono' => '+59170000001'],
+        ['el mismo número dado de baja' => ['usuario_id' => 900091, 'telefono' => '+59170000001', 'deleted_at' => $borrado]]);
 
     // Catálogo: el nombre no distingue mayúsculas (antes, lower(nombre)).
     $unico('sol_cultivos', 'sol_cultivos_nombre_activo_unique',
@@ -245,6 +247,13 @@ try {
         ['el mismo nombre borrado' => ['nombre' => 'Cultivo de prueba', 'deleted_at' => $borrado]]);
 
     DB::statement('SET SESSION check_constraint_checks = 1');
+
+    // Solo personas (ADR 0115): las columnas y el CHECK retirados no quedan, y la columna se llama `nombre`.
+    echo "SOLO PERSONAS\n";
+    foreach (['sol_clientes' => ['razon_social', 'documento_fiscal', 'documento_fiscal_activo', 'empresa', 'tipo'], 'prv_proveedores' => ['razon_social', 'documento_fiscal', 'documento_fiscal_activo', 'empresa']] as $tabla => $retiradas) {
+        $columnas = Schema::getColumnListing($tabla);
+        $verificar("{$tabla} tiene nombre y ninguna columna de empresa", in_array('nombre', $columnas, true) && array_intersect($retiradas, $columnas) === [], implode(', ', $columnas));
+    }
 
     echo "CHECK\n";
     DB::statement('SAVEPOINT caso');
@@ -257,7 +266,7 @@ try {
     DB::statement('ROLLBACK TO SAVEPOINT caso');
 
     // El interruptor de las cuentas de revisión escribe grupo = 'revision' (ADR 0097): el CHECK debe admitirlo.
-    foreach (['revision' => true, 'inventado' => false] as $grupo => $admitido) {
+    foreach (['revision' => true, 'preferentes' => true, 'inventado' => false] as $grupo => $admitido) {
         DB::statement('SAVEPOINT caso');
         try {
             $insertar('plt_configuraciones', ['clave' => 'prueba.'.$grupo, 'valor' => '1', 'grupo' => $grupo, 'es_secreto' => 0]);
@@ -326,14 +335,16 @@ $checksDelCodigo = [
     'sol_terrenos.limpieza' => $valoresDe(LimpiezaTerreno::class),
     'sol_solicitudes_servicio.limpieza' => $valoresDe(LimpiezaTerreno::class),
     'sol_solicitudes_servicio.disposicion_lotes' => $valoresDe(DisposicionLotes::class),
+    'sop_tickets.app' => ['cliente', 'operador', 'web'],
     'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
     'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
     'neg_solicitud_avisos.resultado' => $valoresDe(ResultadoDeAviso::class),
+    'neg_reservas.motivo_liberacion' => $valoresDe(MotivoDeLiberacion::class),
     'ntf_notificaciones.tipo' => $valoresDe(TipoNotificacion::class),
     'ver_documentos.tipo' => $valoresDe(TipoDocumentoDeProveedor::class),
     'sec_personas.documento_tipo' => $valoresDe(TipoDocumentoDePersona::class),
     'prv_proveedores.tipo' => $valoresDe(TipoProveedor::class),
-    'plt_configuraciones.grupo' => array_values(array_unique([...(array) config('configuracion.grupos'), ...$gruposDeRevision])),
+    'plt_configuraciones.grupo' => array_values(array_unique([...array_column((array) config('configuracion.claves'), 'grupo'), ...$gruposDeRevision])),
 ];
 
 foreach ($checksDelCodigo as $par => $valores) {

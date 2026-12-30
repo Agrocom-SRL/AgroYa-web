@@ -1,6 +1,5 @@
 <?php
 
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarOperadorRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorRequest;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
@@ -40,7 +39,7 @@ test('el documento de la app (registro y edición de datos) rechaza pasaporte y 
     'licencia de conducir' => ['licencia_conducir', false],
 ]);
 
-test('las altas del panel de cliente, proveedor y operador rechazan pasaporte y licencia', function (array $reglas) {
+test('las altas del panel de cliente y proveedor rechazan pasaporte y licencia', function (array $reglas) {
     foreach (['pasaporte', 'licencia_conducir'] as $tipo) {
         expect(Validator::make(['documento_tipo' => $tipo], ['documento_tipo' => $reglas['documento_tipo']])->errors()->has('documento_tipo'))->toBeTrue();
     }
@@ -49,7 +48,6 @@ test('las altas del panel de cliente, proveedor y operador rechazan pasaporte y 
 })->with([
     'cliente' => [fn () => RegistrarClienteRequest::reglasDeRegistro()],
     'proveedor' => [fn () => RegistrarProveedorRequest::reglasDeRegistro()],
-    'operador' => [fn () => RegistrarOperadorRequest::reglasDeRegistro()],
 ]);
 
 test('el registro por celular del cliente y del proveedor responde 422 con pasaporte', function (string $ruta) {

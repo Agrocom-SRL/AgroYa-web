@@ -53,9 +53,9 @@ beforeEach(function () {
         'create_prv_documentos_table', 'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos', 'create_prv_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table', 'create_flo_dron_fotos_table', 'create_flo_dron_cambios_estado_table',
         'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos', 'agrega_cuenta_en_espera_a_sol_clientes',
-        'create_sol_cliente_cambios_estado_table', 'create_sol_cliente_contactos_table', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
+        'create_sol_cliente_cambios_estado_table', 'crea_sec_contactos_referencia', 'create_sol_terrenos_table', 'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table', 'create_sol_solicitud_cambios_estado_table',
-        'create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table',
         ...Esquema::PENALIZACIONES,
         ...Autorregistro::MIGRACIONES,
     ]);
@@ -69,9 +69,9 @@ beforeEach(function () {
     foreach ([AT_OPERADOR => 'operador', AT_CLIENTE => 'cliente'] as $id => $rol) {
         DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
-    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AT_OPERADOR, 'tipo' => 'independiente', 'razon_social' => 'Pedro Piloto', 'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AT_OPERADOR, 'tipo' => 'independiente', 'nombre' => 'Pedro Piloto', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert(['id' => 5, 'proveedor_id' => 1, 'usuario_id' => AT_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => AT_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => AT_CLIENTE, 'nombre' => 'Ana Cliente', 'telefono' => '+59170011122', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
     {

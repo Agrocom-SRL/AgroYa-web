@@ -3,6 +3,7 @@
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Aplicacion\ResolverSolicitudDeCambioDeDatos;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -40,7 +41,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_documentos_table',
@@ -53,7 +54,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_solicitudes_cambio_datos', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['sec_solicitudes_cambio_datos', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -71,8 +72,8 @@ function sesionParaDatosPersonales(string $usuario, string $documento, string $a
     ];
 
     $app === 'cliente'
-        ? Autorregistro::cliente([...$datos, 'tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento])
-        : Autorregistro::proveedor([...$datos, 'tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento]);
+        ? Autorregistro::cliente([...$datos, 'documento_tipo' => 'ci', 'documento_numero' => $documento])
+        : Autorregistro::proveedor([...$datos, 'tipo' => 'independiente', 'nombre' => "Drones {$usuario}", 'documento_identidad' => $documento]);
 
     return SesionDeApp::token($usuario, UUID_DATOS_PERSONALES, (int) DB::table('sec_roles')->where('name', $app)->value('id'));
 }
@@ -279,4 +280,19 @@ it('cada cuenta ve solo su solicitud', function () {
 
     app('auth')->forgetGuards();
     $this->withToken($ana)->getJson('/api/cuenta/datos')->assertJsonPath('solicitud', null);
+});
+
+it('si otra cuenta toma el celular justo antes de guardar, responde 422 telefono_en_uso y no 500', function () {
+    sesionParaDatosPersonales('ana', '5550001');
+    $sesion = sesionParaDatosPersonales('rosa', '7654321');
+
+    // La carrera: la otra cuenta queda con el número después de la comprobación y antes del guardado.
+    SecUser::updating(function (SecUser $cuenta): void {
+        if ($cuenta->username === 'rosa' && $cuenta->isDirty('telefono')) {
+            DB::table('sec_usuarios')->where('username', 'ana')->update(['telefono' => $cuenta->telefono]);
+        }
+    });
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['telefono' => '70055544'])
+        ->assertStatus(422)->assertJsonPath('codigo', 'telefono_en_uso')->assertJsonValidationErrors('telefono');
 });

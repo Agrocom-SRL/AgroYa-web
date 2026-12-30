@@ -3,8 +3,12 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\TextoLibre;
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -28,6 +32,7 @@ final class DarDeBajaTodosMisTrabajos
         private readonly PenalizacionesPorRescision $penalizaciones,
         private readonly RescindirSolicitud $rescindir,
         private readonly RepublicarSolicitud $republicar,
+        private readonly AlcanceDelIntegrante $alcance,
     ) {}
 
     /**
@@ -90,8 +95,17 @@ final class DarDeBajaTodosMisTrabajos
 
     private function republicarParaElCliente(SolicitudServicio $rescindida): void
     {
+        // Un cliente sancionado no vuelve solo al mercado (ADR 0058) y no es una falla. Suspendido o de baja no se copia.
+        if (in_array($rescindida->cliente->estado, [EstadoAprobacion::Suspendido, EstadoAprobacion::Baja], true)) {
+            return;
+        }
+
         try {
             $this->republicar->ejecutar($rescindida->cliente->usuario_id, $rescindida->id, true);
+        } catch (CuentaNoVigente) {
+            // La cuenta del cliente está vetada o eliminada: no se republica, y no es una falla.
+        } catch (CuentaRestringida) {
+            // La copia queda en borrador: se publica al levantarse la restricción.
         } catch (\Throwable $falla) {
             // La republicación automática no debe tumbar la baja masiva ya confirmada (p. ej. el cliente quedó «en espera»,
             // o su terreno ya no existe): queda cancelada y el cliente puede republicar a mano más tarde.
@@ -113,6 +127,9 @@ final class DarDeBajaTodosMisTrabajos
             ->where('proveedor_id', $proveedor->id)
             ->whereIn('estado', [EstadoSolicitud::Adjudicada->value, EstadoSolicitud::EnEjecucion->value])
             ->orderBy('id')
-            ->get();
+            ->get()
+            // Un integrante que no es titular solo da de baja los trabajos que opera él.
+            ->filter(fn (SolicitudServicio $solicitud): bool => $this->alcance->leCorresponde($proveedor, $usuarioId, $solicitud->equipo_id, $solicitud->id))
+            ->values();
     }
 }

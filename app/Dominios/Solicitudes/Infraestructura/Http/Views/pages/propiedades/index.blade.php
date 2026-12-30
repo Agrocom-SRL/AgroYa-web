@@ -13,6 +13,14 @@
 
     Gateada por `solicitudes.propiedad.ver`, verificado server-side.
 --}}
+@php
+    // Si se llegó saltando (hay pasos apilados), abrir una fila apila también este listado.
+    $conPaso = fn (string $destino): string => session('navegacion_pila') ? \Illuminate\Support\Uri::of($destino)->withQuery([
+        'volver_a' => request()->fullUrlWithQuery(['volver_a' => null, 'volver_texto' => null, 'volver_p' => null]),
+        'volver_texto' => __('solicitudes.propiedades.titulo'),
+        'volver_p' => \App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion::profundidad(),
+    ])->value() : $destino;
+@endphp
 <x-templates.panel-shell :title="__('solicitudes.propiedades.titulo')" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
@@ -27,23 +35,30 @@
         :vista-actual="__('solicitudes.propiedades.titulo')"
     >
         <div class="ag-solicitudes">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 :title="__('solicitudes.propiedades.titulo')"
                 :subtitle="__('solicitudes.propiedades.subtitulo')"
             >
-                @if ($puedeCrear)
+                @if ($puedeCrear || session('navegacion_pila'))
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.cuentas.propiedades.create')" variant="primary" icon="add">{{ __('solicitudes.propiedades.registrar_boton') }}</x-atoms.button>
+                        @if (session('navegacion_pila'))
+                            <x-molecules.boton-volver :href="route('panel.cuentas.propiedades.index')" />
+                        @endif
+                        @if ($puedeCrear)
+                            <x-atoms.button :href="route('panel.cuentas.propiedades.create')" variant="primary" icon="add">{{ __('solicitudes.propiedades.registrar_boton') }}</x-atoms.button>
+                        @endif
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
 
             @if ($clienteFiltro)
-                <x-molecules.alert-strip variant="info" icon="filter_alt">
+                <x-molecules.alert-strip variant="info" icon="filter_alt" class="ag-alert-strip--filtro">
                     <x-slot:action>
                         <a href="{{ route('panel.cuentas.propiedades.index') }}">{{ __('solicitudes.propiedades.filtro_cliente_quitar') }}</a>
                     </x-slot:action>
-                    {{ __('solicitudes.propiedades.filtro_cliente_titulo', ['cliente' => $clienteFiltro->razon_social]) }}
+                    {{ __('solicitudes.propiedades.filtro_cliente_titulo', ['cliente' => $clienteFiltro->nombre]) }}
                 </x-molecules.alert-strip>
             @endif
 
@@ -85,6 +100,7 @@
                     <x-molecules.table-search
                         :action="route('panel.cuentas.propiedades.index')"
                         :value="$filtros['q']"
+                        :preserve="['cliente' => $filtros['cliente']]"
                         :placeholder="__('solicitudes.propiedades.buscar_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
                     />
@@ -128,14 +144,14 @@
                                     <span class="ag-solicitudes__sub">{{ $propiedad->cultivo }}</span>
                                 @endif
                             </span>
-                            <span role="cell">{{ $propiedad->cliente->razon_social ?? '—' }}</span>
+                            <span role="cell">{{ $propiedad->cliente->nombre ?? '—' }}</span>
                             <span role="cell">{{ $ubicacionDeFila($propiedad) }}</span>
                             <span role="cell" class="ag-solicitudes__cifra">{{ $propiedad->hectareas !== null ? number_format((float) $propiedad->hectareas, 2, ',', '.') : '—' }}</span>
                             <span role="cell" class="ag-solicitudes__cifra">{{ $propiedad->fotos_count }}</span>
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions>
                                     <x-slot:ver>
-                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.propiedades.show', $propiedad)" icon="visibility" :label="__('solicitudes.propiedades.ver')" />
+                                        <x-molecules.row-action kind="ver" :href="$conPaso(route('panel.cuentas.propiedades.show', $propiedad))" icon="visibility" :label="__('solicitudes.propiedades.ver')" />
                                     </x-slot:ver>
                                 </x-organisms.row-actions>
                             </span>

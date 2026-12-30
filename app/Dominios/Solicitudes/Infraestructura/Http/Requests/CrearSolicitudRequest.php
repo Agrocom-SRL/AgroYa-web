@@ -26,7 +26,6 @@ final class CrearSolicitudRequest extends FormRequest
         return [
             'uuid_cliente' => ['required', 'uuid'],
             'terreno_id' => ['required', 'integer'],
-            'contacto_id' => ['nullable', 'integer'],
             'tipo_aplicacion' => ['required', Rule::enum(TipoAplicacionServicio::class)],
             'hectareas_solicitadas' => ['required', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],
             'cultivo' => ['nullable', 'string', 'max:80'],
@@ -49,6 +48,7 @@ final class CrearSolicitudRequest extends FormRequest
             'disposicion_lotes' => ['nullable', Rule::enum(DisposicionLotes::class)],
             'amplia_a_otros_departamentos' => ['nullable', 'boolean'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
+            'detalle_hectareas' => ['nullable', 'string', 'max:500'],
             'precio_ha_propuesto' => ['nullable', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],
             'justificacion_precio' => ['nullable', 'string', 'max:500'],
         ];

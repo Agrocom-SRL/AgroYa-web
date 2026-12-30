@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
@@ -41,8 +42,8 @@ function insumoEsquemaConTerreno(array $terreno = []): int
         'create_sol_solicitud_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
-        'create_neg_ofertas_table',
+        'crea_sec_contactos_referencia',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
@@ -56,7 +57,7 @@ function insumoEsquemaConTerreno(array $terreno = []): int
     }
 
     $clienteId = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => INSUMO_USUARIO_ANA, 'tipo' => 'persona', 'razon_social' => 'Ana', 'telefono' => '70012345',
+        'usuario_id' => INSUMO_USUARIO_ANA, 'nombre' => 'Ana', 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -101,6 +102,11 @@ function erroresDelPedido(array $datos): array
 }
 
 beforeEach(function () {
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     Carbon::setTestNow('2026-12-02 10:00:00');
     Event::fake([SolicitudAbierta::class]);
 });

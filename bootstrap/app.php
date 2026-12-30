@@ -5,8 +5,10 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\ExigirVersionMinimaDeLaApp;
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\IniciarSesionDelPanel;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\MarcarRutaObsoleta;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\SesionDeSoloLectura;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirAceptacionLegal;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
@@ -16,6 +18,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -42,12 +45,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'rol.activo' => ResolverRolActivo::class,
             'origen.navegacion' => RecordarOrigenNavegacion::class,
+            'sesion.solo-lectura' => SesionDeSoloLectura::class,
             'sondeo.cuentas' => LimitarSondeoDeCuentas::class,
             'cuenta.sin-eliminacion' => ExigirCuentaSinEliminacion::class,
             'legal.aceptado' => ExigirAceptacionLegal::class,
             'contrasena.cambiada' => ExigirCambioDeContrasena::class,
             'ruta.obsoleta' => MarcarRutaObsoleta::class,
         ]);
+
+        // Las fotos del panel leen la sesión sin guardarla (ver IniciarSesionDelPanel).
+        $middleware->web(replace: [StartSession::class => IniciarSesionDelPanel::class]);
 
         // Actualización forzada de las apps (ADR 0099): 426 bajo la versión mínima.
         $middleware->api(prepend: [ExigirVersionMinimaDeLaApp::class]);

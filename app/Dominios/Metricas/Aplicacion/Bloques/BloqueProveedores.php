@@ -28,7 +28,7 @@ final class BloqueProveedores
 
             return [
                 'proveedor_id' => $fila['proveedor_id'],
-                'nombre' => $datos === null ? "#{$fila['proveedor_id']}" : $datos->razonSocial,
+                'nombre' => $datos === null ? "#{$fila['proveedor_id']}" : $datos->nombre,
                 'tipo' => $datos === null ? '' : $datos->tipo,
                 'servicios' => $fila['servicios'],
                 'calificacion_promedio' => $datos === null ? null : $datos->calificacionPromedio,

@@ -11,6 +11,7 @@ use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Única clase que crea y cambia el `estado` de aprobación de un proveedor
@@ -39,6 +40,23 @@ final class MaquinaEstadosAprobacion
     }
 
     /**
+     * El proveedor propio de un operador que se separa de la cuenta interna (ADR 0119): nace con la decisión de aprobación que
+     * el operador ya tenía, porque son la misma persona.
+     *
+     * @param  array<string, mixed>  $atributos  sin `estado`: lo copia del operador.
+     */
+    public function registrarProveedorDeOperador(Operador $operador, array $atributos): Proveedor
+    {
+        return Proveedor::query()->create([
+            ...$atributos,
+            'estado' => $operador->estado,
+            'motivo_estado' => $operador->motivo_estado,
+            'aprobado_por' => $operador->aprobado_por,
+            'aprobado_en' => $operador->aprobado_en,
+        ]);
+    }
+
+    /**
      * Estado al que llevaría la acción, sin escribir nada.
      *
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
@@ -61,5 +79,17 @@ final class MaquinaEstadosAprobacion
         }
 
         $sujeto->save();
+    }
+
+    /**
+     * Al eliminar la cuenta: quita el motivo del estado vigente sin cambiar el estado.
+     *
+     * @param  list<int>  $proveedorIds
+     * @param  list<int>  $operadorIds
+     */
+    public function borrarMotivos(array $proveedorIds, array $operadorIds): void
+    {
+        DB::table('prv_proveedores')->whereIn('id', $proveedorIds)->update(['motivo_estado' => null]);
+        DB::table('prv_operadores')->whereIn('id', $operadorIds)->update(['motivo_estado' => null]);
     }
 }

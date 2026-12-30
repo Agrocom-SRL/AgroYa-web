@@ -33,6 +33,8 @@ Lecciones del release v2.2.0 (2026-12-11). Se revisan **antes** de abrir el PR `
 - [ ] **Tag**: lo crea el dueño con la cuenta admin (trampa 3).
 - [ ] **Rutas y datos del servidor** (trampa 8): todo comando del PR o de las notas sale de este runbook o de [`puesta-en-marcha.md`](puesta-en-marcha.md), o se verificó en el servidor.
 
+- **ADR 0115 (solo personas):** respalda la base y verifica el respaldo **antes** de desplegar. Deja terminar la cola antes de migrar (`php artisan down`, `php artisan queue:work --stop-when-empty`): no se borra ningún trabajo pendiente. Las migraciones `2027_02_24_*` borran empresa, razón social y documento fiscal de los usuarios y no se deshacen. Después corre `php artisan clientes:revisar-nombres` y `php artisan proveedores:revisar-terceros`.
+
 ### Trampas conocidas
 
 1. **PR de release `BLOCKED` sin ningún check.** El PR `develop` → `master` tiene como head `develop`. Cuando el auto-merge fusiona otro PR en `develop`, ese push lo hace el `GITHUB_TOKEN` (`.github/workflows/auto-merge.yml`: `GH_TOKEN: ${{ github.token }}` y `gh pr merge $MERGE_STRATEGY $DELETE_FLAG "$PR_URL"`), y GitHub no dispara workflows por pushes hechos con el `GITHUB_TOKEN`. El PR queda con el head nuevo y sin checks, bloqueado para siempre. Remedio: `gh pr close N && gh pr reopen N` (el `reopened` sí dispara los workflows).
@@ -555,3 +557,11 @@ $C exec app php artisan agroya:limpiar-base              # pide escribir el nomb
 **Nunca lo corras contra producción sin confirmar primero el nombre de la base que vas a vaciar**:
 no hay respaldo de lo que este comando borra, porque es justamente el reseteo de datos de prueba
 que la excepción del invariante 15 permite mientras no haya datos reales.
+
+## Clave de las cuentas vetadas (ADR 0116)
+
+Las huellas de los celulares, correos y documentos vetados se calculan con una clave derivada de `VETOS_CLAVE` (variable **nueva y opcional**) o, si no está, de `APP_KEY`. Sin las claves con las que se calcularon, los vetos dejan de reconocerse y no se pueden recalcular.
+
+- Lo recomendado en producción es definir `VETOS_CLAVE` (32 bytes aleatorios) una sola vez, guardarla con los demás secretos y no rotarla. Los vetos hechos antes, con `APP_KEY`, siguen valiendo.
+- Al rotar `APP_KEY`, la clave anterior va en `APP_PREVIOUS_KEYS`.
+- Si `VETOS_CLAVE` se cambia, los vetos hechos con la anterior dejan de reconocerse.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -42,14 +43,14 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_cliente_cambios_estado_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_tokens_dispositivo', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['sec_tokens_dispositivo', 'prv_operadores', 'prv_proveedores', 'sec_contactos_referencia', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -61,7 +62,7 @@ beforeEach(function () {
 /** @param  array<string, mixed>  $cambios */
 function clienteSimple(string $username, string $telefono, array $cambios = []): array
 {
-    return [...Autorregistro::campos("{$username}@correo.test"), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
+    return [...Autorregistro::campos("{$username}@correo.test"), 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
 }
 
 /** @param  array<string, mixed>  $cambios */
@@ -73,7 +74,7 @@ function proveedorSimple(string $username, string $telefono, array $cambios = []
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
-        'razon_social' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
+        'nombre' => 'Luis Antelo', 'nombres' => 'Luis', 'apellidos' => 'Antelo',
         'documento_identidad' => "DOC{$secuencia}",
         ...$cambios,
     ];
@@ -140,4 +141,14 @@ it('el índice único de la base frena el mismo teléfono en dos cuentas del mis
     DB::table('sec_usuarios')->insert($fila('dos', 'proveedor'));
 
     expect(fn () => DB::table('sec_usuarios')->insert($fila('tres', 'cliente')))->toThrow(QueryException::class);
+});
+
+it('el mismo correo con otras mayúsculas no abre otra cuenta del mismo tipo y sí una del otro', function () {
+    Autorregistro::cliente(clienteSimple('luis.uno', '+59170012345', ['email' => 'luis@correo.test']));
+
+    expect(fn () => Autorregistro::cliente(clienteSimple('luis.dos', '+59170054321', ['email' => ' Luis@Correo.TEST '])))->toThrow(CuentaDuplicada::class);
+
+    Autorregistro::proveedor(proveedorSimple('luis.operador', '+59170054321', ['email' => 'LUIS@correo.test']));
+
+    expect(DB::table('sec_usuarios')->orderBy('id')->pluck('email')->all())->toBe(['luis@correo.test', 'luis@correo.test']);
 });

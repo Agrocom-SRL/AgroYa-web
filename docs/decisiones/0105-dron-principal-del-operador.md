@@ -27,3 +27,7 @@ Un operador aprobado puede registrar otro dron: queda pendiente solo ese dron y 
 - La única migración amplía el CHECK de tipos de `ntf_notificaciones` para el aviso del punto 4.
 - Un equipo que empezó hoy se retira con borrado lógico al cambiar de dron, porque dos vigencias no comparten un día. Las lecturas de ofertas, trabajos y calificaciones incluyen los equipos retirados.
 - En una empresa con varios operadores, por ahora elige solo el titular, y solo el suyo (decisión del 2026-12-28). Los demás siguen con el equipo que se les arme.
+
+## Nota (2026-12-29, ADR 0117)
+
+Queda decidido, sin implementar, que el operador elige con cuál dron aprobado oferta. Detalle en el [ADR 0117](0117-solo-cuentas-de-cliente-y-de-operador.md).

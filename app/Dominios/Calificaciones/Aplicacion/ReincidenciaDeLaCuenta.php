@@ -35,7 +35,7 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
         return $this->parametros->nivelDe($this->puntosFirmes($usuarioId));
     }
 
-    /** 3 o más puntos firmes: sin primera oleada y al final de su grupo en el comparador. */
+    /** 3 o más puntos firmes: insignia de cumplimiento bajo; no cambia avisos ni orden (ADR 0113). */
     public function tienePrioridadBaja(int $usuarioId): bool
     {
         return $this->puntosFirmes($usuarioId) >= $this->parametros->cortes()['prioridad_baja'];
@@ -47,6 +47,17 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
 
         $restricciones = Restriccion::query()->where('cuenta_usuario_id', $usuarioId)->with('resoluciones')->orderByDesc('id')->get();
 
+        return $this->primeraVigente($restricciones, $ahora);
+    }
+
+    /**
+     * La regla de vigencia, en un solo lugar: manda la última resolución, confirmada y sin vencer.
+     *
+     * @param  iterable<Restriccion>  $restricciones
+     * @return array{restriccion_id: int, nivel: string, desde: ?string, hasta: ?string, motivo: string}|null
+     */
+    private function primeraVigente(iterable $restricciones, Carbon $ahora): ?array
+    {
         foreach ($restricciones as $restriccion) {
             $ultima = $restriccion->resoluciones->last();
 
@@ -66,6 +77,22 @@ final class ReincidenciaDeLaCuenta implements RestriccionesDeCuenta
         }
 
         return null;
+    }
+
+    public function cuentasRestringidas(): array
+    {
+        $ahora = Carbon::now();
+
+        // Una sola carga (restricciones y sus resoluciones), sin preguntar cuenta por cuenta.
+        return array_values(Restriccion::query()
+            ->whereHas('resoluciones', fn ($q) => $q->where('decision', 'confirmada'))
+            ->with('resoluciones')
+            ->get()
+            ->groupBy('cuenta_usuario_id')
+            ->filter(fn ($deLaCuenta): bool => $this->primeraVigente($deLaCuenta, $ahora) !== null)
+            ->keys()
+            ->map(fn ($id): int => (int) $id)
+            ->all());
     }
 
     public function resumenDeLaCuenta(int $usuarioId): array

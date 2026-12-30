@@ -9,6 +9,7 @@ use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Proveedores\Contratos\NombreVisibleDelProveedor;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use Brick\Math\BigDecimal;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class ConsultarOfertas
 {
     public function __construct(
+        private readonly NombreVisibleDelProveedor $nombreVisible,
         private readonly PasosDeSolicitud $solicitudes,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaIntegrantesDeEquipo $integrantes,
@@ -122,18 +124,24 @@ final class ConsultarOfertas
         $cuenta = fn (array $f): bool => (int) ($f['proveedor']['calificaciones_conteo'] ?? 0) >= $minimas;
         $precio = fn (array $f): BigDecimal => BigDecimal::of((string) $f['precio_ha']);
         $vigente = fn (array $f): int => $f['estado'] === 'vigente' ? 0 : 1;
-        $bajo = fn (array $f): int => ($f['proveedor']['cumplimiento']['nivel'] ?? 'normal') === 'bajo' ? 1 : 0;
 
-        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente, $bajo): int {
+        // La prioridad se pregunta a `Proveedores` (ADR 0119): la tarjeta que ve el cliente no la lleva.
+        $prioridades = [];
+        $prioridad = function (array $f) use (&$prioridades): bool {
+            $id = (int) ($f['proveedor']['id'] ?? 0);
+
+            return $prioridades[$id] ??= $this->proveedores->proveedor($id)?->tienePrioridad() ?? false;
+        };
+
+        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente, $prioridad): int {
             $porCalificacion = fn (): int => ($cuenta($b) <=> $cuenta($a)) ?: $calificacion($b)->compareTo($calificacion($a));
 
             $clave = match ($orden) {
                 'precio' => $precio($a)->compareTo($precio($b)),
                 'calificacion' => $porCalificacion() ?: $precio($a)->compareTo($precio($b)),
                 'reciente' => $b['id'] <=> $a['id'],
-                // Los propios primero y, dentro de cada grupo, quien tiene el cumplimiento bajo (3 o más puntos en 90 días) al final (ADR 0058).
-                default => ((($b['proveedor']['tipo'] ?? null) === 'propio') <=> (($a['proveedor']['tipo'] ?? null) === 'propio'))
-                    ?: ($bajo($a) <=> $bajo($b))
+                // Los propios primero; el cumplimiento bajo no cambia el orden (ADR 0113).
+                default => ($prioridad($b) <=> $prioridad($a))
                     ?: $porCalificacion()
                     ?: $precio($a)->compareTo($precio($b)),
             };
@@ -241,13 +249,17 @@ final class ConsultarOfertas
         $dron = $integrantes === null ? null : $this->drones->dron($integrantes->dronId);
 
         $operador = $integrantes === null ? null : $this->proveedores->operador($integrantes->operadorId);
+        $esTercero = $proveedor !== null && $proveedor->tipo === 'tercero';
+        if ($esTercero) {
+            $operador = $this->nombreVisible->operadorVisible($proveedor, $integrantes?->operadorId);
+        }
         $titularId = $proveedor?->usuarioTitularId;
         $fotoUrl = ($operador === null ? null : $this->fotosDePerfil->urlDe($operador->usuarioId))
-            ?? ($titularId === null ? null : $this->fotosDePerfil->urlDe($titularId));
+            ?? ($titularId === null || $esTercero ? null : $this->fotosDePerfil->urlDe($titularId));
 
         return [
             'id' => $proveedorId,
-            'nombre' => $proveedor?->razonSocial,
+            'nombre' => $proveedor === null ? null : $this->nombreVisible->de($proveedor, $operador?->id),
             'tipo' => $proveedor?->tipo,
             'foto_url' => $fotoUrl,
             'calificacion_promedio' => $proveedor?->calificacionPromedio,

@@ -89,7 +89,7 @@ function rcMundo(): PromediosDelProveedor
         'create_cal_moderaciones_table',
         ...Esquema::PENALIZACIONES,
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_sec_usuario_preferencias_table',
     ]);
 
@@ -99,7 +99,7 @@ function rcMundo(): PromediosDelProveedor
 
     foreach ([[1, RC_CLIENTE, 'Cliente Ana'], [2, RC_OTRO_CLIENTE, 'Cliente Beto']] as [$id, $usuario, $nombre]) {
         DB::table('sol_clientes')->insert([
-            'id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'estado' => 'aprobado',
+            'id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'estado' => 'aprobado',
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }
@@ -684,3 +684,30 @@ test('de mutuo acuerdo: las dos partes ven el motivo, también en el paso del hi
             ->and($paso['motivo'])->toBe(MOTIVO_VALIDO);
     }
 });
+
+function rcSancionar(int $solicitudId): void
+{
+    foreach ([RC_CLIENTE, RC_TITULAR] as $usuario) {
+        $id = DB::table('cal_restricciones')->insertGetId(['sujeto_tipo' => 'cliente', 'cuenta_usuario_id' => $usuario, 'solicitud_id' => $solicitudId, 'nivel' => 'suspension', 'puntos' => 6, 'motivo' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('cal_restriccion_resoluciones')->insert(['restriccion_id' => $id, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14), 'motivo' => 'x', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    DB::table('sol_clientes')->where('id', 1)->update(['estado' => 'suspendido']);
+}
+
+test('con las dos partes sancionadas el trabajo adjudicado se termina y ambas califican', function () {
+    rcMundo();
+    $id = rcSolicitud('en_ejecucion');
+    rcSancionar($id);
+
+    expect(app(FinalizarTrabajo::class)->ejecutar(RC_TITULAR, $id)->estado->value)->toBe('finalizada')
+        ->and(app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $id, [rcEstrellas(4)]))->toHaveCount(1)
+        ->and(app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 5, 'etiquetas' => []])['creada'])->toBeTrue();
+});
+
+test('la parte sancionada puede rescindir su trabajo adjudicado', function (int $usuario) {
+    rcMundo();
+    $id = rcSolicitud();
+    rcSancionar($id);
+
+    expect(app(RescindirSolicitud::class)->ejecutar($usuario, $id, MOTIVO_VALIDO)->estado->value)->toBe('cancelada');
+})->with([[RC_CLIENTE], [RC_TITULAR]]);

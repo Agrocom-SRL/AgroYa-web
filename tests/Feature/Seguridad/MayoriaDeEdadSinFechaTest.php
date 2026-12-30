@@ -1,6 +1,5 @@
 <?php
 
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarOperadorRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorRequest;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -13,13 +12,12 @@ use Illuminate\Support\Facades\Validator;
  */
 
 it('ningún registro tiene reglas para la fecha de nacimiento', function () {
-    expect(RegistrarOperadorRequest::reglasDeRegistro())->not->toHaveKey('fecha_nacimiento')
-        ->and(RegistrarProveedorRequest::reglasDeRegistro())->not->toHaveKey('fecha_nacimiento')
+    expect(RegistrarProveedorRequest::reglasDeRegistro())->not->toHaveKey('fecha_nacimiento')
         ->and(RegistrarClienteRequest::reglasDeRegistro())->not->toHaveKey('fecha_nacimiento');
 });
 
-it('el registro de operador exige la casilla de mayoría de edad', function (array $cuerpo, bool $valido) {
-    $reglas = ['mayor_de_edad' => (new RegistrarOperadorRequest)->rules()['mayor_de_edad']];
+it('el autorregistro de operador acepta solo la casilla de mayoría de edad', function (array $cuerpo, bool $valido) {
+    $reglas = ['mayor_de_edad' => ReglasDeContacto::reglasDeAutorregistro(TipoCuenta::Proveedor)['mayor_de_edad']];
 
     expect(Validator::make($cuerpo, $reglas)->passes())->toBe($valido);
 })->with([
@@ -35,7 +33,7 @@ it('el autorregistro de cliente y proveedor exige la casilla', function () {
 });
 
 it('una fecha de nacimiento enviada por una app vieja no pasa a los datos validados', function () {
-    $reglas = ['mayor_de_edad' => (new RegistrarOperadorRequest)->rules()['mayor_de_edad']];
+    $reglas = ['mayor_de_edad' => ReglasDeContacto::reglasDeAutorregistro(TipoCuenta::Proveedor)['mayor_de_edad']];
     $validados = Validator::make(['mayor_de_edad' => true, 'fecha_nacimiento' => '1990-01-01'], $reglas)->validated();
 
     expect($validados)->toBe(['mayor_de_edad' => true]);

@@ -47,8 +47,8 @@ beforeEach(function () {
     $ahora = now();
 
     DB::table('prv_proveedores')->insert([
-        'id' => DCO_PROVEEDOR_INDEPENDIENTE, 'usuario_titular_id' => DCO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '1234567', 'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => DCO_PROVEEDOR_INDEPENDIENTE, 'usuario_titular_id' => DCO_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Juana Mamani',
+        'telefono' => '+59170099887', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => DCO_OPERADOR_INDEPENDIENTE, 'proveedor_id' => DCO_PROVEEDOR_INDEPENDIENTE, 'usuario_id' => DCO_TITULAR, 'estado' => 'pendiente',
@@ -57,8 +57,8 @@ beforeEach(function () {
 
     // Un `tercero` no es su propio operador: no hay equivalente a quien traducir (ADR 0101, «qué queda para después»).
     DB::table('prv_proveedores')->insert([
-        'id' => DCO_PROVEEDOR_TERCERO, 'usuario_titular_id' => 850, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones Oriente SRL',
-        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => DCO_PROVEEDOR_TERCERO, 'usuario_titular_id' => 850, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones Oriente SRL',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('prv_operadores')->insert([
         'id' => DCO_OPERADOR_TERCERO, 'proveedor_id' => DCO_PROVEEDOR_TERCERO, 'usuario_id' => 851, 'estado' => 'pendiente',

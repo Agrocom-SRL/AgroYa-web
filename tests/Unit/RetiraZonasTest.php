@@ -28,7 +28,7 @@ function zonasRetiradas(): void
         'create_prv_proveedores_table',
         'create_sol_departamentos_table',
         'create_sol_provincias_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
@@ -75,7 +75,7 @@ test('la vista de métricas agrupa por departamento: el de la solicitud, o el de
     DB::table('sol_clientes')->delete();
 
     $ahora = now();
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => 900, 'tipo' => 'persona', 'razon_social' => 'Cliente', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => 900, 'nombre' => 'Cliente', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('sol_terrenos')->insert(['id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote', 'hectareas' => '10.0000', 'acceso_dificil' => false, 'departamento_codigo' => '03', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     zonasSolicitud('abierta', '07');

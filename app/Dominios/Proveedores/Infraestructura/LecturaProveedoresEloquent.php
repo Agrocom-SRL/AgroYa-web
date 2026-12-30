@@ -6,15 +6,17 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
+use App\Dominios\Proveedores\Contratos\FichasDeProveedores;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\DatosCuenta;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 
 /** Implementación del contrato de lectura de proveedores para `Flota` y la asignación. */
-final class LecturaProveedoresEloquent implements LecturaProveedores
+final class LecturaProveedoresEloquent implements FichasDeProveedores, LecturaProveedores
 {
     public function __construct(private readonly LecturaCuentas $cuentas) {}
 
@@ -23,6 +25,13 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
         $proveedor = Proveedor::query()->find($id);
 
         return $proveedor === null ? null : $this->datos($proveedor);
+    }
+
+    public function porIds(array $ids): array
+    {
+        return Proveedor::withTrashed()->whereIn('id', $ids)->get()
+            ->mapWithKeys(fn (Proveedor $proveedor): array => [$proveedor->id => $this->datos($proveedor)])
+            ->all();
     }
 
     public function proveedorDelTitular(int $usuarioId): ?DatosProveedor
@@ -43,7 +52,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     {
         $operador = Operador::query()->find($id);
 
-        return $operador === null ? null : $this->datosOperador($operador, $this->nombres([$operador->usuario_id]));
+        return $operador === null ? null : $this->datosOperador($operador, $this->cuentas->porIds([$operador->usuario_id]));
     }
 
     public function registrosDeCuenta(int $usuarioId): array
@@ -56,17 +65,17 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     public function operadoresDe(int $proveedorId): array
     {
         $operadores = Operador::query()->where('proveedor_id', $proveedorId)->orderBy('id')->get();
-        $nombres = $this->nombres($operadores->pluck('usuario_id')->all());
+        $cuentas = $this->cuentas->porIds($operadores->pluck('usuario_id')->all());
 
-        return $operadores->map(fn (Operador $operador): DatosOperador => $this->datosOperador($operador, $nombres))->all();
+        return $operadores->map(fn (Operador $operador): DatosOperador => $this->datosOperador($operador, $cuentas))->all();
     }
 
     public function admitenAltas(): array
     {
         return Proveedor::query()
             ->whereIn('estado', [EstadoAprobacion::Pendiente->value, EstadoAprobacion::Aprobado->value])
-            ->orderBy('razon_social')
-            ->pluck('razon_social', 'id')
+            ->orderBy('nombre')
+            ->pluck('nombre', 'id')
             ->all();
     }
 
@@ -93,8 +102,8 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             ->where('estado', EstadoAprobacion::Aprobado->value)
             ->when(
                 $grupo === 'propio',
-                fn ($consulta) => $consulta->where('tipo', TipoProveedor::Propio->value),
-                fn ($consulta) => $consulta->where('tipo', '!=', TipoProveedor::Propio->value),
+                fn ($consulta) => $consulta->where(fn ($interna) => $interna->where('tipo', TipoProveedor::Propio->value)->orWhere('es_de_agrocom', true)),
+                fn ($consulta) => $consulta->where('tipo', '!=', TipoProveedor::Propio->value)->where('es_de_agrocom', false),
             )
             ->orderBy('id')
             ->get();
@@ -190,7 +199,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             $proveedor->id,
             $proveedor->usuario_titular_id,
             $proveedor->tipo->value,
-            $proveedor->razon_social,
+            $proveedor->nombre,
             $proveedor->estado->value,
             (string) $proveedor->calificacion_promedio,
             $proveedor->calificaciones_conteo,
@@ -198,20 +207,22 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             (string) $proveedor->tasa_cancelacion,
             ($proveedor->disponibilidad ?? Disponibilidad::Disponible)->value,
             $proveedor->telefono,
+            (bool) $proveedor->es_de_agrocom,
         );
     }
 
-    /** @param  array<int, string>  $nombres */
-    private function datosOperador(Operador $operador, array $nombres): DatosOperador
+    /** @param  array<int, DatosCuenta>  $cuentas */
+    private function datosOperador(Operador $operador, array $cuentas): DatosOperador
     {
         return new DatosOperador(
             $operador->id,
             $operador->proveedor_id,
             $operador->usuario_id,
-            $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}",
+            $cuentas[$operador->usuario_id]->nombre ?? "#{$operador->usuario_id}",
             $operador->estado->value,
             ($operador->disponibilidad ?? Disponibilidad::Disponible)->value,
             $operador->verificada_por_oficina_en !== null,
+            $cuentas[$operador->usuario_id]->telefono ?? null,
         );
     }
 

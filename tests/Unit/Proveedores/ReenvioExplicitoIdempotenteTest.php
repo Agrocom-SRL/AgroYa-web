@@ -10,8 +10,8 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * `POST /api/proveedores/mi/reenviar` y `POST /api/proveedores/operadores/{id}/reenviar` (ambos resueltos por
- * `ReenviarARevision`) tienen que seguir respondiendo éxito cuando la app vieja llama al endpoint explícito
+ * `POST /api/proveedores/mi/reenviar` (resuelto por `ReenviarARevision`, que también admite a un operador como
+ * sujeto) tiene que seguir respondiendo éxito cuando la app vieja llama al endpoint explícito
  * justo después de subir el último documento obligatorio: desde el ADR 0100 punto D.14, esa subida ya reenvió
  * sola al sujeto rechazado (`ReenviarSiEstaCompleto`), así que el sujeto puede llegar a este caso de uso ya
  * `pendiente`. Antes de este fix, `ResolverAprobacion` respondía `TransicionDeAprobacionInvalida` (la tabla de
@@ -52,16 +52,16 @@ beforeEach(function () {
 function reiProveedor(string $estado): void
 {
     DB::table('prv_proveedores')->insert([
-        'id' => REI_PROVEEDOR_ID, 'usuario_titular_id' => REI_USUARIO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Proveedor de prueba',
-        'documento_fiscal' => '1234567', 'telefono' => null, 'estado' => $estado, 'created_at' => now(), 'updated_at' => now(),
+        'id' => REI_PROVEEDOR_ID, 'usuario_titular_id' => REI_USUARIO_TITULAR, 'tipo' => 'independiente', 'nombre' => 'Proveedor de prueba',
+        'telefono' => null, 'estado' => $estado, 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
 function reiOperador(string $estado): void
 {
     DB::table('prv_proveedores')->insert([
-        'id' => REI_PROVEEDOR_ID, 'usuario_titular_id' => REI_USUARIO_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones de prueba',
-        'documento_fiscal' => '999', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+        'id' => REI_PROVEEDOR_ID, 'usuario_titular_id' => REI_USUARIO_TITULAR, 'tipo' => 'tercero', 'nombre' => 'Fumigaciones de prueba',
+        'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('prv_operadores')->insert([
         'id' => REI_OPERADOR_ID, 'proveedor_id' => REI_PROVEEDOR_ID, 'usuario_id' => REI_USUARIO_OPERADOR, 'estado' => $estado,

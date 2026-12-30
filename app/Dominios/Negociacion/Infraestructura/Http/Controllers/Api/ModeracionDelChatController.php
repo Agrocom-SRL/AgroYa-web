@@ -141,7 +141,7 @@ final class ModeracionDelChatController
         path: '/api/solicitudes/{id}/bloquear',
         operationId: 'bloquearContraparte',
         description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. '
-            .'Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero (la empresa), no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.',
+            .'Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero, no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.',
         summary: 'Bloquear a la otra parte',
         security: [['tokenDispositivo' => []]],
         tags: ['Moderación del chat'],

@@ -77,6 +77,11 @@ Route::post('/panel/cuentas/operadores/{operador}/celular', [OperadoresPanelCont
     ->whereNumber('operador')
     ->name('panel.cuentas.operadores.celular');
 
+// Equipo Agrocom (ADR 0119).
+Route::post('/panel/cuentas/operadores/{operador}/agrocom', [OperadoresPanelController::class, 'marcarAgrocom'])
+    ->whereNumber('operador')
+    ->name('panel.cuentas.operadores.agrocom');
+
 // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
 Route::post('/panel/cuentas/operadores/{operador}/correo', [OperadoresPanelController::class, 'cambiarCorreo'])
     ->whereNumber('operador')

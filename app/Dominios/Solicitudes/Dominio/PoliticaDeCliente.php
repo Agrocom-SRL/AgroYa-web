@@ -7,9 +7,8 @@ use Brick\Math\BigDecimal;
 /**
  * La política de calificación aplicada al cliente (política de calificación,
  * «Promedio y umbrales»): bajo el umbral, con el mínimo de calificaciones, el
- * cliente recibe un aviso y, si sigue bajo el umbral pasado el plazo, se limita
- * su publicación hasta una revisión. Un promedio que se recupera retira la
- * limitación. Pura: decide, no escribe.
+ * cliente recibe un aviso. No se le limita nada: ninguna sanción se aplica sola
+ * (ADR 0113). Un promedio que se recupera retira el aviso. Pura: decide, no escribe.
  */
 final class PoliticaDeCliente
 {
@@ -17,37 +16,20 @@ final class PoliticaDeCliente
 
     public const AVISAR = 'avisar';
 
-    public const LIMITAR = 'limitar';
-
     public const RESTABLECER = 'restablecer';
 
     /**
-     * @param  int|null  $diasDesdeAviso  días desde el aviso vigente, o `null` si no hay aviso.
-     * @return self::NADA|self::AVISAR|self::LIMITAR|self::RESTABLECER
+     * @param  bool  $avisado  si hay un aviso vigente.
+     * @return self::NADA|self::AVISAR|self::RESTABLECER
      */
-    public static function evaluar(
-        string $promedio,
-        int $conteo,
-        bool $limitado,
-        ?int $diasDesdeAviso,
-        string $umbral,
-        int $minimoConteo,
-        int $plazoDias,
-    ): string {
+    public static function evaluar(string $promedio, int $conteo, bool $avisado, string $umbral, int $minimoConteo): string
+    {
         $bajo = $conteo >= $minimoConteo && BigDecimal::of($promedio)->isLessThan(BigDecimal::of($umbral));
 
         if (! $bajo) {
-            return $limitado || $diasDesdeAviso !== null ? self::RESTABLECER : self::NADA;
+            return $avisado ? self::RESTABLECER : self::NADA;
         }
 
-        if ($limitado) {
-            return self::NADA;
-        }
-
-        if ($diasDesdeAviso === null) {
-            return self::AVISAR;
-        }
-
-        return $diasDesdeAviso >= $plazoDias ? self::LIMITAR : self::NADA;
+        return $avisado ? self::NADA : self::AVISAR;
     }
 }

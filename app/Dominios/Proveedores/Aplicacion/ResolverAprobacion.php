@@ -119,7 +119,10 @@ final class ResolverAprobacion
                     $this->documentos->faltantes($tipo->value, $sujetoId),
                 );
 
-                if ($faltantes !== [] && $accion !== AccionAprobacion::Aprobar) {
+                // Quien fue aprobado por la oficina sin documentos vuelve a ese estado al rehabilitarlo (ADR 0062).
+                $vuelve = $accion === AccionAprobacion::Rehabilitar && $this->aprobadoPorLaOficina($tipo, $sujeto);
+
+                if ($faltantes !== [] && $accion !== AccionAprobacion::Aprobar && ! $vuelve) {
                     throw new DocumentosIncompletos($faltantes);
                 }
             }
@@ -143,7 +146,7 @@ final class ResolverAprobacion
                 }
             }
 
-            $marcarPorOficina = $faltantes !== [] && $sujeto instanceof Operador;
+            $marcarPorOficina = $accion === AccionAprobacion::Aprobar && $faltantes !== [] && $sujeto instanceof Operador;
             $motivoDelHistorial = $accion === AccionAprobacion::Aprobar
                 ? ConstanciaDeAprobacion::texto(
                     array_map(static fn (TipoDocumento $documento): string => Texto::de('proveedores.documentos.tipo.'.$documento->value), $faltantes),
@@ -201,6 +204,18 @@ final class ResolverAprobacion
         });
     }
 
+    /** La marca la lleva el operador; en el independiente vale también para su fila de proveedor. */
+    private function aprobadoPorLaOficina(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto): bool
+    {
+        if ($sujeto instanceof Operador) {
+            return $sujeto->verificada_por_oficina_en !== null;
+        }
+
+        $par = $this->equivalentes->otro($tipo, $sujeto->id);
+
+        return $par !== null && Operador::query()->find($par['id'])?->verificada_por_oficina_en !== null;
+    }
+
     /**
      * La cuenta dueña del sujeto, para {@see SeparacionDeFunciones}: «nadie aprueba su propia cuenta» (ADR 0046, punto 20;
      * ADR 0044, punto 3). No es `created_by`: el administrador que dio de alta al operador en la oficina puede aprobarlo,
@@ -241,7 +256,7 @@ final class ResolverAprobacion
     private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen, ?int $actorUsuarioId): void
     {
         [$nombre, $usuariosAAvisar] = $sujeto instanceof Proveedor
-            ? [$sujeto->razon_social, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
+            ? [$sujeto->nombre, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
             : [$this->nombreDeCuenta($sujeto->usuario_id), $this->cuentasUnicas([$sujeto->usuario_id, $sujeto->proveedor->usuario_titular_id])];
 
         event(new EstadoDeAprobacionCambiado(

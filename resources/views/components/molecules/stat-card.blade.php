@@ -51,6 +51,9 @@
       en sistema_diseno_panel.md §1.3).
     - hero (bool, default false): variante protagonista del móvil (maqueta
       5b — cifra 40px). El grid/columna lo decide el llamador.
+    - `state` acepta además un nivel del indicador de cuenta (ADR 0111): franja
+      e ícono toman su color (`.ag-semaforo--*`).
+    - slot `pie` (opcional): pie con enlaces, en lugar de `foot`.
 --}}
 @props([
     'label',
@@ -65,7 +68,11 @@
 ])
 
 <div
-    {{ $attributes->class(['ag-stat-card', $hero ? 'ag-stat-card--hero' : '']) }}
+    {{ $attributes->class([
+        'ag-stat-card',
+        'ag-stat-card--hero' => $hero,
+        "ag-semaforo--{$state}" => in_array($state, \App\Dominios\Indicadores\Contratos\NivelesDelIndicador::TODOS, true),
+    ]) }}
     @if ($state) data-state="{{ $state }}" @endif
 >
     <div class="ag-stat-card__head">
@@ -89,4 +96,8 @@
             <span>{{ $foot }}</span>
         </p>
     @endif
+
+    @isset($pie)
+        <div class="ag-stat-card__foot">{{ $pie }}</div>
+    @endisset
 </div>

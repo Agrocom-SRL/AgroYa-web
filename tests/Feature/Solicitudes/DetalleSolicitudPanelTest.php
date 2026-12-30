@@ -46,9 +46,10 @@ beforeEach(function () {
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
         'create_sec_usuario_preferencias_table',
+        'create_sol_terreno_fotos_table',
         'create_sol_clientes_table',
         'create_prv_proveedores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_mensajes_table',
         'create_sol_solicitud_cambios_estado_table',
         ...Esquema::PENALIZACIONES,
@@ -89,7 +90,7 @@ beforeEach(function () {
     $this->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno');
 
     $this->clienteId = DB::table('sol_clientes')->insertGetId([
-        'usuario_id' => 701, 'tipo' => 'persona', 'razon_social' => 'Agro San Rafael', 'telefono' => '70012345',
+        'usuario_id' => 701, 'nombre' => 'Agro San Rafael', 'telefono' => '70012345',
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 });
@@ -139,7 +140,7 @@ test('la disposición de los lotes es un campo con etiqueta y valor, y «—» s
     $sinDato = detalleRenderizar($id);
 
     expect($sinDato)->toContain('Disposición de los lotes')
-        ->and($sinDato)->toContain('9 campos');
+        ->and($sinDato)->toContain('7 campos');
 
     DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['disposicion_lotes' => 'separados']);
     $html = detalleRenderizar($id);

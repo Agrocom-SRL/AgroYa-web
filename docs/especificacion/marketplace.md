@@ -23,12 +23,12 @@ Este documento define el producto. Las decisiones que lo sostienen están en `do
 
 | Actor | Descripción | Superficie |
 |---|---|---|
-| **Cliente** | Persona o empresa que publica la solicitud, compara ofertas, elige, rescinde si hace falta, y califica. | App móvil `cliente` (online) y web |
+| **Cliente** | Persona que publica la solicitud, compara ofertas, elige, rescinde si hace falta, y califica. | App móvil `cliente` (online) y web |
 | **Operador** | Opera el dron. Puede ser empleado de Agrocom, independiente o operador de un proveedor tercero. Ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron (`GET /proveedores/mi/servicios`). | App móvil `operador` (online) |
-| **Proveedor** | Entidad que presta el servicio: Agrocom (propio), un operador independiente o una empresa o dueño de drones con sus operadores (tercero). | Web y app |
+| **Proveedor** | Entidad que presta el servicio: Agrocom (propio), un operador independiente o, heredado, un proveedor con varios operadores (tercero, ADR 0115). | Web y app |
 | **Dueño de dron** | Quien posee el dron. | Web y app |
 | **Administrador** | Personal de Agrocom que ve todo el panel: verifica y aprueba clientes, proveedores, operadores y drones; atiende incidencias, emergencias y reclamos; modera calificaciones; configura parámetros; administra usuarios y roles. | Web (panel) |
-| **Operador** | Quien opera el dron en campo: proveedor independiente u operador de una empresa; tiene su propia cuenta de proveedor. | App `operador` |
+| **Operador** | Quien opera el dron en campo: proveedor independiente u operador vinculado a un proveedor; tiene su propia cuenta de proveedor. | App `operador` |
 
 Hay tres tipos de cuenta (ADR 0046). La **cuenta de panel** es del personal de Agrocom, tiene un solo rol (el Administrador, que es el rol del sistema, u otro rol del panel que el administrador crea en /panel/roles) y las acciones se autorizan por los permisos de ese rol. La **cuenta de cliente** entra a la app `cliente` y la **cuenta de proveedor** a la app `operador`: cada app admite un solo tipo, cada cuenta entra con un código que llega a su correo (ADR 0089; correo y celular únicos por tipo de cuenta, el celular como contacto sin verificar; el registro no pide usuario ni contraseña, ADR 0086, que reemplaza al 0082) y tiene su propia verificación de identidad y su propia aprobación, y no hay conversión de una en otra ni selector de rol. Un cliente que quiere ser proveedor se registra de nuevo en la app del operador. Una persona real, identificada por su documento, tiene a lo sumo una cuenta de cliente y una de proveedor (§4.10). Una persona no ofrece sobre una solicitud propia, ni con su otra cuenta. Un administrador no modera lo que él mismo calificó.
 
@@ -51,8 +51,8 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 
 ### 4.1 Clientes y propiedades
 
-- **`sol_clientes`**: `id`, `usuario_id`, `tipo` (`persona` | `empresa`), `razon_social`, `documento_fiscal`, `telefono`, `nombre_comercial`, `logo_ref` (ambos opcionales; `razon_social` y `documento_fiscal`, el NIT, son opcionales cuando el cliente es una persona), `estado` (el ciclo de aprobación de §5.2: nace `pendiente`), `motivo_estado`, `calificacion_promedio` (decimal 3,2), `calificaciones_conteo`.
-- **`sol_cliente_contactos`**: personas de referencia del cliente. `id`, `cliente_id`, `nombre`, `telefono`, `cargo` (nulo), `es_principal`, baja lógica. Una empresa tiene al menos un contacto vigente; hay un solo principal vigente (el primero que se crea; si se da de baja, lo releva el más antiguo). La solicitud guarda `contacto_id` (`sol_solicitudes_servicio`): el elegido al crearla o, si no elige, el principal de la empresa. Tras adjudicar, el proveedor recibe el nombre, el teléfono y el cargo de esa persona, y la razón social de la empresa; antes de adjudicar no ve ninguno (ADR 0043).
+- **`sol_clientes`**: `id`, `usuario_id`, `nombre` (sigue al de la persona, ADR 0115), `telefono`, `nombre_comercial`, `logo_ref` (ambos opcionales; sin empresa ni documento fiscal), `estado` (el ciclo de aprobación de §5.2: nace `pendiente`), `motivo_estado`, `calificacion_promedio` (decimal 3,2), `calificaciones_conteo`.
+- **`sec_contactos_referencia`**: hasta cinco contactos de referencia por cuenta de app (cliente u operador): `usuario_id`, `nombre`, `telefono` (E.164, sin repetir en la cuenta), baja lógica. La otra parte los ve solo tras adjudicar y hasta 30 días después de terminar o rescindir el trabajo (ADR 0109). La solicitud admite `detalle_hectareas` (texto opcional, hasta 500 caracteres).
 - **`sol_terrenos`**: la propiedad o lote del cliente. `id`, `uuid_cliente` (opcional, único: hace idempotente el registro desde la app), `cliente_id`, `nombre`, `geometria` (GeoJSON `Point`: la ubicación de la propiedad, un solo punto; no se dibujan lotes ni polígonos, ADR 0095. Un `Polygon`/`MultiPolygon` heredado se lee por su centro), `hectareas` (decimal 12,4), `cultivo`, `referencias_acceso`, `colindantes_sensibles` (texto: apiarios, cultivos orgánicos, viviendas), `limpieza` (`limpio`, `algunos_obstaculos` o `muchos_obstaculos`, catálogo de HU-73; no es lo mismo que `acceso_dificil`), `departamento_codigo` y `provincia_codigo` (del catálogo; obligatorios para publicar), `municipio` (texto libre), `estado_terreno` (texto breve: maleza, humedad, obstáculos, líneas eléctricas).
 - **`sol_terreno_fotos`**: `id`, `terreno_id`, `archivo`, `hash`, `bytes`, `descripcion`. Imagen comprimida a menos de 300 KB, hasta 10 por terreno (`medios.limites.por_entidad.terreno_fotos`, ADR 0050), en el disco privado. Las sube el cliente dueño y las ve el operador en el detalle de la solicitud antes de ofertar, con una URL firmada de corta vida (15 minutos).
 - **`sol_departamentos`** y **`sol_provincias`**: catálogo oficial de Bolivia (9 departamentos y 112 provincias, con el código del INE), de solo lectura y sin geometría. No es una zona administrable. Se publica en `GET /catalogos/ubicaciones`. El departamento es el único filtro geográfico (decide a quién llega la solicitud, §6.17); la provincia y el municipio informan al operador.
@@ -94,7 +94,7 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 
 ### 4.3 Proveedores y personas
 
-- **`prv_proveedores`**: `id`, `usuario_titular_id`, `tipo` (`propio` | `independiente` | `tercero`), `razon_social`, `documento_fiscal` (NIT), `nombre_comercial` y `logo_ref` (opcionales), `disponibilidad` (`disponible` | `ocupado` | `en_trabajo`, la fija el titular a mano; los dos últimos no reciben avisos de nuevas solicitudes), `disponibilidad_cambiada_en`, `disponibilidad_cambiada_por`, `estado` (§5.2), `calificacion_promedio`, `calificaciones_conteo`, `tasa_cancelacion`, `aprobado_por`, `aprobado_en`. Agrocom existe como un proveedor de tipo `propio`; compite en igualdad con los demás.
+- **`prv_proveedores`**: `id`, `usuario_titular_id`, `tipo` (`propio` | `independiente` | `tercero`), `nombre` (ADR 0115), `nombre_comercial` y `logo_ref` (opcionales), `disponibilidad` (`disponible` | `ocupado` | `en_trabajo`, la fija el titular a mano; los dos últimos no reciben avisos de nuevas solicitudes), `disponibilidad_cambiada_en`, `disponibilidad_cambiada_por`, `estado` (§5.2), `calificacion_promedio`, `calificaciones_conteo`, `tasa_cancelacion`, `aprobado_por`, `aprobado_en`. Agrocom existe como un proveedor de tipo `propio`; compite en igualdad con los demás.
 - **`prv_proveedor_departamentos`**: `proveedor_id`, `departamento_codigo` (`UNIQUE` por par). Los «departamentos donde trabaja» del proveedor, al menos uno, del catálogo `sol_departamentos`; los define el titular (el encargado, en una empresa) y rigen para todos sus operadores (§6.17). Sin clave foránea entre módulos: se validan con el contrato `LecturaUbicaciones`.
 - **`prv_operadores`**: `id`, `proveedor_id`, `usuario_id` (los nombres, el documento y el teléfono son los de su `sec_personas` y su cuenta), `disponibilidad` (el interruptor propio del operador de un proveedor tercero, con su fecha y autor del cambio; en un independiente rige el del proveedor), `puede_ofertar` (delegación de la oferta que da el encargado; apagada por defecto, con fecha y autor del cambio), `estado` (`pendiente` | `aprobado` | `suspendido` | `rechazado` | `baja`). Ya no tiene `licencia_numero`, `licencia_vence` ni `categoria_habilitacion` (ADR 0054 enmendado, ADR 0101): toda cuenta de campo es operador, sin categoría de habilitación ni licencia.
 - **`ver_documentos`**: `id`, `sujeto_tipo` (`proveedor` | `operador`), `sujeto_id`, `tipo` (`selfie`, `cedula_anverso`, `cedula_reverso`: las tres obligatorias, fotos; ADR 0054), `archivo_ref`, `vence_en`, `estado` (`en_revision` | `aprobado` | `rechazado` | `vencido`), `revisado_por`, `motivo_rechazo`. Ruta de archivo según ADR 0026.
@@ -210,7 +210,7 @@ Tras adjudicar solo hay dos salidas (ADR 0052 y 0102). El operador **finaliza** 
 
 Detalle de la decisión en ADR 0030 y reglas exactas en `negociacion-contrato.md`. Resumen:
 
-1. **Quién ofrece.** Un proveedor aprobado con un equipo apto puede ofrecer sobre cualquier solicitud `abierta` o `con_ofertas` que le sea visible (§6.12). En una empresa ofrece el encargado, que puede delegar la oferta a operadores concretos (apagada por defecto); un independiente ofrece por sí mismo. Ofrece aceptando el precio propuesto (`acepta_propuesta`) o con otro precio (`contraoferta`), y elige el equipo (dron) que usará.
+1. **Quién ofrece.** Un proveedor aprobado con un equipo apto puede ofrecer sobre cualquier solicitud `abierta` o `con_ofertas` que le sea visible (§6.12).  Ofrece aceptando el precio propuesto (`acepta_propuesta`) o con otro precio (`contraoferta`), y elige el equipo (dron) que usará.
 2. **Una negociación por proveedor y solicitud.** Cada proveedor tiene su propia negociación con el cliente; las ofertas de otros proveedores no se ven entre sí (el operador solo ve cuántas negociaciones tiene el cliente en su bandeja o en conversación, nunca la cola).
 3. **Rondas.** Las ofertas de una negociación se numeran 1, 2, 3… y alternan autor: la primera la hace el proveedor, la siguiente el cliente, y así. Quien recibe una oferta vigente puede aceptarla, contraofertar o rechazarla. Contraofertar reemplaza la oferta vigente. La negociación admite hasta `negociacion.max_ofertas_por_negociacion` ofertas (parámetro, 5 por defecto); la última se marca `definitiva` y solo se acepta o se rechaza.
 4. **Adjudicación.** Cuando una parte acepta la oferta vigente de la otra, la oferta queda `aceptada`, la solicitud pasa a `adjudicada` con `precio_ha_acordado`, `proveedor_id` y `equipo_id`, y las demás ofertas vigentes de la solicitud pasan a `cerrada`.
@@ -316,15 +316,15 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 
 | Método y ruta | Función |
 |---|---|
-| `POST /clientes/registro` | Alta de cliente; una empresa envía `contactos` o queda con quien registra como contacto principal |
-| `GET/POST /clientes/mi/contactos`, `PUT/DELETE /clientes/mi/contactos/{id}` | Contactos de referencia del cliente |
+| `POST /clientes/registro` | Alta de cliente |
+| `GET/POST /cuenta/contactos`, `PUT/DELETE /cuenta/contactos/{id}` | Contactos de referencia propios, en las dos apps |
 | `GET/POST/PUT /terrenos`, `POST /terrenos/{id}/fotos`, `DELETE /terrenos/{id}/fotos/{foto}` | Propiedad, lotes y fotos de su estado; `POST /terrenos` es idempotente por `uuid_cliente` cuando la app lo envía (un reintento responde 200 con el mismo terreno) |
 | `GET /catalogos/ubicaciones` | Departamentos y provincias de Bolivia para ubicar el terreno (sin token) |
 | `GET /catalogos/urgencia` | Tope de días de la fecha límite, umbral de sugerencia y motivos de urgencia (sin token) |
 | `GET /catalogos/productos` | Productos por tipo de insumo, tope de aplicaciones y valores de la limpieza del terreno (sin token) |
 | `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), y sus reseñas paginadas de a 20, las más recientes primero (`resenas`: autor con solo su nombre visible, estrellas, etiquetas, comentario y fecha; sin las ocultas por moderación, ADR 0051) |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
-| `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |
+| `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`) y edita el borrador |
 | `GET /solicitudes`, `GET /solicitudes/{id}` | Lista y detalle con precio y monto final |
 | `POST /solicitudes/{id}/publicar`, `/cancelar` | Abre la solicitud o la cancela (antes de adjudicar) |
 | `GET`, `POST /solicitudes/{id}/avances`, `DELETE /solicitudes/{id}/avances/{avance}` | Fotos del avance: las sube y quita el operador, las ven las dos partes (ADR 0104) |
@@ -349,12 +349,11 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 |---|---|
 | `POST /proveedores/registro` | Alta con datos de la persona y del dron (queda `pendiente`) |
 | `POST /proveedores/documentos` | Carga documentos |
-| `GET /proveedores/operadores`; `GET/POST/PUT /proveedores/drones`, `/equipos`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Personal y flota con fotos del dron. `POST /proveedores/operadores` se retiró (ADR 0101): responde siempre `410 ruta_retirada`, el operador es siempre la unidad y ya no se suman operadores a una empresa |
+| `GET/POST/PUT /proveedores/drones`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Flota con fotos del dron. El equipo operador + dron lo arma el sistema (ADR 0101) y no se suman operadores a una cuenta (ADR 0117) |
 | `GET /solicitudes-abiertas`, `/solicitudes-abiertas/{id}` | Mapa con filtro por departamento y `urgentes`, orden por relevancia (urgentes primero) y detalle previo a ofertar (solo proveedor habilitado); cada solicitud trae `en_otro_departamento` |
 | `GET /solicitudes-abiertas/contador` | Cuántas solicitudes abiertas le corresponden por su alcance, para el proveedor aún no habilitado; filtro opcional por departamento |
 | `PUT /proveedores/mi/departamentos` | Los «departamentos donde trabaja» del proveedor (al menos uno del catálogo); el titular o, en una empresa, el encargado |
-| `PUT /proveedores/mi/disponibilidad`, `PUT /proveedores/operadores/{id}/disponibilidad` | La cuenta se marca `disponible`, `ocupado` o `en_trabajo`; el encargado marca a un operador suyo |
-| `PUT /proveedores/operadores/{id}/delegacion-oferta` | El encargado delega o retira la oferta de un operador suyo (apagada por defecto) |
+| `PUT /proveedores/mi/disponibilidad` | La cuenta se marca `disponible`, `ocupado` o `en_trabajo` |
 | `POST /solicitudes/{id}/ofertas` | Aceptación: primera oferta de una negociación (acepta el precio o contraoferta); queda en cola o llega a la bandeja del cliente |
 | `GET /ofertas`, `GET /ofertas/{id}` | Mis negociaciones, su estado (en cola, el cliente la está viendo, en conversación, cierres) y su historial |
 | `POST /ofertas/{id}/aceptar`, `/contraofertar`, `/rechazar`, `/retirar` | Respuesta del proveedor |
@@ -402,8 +401,8 @@ En una página que no pertenece a ningún ítem (búsqueda, perfil, Mis notifica
 |---|---|---|
 | Inicio | `panel/dashboard` | Tablero: solicitudes por estado y por departamento, hectáreas abiertas a ofertas y la cola de lo que espera una decisión |
 | Mercado | `panel/solicitudes` | Lista con filtros por estado y departamento; la ficha muestra cada negociación por proveedor con sus rondas y, con `solicitudes.solicitud.ver_seguimiento`, el chat (datos de las partes). Muestra las fotos del avance. Finaliza con motivo un trabajo que el operador no marcó (`solicitudes.solicitud.finalizar`, ADR 0104). Cancela con motivo (`solicitudes.solicitud.cancelar`) o cierra la negociación de un proveedor con motivo (`solicitudes.solicitud.intervenir`) mientras la solicitud sigue abierta a ofertas |
-| Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de persona o empresa con contactos (`solicitudes.cliente.crear`) |
-| Proveedores | `panel/proveedores/crear`, `panel/operadores/crear`, `panel/drones-flota/crear` | Alta a mano de proveedor (independiente con su operador, o tercero), de un operador de un tercero y del dron de un proveedor, con `proveedores.proveedor.crear`, `proveedores.operador.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
+| Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de una persona con contactos opcionales (`solicitudes.cliente.crear`) |
+| Proveedores | `panel/proveedores/crear`, `panel/drones-flota/crear` | Alta a mano de un operador y del dron de un operador, con `proveedores.proveedor.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
 | Mercado | `panel/calificaciones` | Oculta o deja visible una calificación con causa y motivo |
 | Atención | `panel/reclamos` | Reclamos: lo que un cliente o un proveedor reclama sobre un servicio ya prestado; se toma, se media y se resuelve. Va en Atención porque atender a quien usa la plataforma no es operar el mercado |
 | Mercado | `panel/metricas` | Adjudicación, ofertas por solicitud, rondas por negociación, tiempos, calidad y volumen |

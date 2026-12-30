@@ -966,7 +966,7 @@ paths:
         '404':
           description: 'El dron no existe o no es de esta cuenta.'
         '409':
-          description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador de la empresa. `operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.'
+          description: '`dron_no_aprobado`: está pendiente, rechazado, suspendido o dado de baja. `dron_en_otro_equipo`: lo usa otro operador del equipo. `operador_no_disponible`: la cuenta está rechazada, suspendida o de baja, o el titular no tiene ficha de operador.'
           content:
             application/json:
               schema:
@@ -1019,142 +1019,6 @@ paths:
           description: 'El dron no existe o no es de esta cuenta.'
         '422':
           description: 'El dron no está rechazado.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  /api/proveedores/equipos:
-    get:
-      tags:
-        - Flota
-      summary: 'Equipos de mi proveedor'
-      description: 'Equipos del proveedor del que la cuenta es titular, vigentes o no, del más reciente al más antiguo.'
-      operationId: listarEquipos
-      responses:
-        '200':
-          description: Equipos.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Equipo'
-                required:
-                  - data
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-      security:
-        -
-          tokenDispositivo: []
-    post:
-      tags:
-        - Flota
-      summary: 'Crea un equipo'
-      description: 'El titular arma un equipo con un operador y un dron de su proveedor. Un operador y un dron no pueden estar en dos equipos vigentes a la vez; el equipo no recibe ofertas hasta que todos sus integrantes estén aprobados con documentos vigentes.'
-      operationId: crearEquipo
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                operador_id:
-                  type: integer
-                  example: 5
-                dron_id:
-                  type: integer
-                  example: 9
-                vigente_desde:
-                  type: string
-                  format: date
-                  example: '2026-11-23'
-                vigente_hasta:
-                  type: string
-                  format: date
-                  nullable: true
-              required:
-                - operador_id
-                - dron_id
-                - vigente_desde
-        required: true
-      responses:
-        '201':
-          description: 'Equipo creado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  equipo:
-                    $ref: '#/components/schemas/Equipo'
-                required:
-                  - equipo
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '422':
-          description: 'Un integrante es ajeno, no está disponible o ya está en otro equipo vigente.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/proveedores/equipos/{id}':
-    put:
-      tags:
-        - Flota
-      summary: 'Cierra un equipo'
-      description: 'Cierra el equipo poniéndole fin de vigencia. El operador y el dron de un equipo no se cambian (otro operador u otro dron es otro equipo) y una vigencia solo se acorta, nunca se alarga.'
-      operationId: actualizarEquipo
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                vigente_hasta:
-                  type: string
-                  format: date
-                  nullable: true
-        required: true
-      responses:
-        '200':
-          description: 'Equipo actualizado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  equipo:
-                    $ref: '#/components/schemas/Equipo'
-                required:
-                  - equipo
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '404':
-          description: 'El equipo no existe o no es de esta cuenta.'
-        '422':
-          description: 'Vigencia inválida.'
           content:
             application/json:
               schema:
@@ -2210,7 +2074,7 @@ paths:
       tags:
         - 'Moderación del chat'
       summary: 'Bloquear a la otra parte'
-      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero (la empresa), no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero, no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
       operationId: bloquearContraparte
       parameters:
         -
@@ -2352,6 +2216,10 @@ paths:
                 equipo_id:
                   type: integer
                   nullable: true
+                dron_id:
+                  type: integer
+                  description: 'Opcional: un dron propio y aprobado. Pasa a ser el principal en la misma transacción; las ofertas anteriores conservan el suyo. Sin él se usa el principal (ADR 0118).'
+                  nullable: true
                 nota:
                   type: string
                   nullable: true
@@ -2391,15 +2259,15 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '404':
-          description: 'La solicitud no existe o la cuenta no es de un proveedor.'
+          description: 'La solicitud no existe, la cuenta no es de un proveedor o el `dron_id` no es suyo.'
         '409':
-          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor.'
+          description: 'La solicitud ya no está abierta, o ya hay una negociación vigente o cerrada con este proveedor. `otra_parte_no_disponible`: ya negoció con un cliente que hoy no está disponible. `operador_con_trabajo`: tiene un trabajo en marcha y este no termina más de 3 días antes de que empiece, o falta una fecha (ADR 0118). `dron_no_aprobado`, `dron_en_otro_equipo` u `operador_no_disponible`: el `dron_id` no se puede usar.'
           content:
             application/json:
               schema:
@@ -2708,7 +2576,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2716,7 +2584,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: 'La oferta ya no está vigente, no es su turno o es definitiva.'
+          description: 'La oferta ya no está vigente, no es su turno o es definitiva. `otra_parte_no_disponible`: no se puede contraofertar a la otra parte. `operador_con_trabajo` (solo al operador): su trabajo en marcha no le deja tomar este (ADR 0118).'
           content:
             application/json:
               schema:
@@ -2735,7 +2603,7 @@ paths:
       tags:
         - Ofertas
       summary: 'Aceptar una oferta'
-      description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes y abre el contacto y el chat. Dos aceptaciones simultáneas de ofertas distintas dejan una `aceptada` y la otra con 409 `solicitud_ya_adjudicada`. Aceptar dos veces la misma oferta devuelve la misma oferta.'
+      description: 'Acepta la oferta vigente de la contraparte (el cliente acepta una oferta del proveedor; el proveedor acepta la contraoferta del cliente). Es atómico sobre la solicitud: adjudica, fija el precio acordado y el monto estimado, cierra las demás ofertas vigentes de la solicitud, retira las otras ofertas vigentes del operador (`no_disponible`) y abre el contacto y el chat. Dos aceptaciones simultáneas de ofertas distintas dejan una `aceptada` y la otra con 409 `solicitud_ya_adjudicada`. Aceptar dos veces la misma oferta devuelve la misma oferta.'
       operationId: aceptarOferta
       parameters:
         -
@@ -2759,7 +2627,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: '`proveedor_no_habilitado` también si otra cuenta del mismo equipo está sancionada (ADR 0058). El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058). Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -2767,7 +2635,7 @@ paths:
         '404':
           description: 'No existe o es de otra cuenta.'
         '409':
-          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno` o `solicitud_no_abierta`.'
+          description: '`oferta_no_vigente`, `solicitud_ya_adjudicada`, `equipo_no_disponible`, `no_es_su_turno`, `solicitud_no_abierta`, `otra_parte_no_disponible` u `operador_con_trabajo` (solo al operador, ADR 0118).'
           content:
             application/json:
               schema:
@@ -3380,7 +3248,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Mi proveedor y su estado de verificación'
-      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_empresa` el de su proveedor.'
+      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, con su propio nombre si es un `tercero` del que no es titular, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_proveedor` el de su proveedor.'
       operationId: verMiProveedor
       responses:
         '200':
@@ -3406,7 +3274,7 @@ paths:
                       example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador de una empresa o de Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador vinculado a otro proveedor o a Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
@@ -3421,9 +3289,27 @@ paths:
                   apto_para_ofertas:
                     type: boolean
                     example: false
+                  trabajo_en_marcha:
+                    type: object
+                    description: 'El trabajo que limita lo que la cuenta puede tomar (ADR 0118), o `null`. `inicio` es su fecha de inicio (`null` sin fecha) y `puede_ofertar_hasta` la última fecha de fin que puede tener otro trabajo (inicio menos 4 días), o `null` si ninguna.'
+                    nullable: true
+                    properties:
+                      solicitud_id:
+                        type: integer
+                        example: 41
+                      inicio:
+                        type: string
+                        format: date
+                        nullable: true
+                        example: '2027-01-20'
+                      puede_ofertar_hasta:
+                        type: string
+                        format: date
+                        nullable: true
+                        example: '2027-01-16'
                   disponibilidad:
                     $ref: '#/components/schemas/Disponibilidad'
-                  disponibilidad_empresa:
+                  disponibilidad_proveedor:
                     $ref: '#/components/schemas/Disponibilidad'
                 required:
                   - proveedor
@@ -3431,7 +3317,7 @@ paths:
                   - documentos_por_subir
                   - apto_para_ofertas
                   - disponibilidad
-                  - disponibilidad_empresa
+                  - disponibilidad_proveedor
         '401':
           description: 'Token ausente o revocado.'
         '403':
@@ -3446,7 +3332,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Cambia mi disponibilidad'
-      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún operador suyo) y el operador de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
+      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún operador suyo) y el operador vinculado el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
       operationId: cambiarMiDisponibilidad
       requestBody:
         content:
@@ -3525,141 +3411,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/proveedores/operadores:
-    get:
-      tags:
-        - Proveedores
-      summary: 'Operadores de mi proveedor'
-      description: 'Operadores del proveedor del que la cuenta es titular, con su estado de aprobación. Nunca lista los de otro proveedor.'
-      operationId: listarOperadores
-      responses:
-        '200':
-          description: 'Operadores del proveedor.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Operador'
-                required:
-                  - data
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-      security:
-        -
-          tokenDispositivo: []
-    post:
-      tags:
-        - Proveedores
-      summary: 'Ruta retirada: ya no se registran operadores desde la app'
-      description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en vez de un `404` sin explicación.'
-      operationId: registrarOperador
-      responses:
-        '401':
-          description: 'Token ausente o revocado.'
-        '410':
-          description: 'Ruta retirada: `codigo: ruta_retirada`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/proveedores/operadores/{id}/reenviar':
-    post:
-      tags:
-        - Proveedores
-      summary: 'Reenvía un operador rechazado a revisión'
-      description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio operador. Idempotente: si el operador ya está `pendiente` porque el último documento obligatorio lo reenvió solo (ADR 0100, punto D.14), responde el mismo éxito sin repetir la transición. Solo rechaza si el estado no admite reenviar (aprobado, suspendido o baja).'
-      operationId: reenviarOperador
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '204':
-          description: 'Operador `pendiente` (recién reenviado o ya lo estaba).'
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '404':
-          description: 'El operador no existe o no es de esta cuenta.'
-        '422':
-          description: 'El operador no está rechazado.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/proveedores/operadores/{id}/disponibilidad':
-    put:
-      tags:
-        - Proveedores
-      summary: 'Cambia la disponibilidad de un operador de mi proveedor'
-      description: 'El encargado (titular del proveedor) marca a un operador suyo como `disponible`, `ocupado` o `en_trabajo`. Solo silencia o reactiva los avisos de ese operador. Gana el último cambio entre el encargado y el operador; la respuesta dice quién lo cambió y la app del operador lo muestra («Tu empresa te marcó como ocupado»). El operador de otro proveedor es 404.'
-      operationId: cambiarDisponibilidadDeOperador
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                disponibilidad:
-                  type: string
-                  enum:
-                    - disponible
-                    - ocupado
-                    - en_trabajo
-                  example: ocupado
-              required:
-                - disponibilidad
-        required: true
-      responses:
-        '200':
-          description: 'El operador con su interruptor tras el cambio.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  operador:
-                    $ref: '#/components/schemas/Operador'
-                required:
-                  - operador
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '404':
-          description: 'El operador no existe o no es de este proveedor.'
-        '422':
-          description: 'Valor de disponibilidad inválido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
   /api/proveedores/registro-por-celular:
     post:
       tags:
@@ -3694,12 +3445,6 @@ paths:
                 apellido:
                   type: string
                   example: Mamani
-                empresa:
-                  type: string
-                  description: '«Empresa (opcional)»: dato de referencia que declara el titular independiente, sin exigir una organización formal (ADR 0096); no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
-                  nullable: true
-                  maxLength: 150
-                  example: 'Agroservicios del Sur'
                 documento_identidad:
                   type: object
                   description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
@@ -4242,7 +3987,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para verificar mi correo'
-      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (3 por hora y 10 por día, 30 segundos entre envíos por correo).'
+      description: 'Envía un código de 6 dígitos al `correo` que la cuenta quiere agregar, cambiar o verificar (ADR 0087, paso 4). El código queda atado a ese correo: se confirma con `POST /api/cuenta/correo/verificacion/confirmar` enviando el mismo correo. Hasta confirmar, la cuenta no cambia. Vence a los 10 minutos, se usa una vez y admite 5 intentos. Límites: por IP 5 por minuto y 20 por hora; por correo 5 por hora; por cuenta 10 por hora en esta ruta y el cupo de códigos de la cuenta (5 por hora y 10 por día, 60 segundos entre envíos por correo).'
       operationId: pedirCodigoParaVerificarCorreo
       requestBody:
         content:
@@ -4294,7 +4039,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -4371,6 +4116,143 @@ paths:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '429':
           description: 'Demasiados intentos (por IP); reintentar tras `Retry-After` segundos.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/cuenta/contactos:
+    get:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Mis contactos de referencia'
+      operationId: listarContactosDeReferencia
+      responses:
+        '200':
+          description: 'Contactos, en el orden en que se agregaron.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contactos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ContactoDeReferencia'
+                  maximo:
+                    type: integer
+                    example: 5
+                required:
+                  - contactos
+                  - maximo
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Agregar un contacto de referencia'
+      operationId: agregarContactoDeReferencia
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactoDeReferenciaEntrada'
+        required: true
+      responses:
+        '201':
+          description: 'Contacto creado.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacto:
+                    $ref: '#/components/schemas/ContactoDeReferencia'
+                required:
+                  - contacto
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Datos inválidos, `codigo: limite_de_contactos` (ya hay cinco) o `codigo: contacto_repetido`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/cuenta/contactos/{id}':
+    put:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Editar un contacto de referencia'
+      operationId: editarContactoDeReferencia
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactoDeReferenciaEntrada'
+        required: true
+      responses:
+        '200':
+          description: 'Contacto actualizado.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacto:
+                    $ref: '#/components/schemas/ContactoDeReferencia'
+                required:
+                  - contacto
+        '401':
+          description: 'Token ausente o revocado.'
+        '404':
+          description: 'No existe o es de otra cuenta (`codigo: contacto_no_existe`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+        '422':
+          description: 'Datos inválidos o `codigo: contacto_repetido`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
+      security:
+        -
+          tokenDispositivo: []
+    delete:
+      tags:
+        - 'Contactos de referencia'
+      summary: 'Eliminar un contacto de referencia'
+      operationId: eliminarContactoDeReferencia
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Eliminado.
+        '401':
+          description: 'Token ausente o revocado.'
+        '404':
+          description: 'No existe o es de otra cuenta (`codigo: contacto_no_existe`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeContactoDeReferencia'
       security:
         -
           tokenDispositivo: []
@@ -4660,7 +4542,7 @@ paths:
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
       security:
         -
           tokenDispositivo: []
@@ -4719,14 +4601,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '429':
-          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
+          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 5 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 60 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
           content:
             application/json:
               schema:
@@ -4911,7 +4793,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Mis datos'
-      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador de empresa) y responde aunque la cuenta no esté aprobada. Un operador de empresa ve sus datos personales y el nombre de su empresa, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
+      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador vinculado) y responde aunque la cuenta no esté aprobada. Un operador vinculado que no es el titular ve sus datos personales y, como `nombre` del proveedor, el suyo, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
       operationId: verMisDatos
       responses:
         '200':
@@ -4936,7 +4818,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Editar mis datos'
-      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). `empresa` (ADR 0096, punto 3) es opcional, nula o hasta 150 caracteres, y la edita el cliente y el proveedor titular en cualquier estado; un operador de una empresa no tiene una propia y responde `422 no_editable`. Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta y, en `empresa`, su dato de referencia opcional). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
       operationId: editarMisDatos
       requestBody:
         content:
@@ -4956,12 +4838,6 @@ paths:
                   type: string
                   format: email
                   example: camila.nuevo@example.com
-                empresa:
-                  type: string
-                  description: 'Dato de referencia opcional (ADR 0096, punto 3); no exige una organización formal. Envía `null` para borrarla.'
-                  nullable: true
-                  maxLength: 150
-                  example: 'Agropecuaria Los Andes'
                 password:
                   type: string
                   format: password
@@ -4986,7 +4862,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable`, `correo_en_uso` (otra cuenta del mismo tipo tomó el correo mientras se guardaba) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -4999,6 +4875,7 @@ paths:
                     type: string
                     enum:
                       - identidad_verificada
+                      - correo_en_uso
                       - ultimo_contacto_verificado
                       - no_editable
                       - edicion_agotada
@@ -5429,14 +5306,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
         '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 60 segundos; reintentar tras `Retry-After` segundos.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar.'
               schema:
                 type: integer
                 minimum: 1
-                example: 30
+                example: 60
         '503':
           description: '`canal_no_disponible`.'
           content:
@@ -6019,175 +5896,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/clientes/mi/contactos:
-    get:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Mis contactos de referencia'
-      description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.'
-      operationId: listarMisContactos
-      parameters:
-        -
-          name: cursor
-          in: query
-          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
-          required: false
-          schema:
-            type: string
-        -
-          name: limite
-          in: query
-          description: 'Filas por página: 20 por defecto, máximo 50.'
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 50
-            default: 20
-      responses:
-        '200':
-          description: 'Contactos vigentes.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contactos:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ClienteContacto'
-                  siguiente_cursor:
-                    type: string
-                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
-                    nullable: true
-                required:
-                  - contactos
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'La cuenta no tiene ficha de cliente.'
-      security:
-        -
-          tokenDispositivo: []
-    post:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Agregar un contacto de referencia'
-      description: 'Agrega un contacto de referencia. El primero queda como principal.'
-      operationId: agregarContacto
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ContactoEntrada'
-        required: true
-      responses:
-        '201':
-          description: 'Contacto creado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contacto:
-                    $ref: '#/components/schemas/ClienteContacto'
-                required:
-                  - contacto
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'La cuenta no tiene ficha de cliente.'
-        '422':
-          description: 'Datos inválidos o cliente suspendido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/clientes/mi/contactos/{id}':
-    put:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Actualizar un contacto de referencia'
-      description: 'Corrige un contacto propio. Marcarlo como principal releva al anterior; desmarcar al principal no tiene efecto (se marca a otro).'
-      operationId: actualizarContacto
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ContactoEntrada'
-        required: true
-      responses:
-        '200':
-          description: 'Contacto actualizado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contacto:
-                    $ref: '#/components/schemas/ClienteContacto'
-                required:
-                  - contacto
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'No existe o es de otro cliente.'
-        '422':
-          description: 'Datos inválidos o cliente suspendido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-    delete:
-      tags:
-        - 'Contactos del cliente'
-      summary: 'Dar de baja un contacto de referencia'
-      description: 'Baja lógica de un contacto propio. Las solicitudes ya creadas conservan a la persona elegida. Una empresa no puede quedarse sin contactos: dar de baja al último responde 422. Si era el principal, lo releva el más antiguo que quede.'
-      operationId: darDeBajaContacto
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '204':
-          description: 'Contacto dado de baja.'
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente.'
-        '404':
-          description: 'No existe o es de otro cliente.'
-        '422':
-          description: 'Es el único contacto de una empresa.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
   /api/clientes/registro-por-celular:
     post:
       tags:
@@ -6222,12 +5930,6 @@ paths:
                 apellido:
                   type: string
                   example: Condori
-                empresa:
-                  type: string
-                  description: 'Dato de referencia opcional, sin exigir una organización formal (ADR 0096): no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
-                  nullable: true
-                  maxLength: 150
-                  example: 'Agropecuaria Los Andes'
                 documento_identidad:
                   type: object
                   description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
@@ -6440,11 +6142,6 @@ paths:
                 terreno_id:
                   type: integer
                   example: 12
-                contacto_id:
-                  type: integer
-                  description: 'Contacto de referencia (uno de `GET /api/clientes/mi/contactos`). Opcional: una empresa que no elige usa su contacto principal.'
-                  nullable: true
-                  example: 7
                 tipo_aplicacion:
                   type: string
                   enum:
@@ -6548,6 +6245,11 @@ paths:
                     - continuos
                     - separados
                     - distantes
+                detalle_hectareas:
+                  type: string
+                  description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+                  nullable: true
+                  maxLength: 500
                 observaciones:
                   type: string
                   nullable: true
@@ -6595,7 +6297,7 @@ paths:
         '404':
           description: 'El terreno no existe o es de otro cliente.'
         '422':
-          description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.'
+          description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, hectáreas mayores a las del terreno o cliente suspendido.'
           content:
             application/json:
               schema:
@@ -6816,6 +6518,11 @@ paths:
                     - continuos
                     - separados
                     - distantes
+                detalle_hectareas:
+                  type: string
+                  description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+                  nullable: true
+                  maxLength: 500
                 observaciones:
                   type: string
                   nullable: true
@@ -6828,7 +6535,7 @@ paths:
         required: true
       responses:
         '200':
-          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.'
+          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno e historial.'
           content:
             application/json:
               schema:
@@ -6841,7 +6548,7 @@ paths:
         '401':
           description: 'Sin token de dispositivo.'
         '403':
-          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'La cuenta no puede gestionar solicitudes. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente con restricción vigente que edita una solicitud publicada: `cuenta_restringida`.'
         '404':
           description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
         '409':
@@ -6990,7 +6697,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada o con restricción vigente (`cuenta_restringida`) queda en `borrador`. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
           content:
             application/json:
               schema:
@@ -7004,7 +6711,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '422':
-          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.'
+          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno); en ese caso la copia queda en `borrador`.'
           content:
             application/json:
               schema:
@@ -7116,7 +6823,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`).'
+          description: 'El rol del token no es de cliente. Con la aceptación única pendiente, `aceptacion_pendiente` (ADR 0108; el cuerpo es `AceptacionPendiente`). Cliente sancionado: `cuenta_no_aprobada` (suspendida o de baja) o `cuenta_restringida`.'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7133,7 +6840,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
+      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto: 2 y 2). `iniciada` (3 y 3) solo queda para trabajos anteriores marcados como iniciados. Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -7412,7 +7119,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7470,7 +7177,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
@@ -7508,7 +7215,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol del token no es de cliente.'
+          description: 'El rol del token no es de cliente. Con la propiedad en una solicitud publicada, un cliente sancionado recibe `cuenta_restringida` o `cuenta_no_aprobada` (ADR 0058).'
         '404':
           description: 'La foto o el terreno no existen o son de otro cliente.'
       security:
@@ -7625,47 +7332,6 @@ paths:
           description: 'No existe o la cuenta no es parte del trabajo.'
         '409':
           description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorConflicto'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/solicitudes/{id}/iniciado':
-    post:
-      tags:
-        - Trabajo
-      summary: 'Marcar «Trabajo iniciado»'
-      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
-      operationId: marcarTrabajoIniciado
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 'El trabajo, `en_ejecucion`.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  solicitud:
-                    $ref: '#/components/schemas/SolicitudServicio'
-                required:
-                  - solicitud
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no es de cliente ni de proveedor.'
-        '404':
-          description: 'No existe o la cuenta no es parte del trabajo.'
-        '409':
-          description: '`ya_iniciada` o `estado_no_permite_iniciar`.'
           content:
             application/json:
               schema:
@@ -8930,7 +8596,7 @@ components:
     ResenaDelCliente:
       type: object
       title: 'Reseña que recibe el cliente'
-      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
+      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, el nombre visible del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
       properties:
         id:
           type: integer
@@ -9555,38 +9221,6 @@ components:
         - ciclos_bateria
         - estado
         - origen
-    Equipo:
-      type: object
-      title: Equipo
-      description: 'Combinación operativa operador + dron que ejecuta una solicitud. Un operador y un dron no pueden estar en dos equipos vigentes a la vez.'
-      properties:
-        id:
-          type: integer
-          example: 3
-        proveedor_id:
-          type: integer
-          example: 12
-        operador_id:
-          type: integer
-          example: 5
-        dron_id:
-          type: integer
-          example: 9
-        vigente_desde:
-          type: string
-          format: date
-          example: '2026-11-23'
-        vigente_hasta:
-          type: string
-          format: date
-          description: 'null = sin fin.'
-          nullable: true
-      required:
-        - id
-        - proveedor_id
-        - operador_id
-        - dron_id
-        - vigente_desde
     DocumentoLegal:
       type: object
       title: 'Documento legal vigente'
@@ -9899,10 +9533,18 @@ components:
             - continuos
             - separados
             - distantes
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           description: 'Solo en el detalle.'
           nullable: true
+        puede_ofertar:
+          type: boolean
+          description: 'Solo en el detalle: `false` si tu trabajo en marcha no te deja tomar esta solicitud (un trabajo a la vez, ADR 0118). No considera otras condiciones para ofertar.'
         justificacion_precio:
           type: string
           description: 'Solo en el detalle: texto del cliente (hasta 500 caracteres) que explica el precio que propone; nulo si no escribió nada.'
@@ -10046,6 +9688,9 @@ components:
         es_definitiva:
           type: boolean
           description: 'La última de la negociación: solo se acepta o se rechaza.'
+        no_disponible:
+          type: boolean
+          description: '`true` si la oferta se retiró sola porque el operador ya no está disponible (su `estado` es `retirada`). El operador puede volver a ofertar más adelante (ADR 0118).'
         nota:
           type: string
           nullable: true
@@ -10304,7 +9949,7 @@ components:
           example: 31
         cambiada_por_propia:
           type: boolean
-          description: '`true` si la cambió la propia cuenta, `false` si la cambió otra (el encargado de la empresa: la app muestra «Tu empresa te marcó como ocupado»); null si nunca se movió.'
+          description: '`true` si la cambió la propia cuenta, `false` si la cambió otra cuenta, que solo ocurre en cambios anteriores al ADR 0117: hoy cada cuenta cambia la suya; null si nunca se movió.'
           nullable: true
       required:
         - valor
@@ -10465,44 +10110,6 @@ components:
         - reemplazo_rechazado
         - version_actual
         - puede_subir
-    Operador:
-      type: object
-      title: Operador
-      description: 'Quien opera el dron dentro de un proveedor. Comparte el ciclo de aprobación (ADR 0032).'
-      properties:
-        id:
-          type: integer
-          example: 5
-        proveedor_id:
-          type: integer
-          example: 12
-        usuario_id:
-          type: integer
-          example: 31
-        nombre:
-          type: string
-          example: 'Marcelo Terrazas'
-        estado:
-          type: string
-          enum:
-            - pendiente
-            - aprobado
-            - suspendido
-            - rechazado
-            - baja
-          example: aprobado
-        motivo_estado:
-          type: string
-          nullable: true
-        disponibilidad:
-          $ref: '#/components/schemas/Disponibilidad'
-      required:
-        - id
-        - proveedor_id
-        - usuario_id
-        - nombre
-        - estado
-        - disponibilidad
     Proveedor:
       type: object
       title: Proveedor
@@ -10519,18 +10126,9 @@ components:
             - independiente
             - tercero
           example: tercero
-        razon_social:
+        nombre:
           type: string
           example: 'Fumigaciones del Oriente SRL'
-        empresa:
-          type: string
-          description: 'Dato de referencia opcional que declaró el titular independiente al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró o si es un proveedor `tercero` (su razón social ya es la de una empresa).'
-          nullable: true
-          example: 'Agroservicios del Sur'
-        documento_fiscal:
-          type: string
-          nullable: true
-          example: '1023456028'
         telefono:
           type: string
           nullable: true
@@ -10565,7 +10163,7 @@ components:
       required:
         - id
         - tipo
-        - razon_social
+        - nombre
         - estado
         - disponibilidad
     Reclamo:
@@ -10705,7 +10303,7 @@ components:
     LegalPendiente:
       type: object
       title: 'Documentos legales pendientes de aceptar'
-      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o una empresa y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
+      description: 'Los documentos que la cuenta debe aceptar en su primer ingreso (ADR 0108). Solo lo traen las cuentas que creó la oficina o el titular de un proveedor y que nunca aceptaron; al aceptar pasa a `null` para siempre, aunque los documentos cambien. Quien se registró en la app siempre recibe `null`. La API siempre envía el campo `legal_pendiente` en la sesión (`/api/sesion/por-celular`, `/api/auth/sesion`, `/api/auth/renovar`). Mientras esté pendiente, publicar, negociar, escribir y subir fotos o documentos responden `403` con `codigo: aceptacion_pendiente` y este mismo objeto en `legal_pendiente`.'
       properties:
         terminos:
           type: object
@@ -10752,6 +10350,23 @@ components:
         - message
         - codigo
         - legal_pendiente
+    ErrorDeContactoDeReferencia:
+      type: object
+      description: '`/cuenta/contactos` (ADR 0109): los contactos de referencia propios, en las dos apps. No exige la cuenta aprobada.'
+      properties:
+        message:
+          type: string
+        codigo:
+          type: string
+          description: 'Solo en el rechazo de una regla (no en la validación de campos).'
+          enum:
+            - limite_de_contactos
+            - contacto_repetido
+            - contacto_no_existe
+        errors:
+          type: object
+      required:
+        - message
     DatosPersonalesEditables:
       type: object
       title: 'Datos personales editables'
@@ -11049,7 +10664,7 @@ components:
           nullable: true
         aprobacion:
           type: object
-          description: 'Estado de aprobación de la ficha de la cuenta (la del operador de una empresa es la suya, no la de la empresa). `null` si la cuenta no tiene ficha.'
+          description: 'Estado de aprobación de la ficha de la cuenta (la del operador vinculado es la suya, no la del proveedor). `null` si la cuenta no tiene ficha.'
           nullable: true
           properties:
             estado:
@@ -11095,62 +10710,38 @@ components:
                 - cedula_reverso
             verificada_por_oficina:
               type: boolean
-              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
+              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador vinculado, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
               nullable: true
         cliente:
           type: object
           description: 'Ficha de cliente; `null` en una cuenta de proveedor.'
           nullable: true
           properties:
-            tipo:
-              type: string
-              enum:
-                - persona
-                - empresa
-              example: persona
-            razon_social:
+            nombre:
               type: string
               example: 'Camila Rojas Pinto'
-            empresa:
-              type: string
-              description: 'Dato de referencia opcional que la persona declaró al registrarse o editó desde acá (ADR 0096); no es una organización formal. `null` si no la declaró.'
-              nullable: true
-              example: 'Agropecuaria Los Andes'
-            documento_fiscal:
-              type: string
-              nullable: true
-              example: '1029384027'
         proveedor:
           type: object
-          description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `razon_social` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
+          description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `nombre` es el nombre de la persona. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
           nullable: true
           properties:
             rol:
               type: string
-              description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).'
+              description: '`titular` (dueño del proveedor) u `operador` (vinculado a un proveedor).'
               enum:
                 - titular
                 - operador
               example: titular
             tipo:
               type: string
-              description: 'Tipo de proveedor del titular o de la empresa del operador.'
+              description: 'Tipo de proveedor del titular o del proveedor del operador.'
               example: independiente
-            razon_social:
+            nombre:
               type: string
               example: 'Drones del Valle'
-            empresa:
-              type: string
-              description: 'Dato de referencia opcional que declaró el titular al registrarse o editó desde acá (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.'
-              nullable: true
-              example: 'Agroservicios del Sur'
-            documento_fiscal:
-              type: string
-              description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.'
-              nullable: true
             siguiente_paso:
               type: string
-              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador de una empresa o de Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
+              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador vinculado a otro proveedor o a Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
               enum:
                 - listo
                 - subir_documentos
@@ -11193,7 +10784,7 @@ components:
             - cedula_reverso
         siguiente_paso:
           type: string
-          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, de una empresa o de Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
+          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, vinculado a otro proveedor o a Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
           nullable: true
           enum:
             - listo
@@ -11224,7 +10815,7 @@ components:
               nullable: true
         permisos:
           type: object
-          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
           properties:
             puede_publicar:
               type: boolean
@@ -11334,7 +10925,7 @@ components:
             - motivos
         edicion:
           type: object
-          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.'
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`.'
           properties:
             nombres:
               $ref: '#/components/schemas/CampoEditable'
@@ -11355,8 +10946,6 @@ components:
                   type: boolean
                   description: 'Siempre `false` (ADR 0082); se conserva por compatibilidad.'
                   example: false
-            empresa:
-              $ref: '#/components/schemas/CampoEditable'
             documento_identidad:
               $ref: '#/components/schemas/CampoEditable'
             username:
@@ -11439,6 +11028,51 @@ components:
         - tema
         - idioma
         - canales
+    ContactoDeReferencia:
+      type: object
+      title: 'Contacto de referencia propio'
+      properties:
+        id:
+          type: integer
+          example: 7
+        nombre:
+          type: string
+          example: 'Rosa Condori'
+        telefono:
+          type: string
+          description: 'En E.164.'
+          example: '+59176543210'
+      required:
+        - id
+        - nombre
+        - telefono
+    ContactoDeLaOtraParte:
+      type: object
+      title: 'Contacto de referencia de la otra parte'
+      description: 'Solo viaja después de adjudicar (ADR 0109).'
+      properties:
+        nombre:
+          type: string
+        telefono:
+          type: string
+      required:
+        - nombre
+        - telefono
+    ContactoDeReferenciaEntrada:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+          example: 'Rosa Condori'
+        telefono:
+          type: string
+          description: 'E.164 o celular de Bolivia; se guarda en E.164.'
+          maxLength: 30
+          example: '76543210'
+      required:
+        - nombre
+        - telefono
     Dispositivo:
       type: object
       title: 'Dispositivo con sesión'
@@ -11622,27 +11256,6 @@ components:
       required:
         - codigo
         - nombre
-    ContactoEntrada:
-      type: object
-      title: 'Contacto de referencia (datos que envía el cliente)'
-      description: 'Cuerpo de `POST /api/clientes/mi/contactos` y de `PUT /api/clientes/mi/contactos/{id}`. El primer contacto del cliente queda como principal; marcar otro como principal releva al anterior.'
-      properties:
-        nombre:
-          type: string
-          example: 'Rosa Condori Vargas'
-        telefono:
-          type: string
-          example: '+591 76543210'
-        cargo:
-          type: string
-          nullable: true
-          example: 'Encargada de campo'
-        es_principal:
-          type: boolean
-          nullable: true
-      required:
-        - nombre
-        - telefono
     TerrenoDeServicio:
       type: object
       title: 'Terreno de un servicio'
@@ -11751,6 +11364,11 @@ components:
             - separados
             - distantes
           example: continuos
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           nullable: true
@@ -11775,7 +11393,7 @@ components:
           example: '100.00'
         contacto:
           type: object
-          description: 'La persona de contacto de la solicitud (nombre y teléfono) y, si el cliente es una empresa, su razón social. Las solicitudes sin contacto elegido traen el nombre y el teléfono del cliente.'
+          description: 'El cliente y su teléfono.'
           nullable: true
           properties:
             nombre:
@@ -11783,12 +11401,11 @@ components:
             telefono:
               type: string
               nullable: true
-            cargo:
-              type: string
-              nullable: true
-            empresa:
-              type: string
-              nullable: true
+        contactos_de_referencia:
+          type: array
+          description: 'Los contactos de referencia del cliente (ADR 0109); lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
+          items:
+            $ref: '#/components/schemas/ContactoDeLaOtraParte'
         rescindida_por:
           type: string
           nullable: true
@@ -11834,7 +11451,7 @@ components:
         iniciada_en:
           type: string
           format: date-time
-          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          description: 'Solo en trabajos anteriores que una de las partes marcó como iniciado; ya no se puede marcar.'
           nullable: true
         iniciada_por:
           type: string
@@ -12027,7 +11644,7 @@ components:
             - prioridad_baja
             - suspension_propuesta
             - revision
-          example: prioridad_baja
+          example: aviso
         nivel_resultante:
           type: string
           enum:
@@ -12242,33 +11859,6 @@ components:
         - verificada_por_oficina
         - requisitos
         - documentos
-    ClienteContacto:
-      type: object
-      title: 'Contacto de referencia del cliente'
-      description: 'Persona con quien el proveedor coordina el servicio. Una empresa tiene al menos uno; un cliente persona puede no tener. Se entrega al proveedor solo tras adjudicar la solicitud.'
-      properties:
-        id:
-          type: integer
-          example: 7
-        nombre:
-          type: string
-          example: 'Rosa Condori Vargas'
-        telefono:
-          type: string
-          example: '+591 76543210'
-        cargo:
-          type: string
-          nullable: true
-          example: 'Encargada de campo'
-        es_principal:
-          type: boolean
-          description: 'El contacto que se usa cuando una solicitud no elige otro. Hay uno solo.'
-          example: true
-      required:
-        - id
-        - nombre
-        - telefono
-        - es_principal
     Cliente:
       type: object
       title: Cliente
@@ -12277,24 +11867,9 @@ components:
         id:
           type: integer
           example: 4
-        tipo:
-          type: string
-          enum:
-            - persona
-            - empresa
-          example: empresa
-        razon_social:
+        nombre:
           type: string
           example: 'Agropecuaria San Rafael SRL'
-        empresa:
-          type: string
-          description: 'Dato de referencia opcional que la persona declaró al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró.'
-          nullable: true
-          example: 'Agropecuaria Los Andes'
-        documento_fiscal:
-          type: string
-          nullable: true
-          example: '1029384027'
         telefono:
           type: string
           nullable: true
@@ -12318,21 +11893,15 @@ components:
           example: 0
         publicacion_limitada:
           type: boolean
-          description: 'Verdadero si la publicación de solicitudes está limitada hasta una revisión por calificación baja (política de calificación).'
+          description: 'Obsoleto desde el ADR 0113: siempre falso, la calificación ya no limita la publicación.'
           example: false
-        contactos:
-          type: array
-          description: 'Contactos de referencia vigentes, el principal primero. Una empresa tiene al menos uno.'
-          items:
-            $ref: '#/components/schemas/ClienteContacto'
         aviso_calificacion:
           type: boolean
           description: 'Verdadero si el promedio bajó del umbral y hay un aviso vigente.'
           example: false
       required:
         - id
-        - tipo
-        - razon_social
+        - nombre
         - estado
     CalificacionDeLaSolicitud:
       type: object
@@ -12392,11 +11961,6 @@ components:
         terreno_id:
           type: integer
           example: 12
-        contacto_id:
-          type: integer
-          description: 'Contacto de referencia elegido; una empresa que no elige usa su contacto principal. Nulo en un cliente persona sin contacto.'
-          nullable: true
-          example: 7
         tipo_aplicacion:
           type: string
           enum:
@@ -12500,6 +12064,11 @@ components:
             - continuos
             - separados
             - distantes
+        detalle_hectareas:
+          type: string
+          description: 'Detalle libre del cliente sobre las hectáreas (máximo 500); nulo si no escribió nada.'
+          nullable: true
+          maxLength: 500
         observaciones:
           type: string
           nullable: true
@@ -12590,7 +12159,7 @@ components:
         iniciada_en:
           type: string
           format: date-time
-          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          description: 'Solo en trabajos anteriores que una de las partes marcó como iniciado; ya no se puede marcar.'
           nullable: true
         iniciada_por:
           type: string
@@ -12687,11 +12256,11 @@ components:
           type: integer
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           example: 2
-        contacto:
-          nullable: true
-          allOf:
-            -
-              $ref: '#/components/schemas/ClienteContacto'
+        contactos_del_operador:
+          type: array
+          description: 'En el listado y el detalle del cliente, solo con la solicitud adjudicada: los contactos de referencia del operador (ADR 0109). Ausente en las demás respuestas; lista vacía si no registró ninguno. Vacía pasados 30 días (configurable) desde que el trabajo terminó o se rescindió; con un reclamo, desde que se resuelve.'
+          items:
+            $ref: '#/components/schemas/ContactoDeLaOtraParte'
         terreno:
           $ref: '#/components/schemas/Terreno'
         historial:
@@ -13156,14 +12725,14 @@ tags:
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
   -
+    name: 'Contactos de referencia'
+    description: 'Hasta cinco números (nombre y teléfono) de la propia cuenta. La otra parte los ve solo después de adjudicar.'
+  -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'
   -
     name: Clientes
     description: 'Registro y perfil del cliente del marketplace, que solicita el servicio y califica al proveedor (ADR 0027).'
-  -
-    name: 'Contactos del cliente'
-    description: 'Personas de referencia del cliente (en una empresa, quienes coordinan el servicio con el proveedor). El proveedor recibe sus datos solo tras adjudicar.'
   -
     name: Solicitudes
     description: 'El cliente pide, consulta, publica y cancela servicios de fumigación (ADR 0027). Sin cobro en la app en la versión 1.'
@@ -13172,7 +12741,7 @@ tags:
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
   -
     name: Trabajo
-    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
+    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
   -
     name: Soporte
     description: 'Tickets de soporte: consulta, problema técnico, queja o sugerencia, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'

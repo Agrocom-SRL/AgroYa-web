@@ -4,7 +4,10 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
+use App\Dominios\Seguridad\Contratos\CuentaNoVigente;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -33,6 +36,7 @@ final class RepublicarSolicitud
         private readonly ObtenerSolicitudDelCliente $solicitudes,
         private readonly MaquinaEstadosSolicitud $estados,
         private readonly PublicarSolicitud $publicar,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -42,7 +46,9 @@ final class RepublicarSolicitud
      * @throws EstadoNoPermiteAccion `estado_no_permite_republicar` si no está cancelada.
      * @throws CuentaEnEspera si se pide publicar y un administrador puso la cuenta «en espera».
      * @throws CuentaNoAprobada si se pide publicar y la cuenta no está aprobada (la copia queda en borrador).
+     * @throws CuentaRestringida `403 cuenta_restringida` con una restricción vigente (ADR 0058).
      * @throws TransicionSolicitudNoPermitida
+     * @throws CuentaNoVigente si la cuenta del cliente está vetada o eliminada.
      */
     public function ejecutar(int $usuarioId, int $solicitudId, bool $publicar = true): array
     {
@@ -54,14 +60,18 @@ final class RepublicarSolicitud
             $this->clientes->exigirSinEspera($cliente);
         }
 
-        [$copia, $creada] = DB::transaction(fn (): array => $this->clonar($origen, $usuarioId, $cliente->id));
+        [$copia, $creada] = DB::transaction(function () use ($origen, $usuarioId, $cliente): array {
+            $this->cuentas->bloquear([$usuarioId]);
+
+            return $this->clonar($origen, $usuarioId, $cliente->id);
+        });
 
         if ($publicar && $copia->estado === EstadoSolicitud::Borrador) {
             $excluido = $origen->rescindida_por === ActorSolicitud::Proveedor ? $origen->proveedor_id : null;
             $copia = $this->publicar->ejecutar($usuarioId, $copia->id, $excluido);
         }
 
-        return [$copia->load(['terreno', 'contacto', 'historial']), $creada];
+        return [$copia->load(['terreno', 'historial']), $creada];
     }
 
     /** @return array{0: SolicitudServicio, 1: bool} */
@@ -107,7 +117,6 @@ final class RepublicarSolicitud
     {
         $atributos = [
             'terreno_id' => $origen->terreno_id,
-            'contacto_id' => $origen->contacto_id,
             'tipo_aplicacion' => $origen->tipo_aplicacion,
             'hectareas_solicitadas' => $origen->hectareas_solicitadas,
             'cultivo' => $origen->cultivo,
@@ -119,6 +128,7 @@ final class RepublicarSolicitud
             'limpieza' => $origen->limpieza,
             'amplia_a_otros_departamentos' => $origen->amplia_a_otros_departamentos,
             'observaciones' => $origen->observaciones,
+            'detalle_hectareas' => $origen->detalle_hectareas,
             'precio_ha_propuesto' => $origen->precio_ha_propuesto,
             'justificacion_precio' => $origen->justificacion_precio,
             'ventana_desde' => $origen->ventana_desde?->toDateString(),

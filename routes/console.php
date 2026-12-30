@@ -66,15 +66,6 @@ Schedule::command('seguimiento:avisar-inactividad')
     ->onOneServer();
 
 /*
- * Política de calificación del cliente (ADR 0039): una vez al día aplica el aviso y la limitación
- * a los clientes con promedio bajo. Idempotente.
- */
-Schedule::command('solicitudes:evaluar-clientes')
-    ->dailyAt('04:30')
-    ->withoutOverlapping()
-    ->onOneServer();
-
-/*
  * Eliminación de cuentas (ADR 0047, punto 5): una vez al día ejecuta las solicitudes cuya gracia de 7 días venció.
  * Idempotente; sin solaparse consigo mismo.
  */
@@ -113,6 +104,14 @@ Schedule::command('soporte:cerrar-sin-respuesta')
     ->onOneServer();
 
 /*
+ * Soporte desde la web (ADR 0112): a los 12 meses de cerrar un ticket sin cuenta borra nombre, contacto y mensajes.
+ */
+Schedule::command('soporte:borrar-datos-web')
+    ->dailyAt('03:45')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Verificación del teléfono (ADR 0071): cada hora borra el teléfono y los hashes de las verificaciones
  * vencidas hace más de un día. Idempotente.
  */
@@ -120,3 +119,28 @@ Schedule::command('cuentas:limpiar-verificaciones-telefono')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Indicador de color (ADR 0111): la inactividad avanza sola y los hechos salen de la ventana.
+Schedule::command('indicadores:recalcular')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+ * Correos de avisos al administrador (ADR 0110): cada quince minutos vuelve a encolar lo no enviado de las últimas 24 horas
+ * (correo caído o sin destinatarios). No duplica.
+ */
+Schedule::command('notificaciones:reintentar-correos-administrador')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Las cuentas sin posición (recién desplegado o recién creadas) no esperan al recálculo diario: el listado no calcula.
+Schedule::command('indicadores:recalcular --faltantes')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Decisiones manuales sobre cuentas (ADR 0116): lo único que ocurre solo es levantar lo que tenía fecha.
+Schedule::command('cuentas:reactivar-suspendidas')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('vetos:purgar')->dailyAt('03:45');

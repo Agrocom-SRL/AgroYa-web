@@ -17,7 +17,6 @@ use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Aplicacion\ConsultarConsecuenciaDeRescision;
-use App\Dominios\Solicitudes\Aplicacion\MarcarTrabajoIniciado;
 use App\Dominios\Solicitudes\Aplicacion\ReprogramarInicio;
 use App\Dominios\Solicitudes\Aplicacion\RescindirDeComunAcuerdo;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
@@ -70,7 +69,7 @@ beforeEach(function () {
         'create_cal_moderaciones_table',
         ...Esquema::PENALIZACIONES,
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_sec_usuario_preferencias_table',
     ]);
 
@@ -78,7 +77,7 @@ beforeEach(function () {
         DB::table($tabla)->delete();
     }
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => PE_CLIENTE, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => PE_CLIENTE, 'nombre' => 'Cliente Ana', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [7 => new DatosProveedor(7, PE_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado')],
@@ -258,23 +257,6 @@ test('una penalización ya resuelta no se resuelve dos veces y la decisión exig
 
 // --- Marca de inicio ------------------------------------------------------------------------------------------
 
-test('cualquiera de las dos partes marca «Trabajo iniciado» y el sistema nunca lo marca solo', function (int $usuario, string $parte) {
-    $id = peSolicitud(24, '2026-12-09', '2026-12-09');
-
-    // El rango ya pasó y nadie marcó: el sistema no inicia ni penaliza.
-    app(VigilarPlazosDelTrabajo::class)->ejecutar();
-    expect(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('estado'))->toBe('adjudicada');
-
-    $solicitud = app(MarcarTrabajoIniciado::class)->ejecutar($usuario, $id);
-
-    expect($solicitud->estado->value)->toBe('en_ejecucion')
-        ->and($solicitud->iniciada_por)->toBe($parte)
-        ->and($solicitud->iniciada_en)->not->toBeNull()
-        ->and(Penalizacion::query()->count())->toBe(0);
-
-    expect(fn () => app(MarcarTrabajoIniciado::class)->ejecutar($usuario, $id))->toThrow(EstadoNoPermiteAccion::class);
-})->with([[PE_CLIENTE, 'cliente'], [PE_TITULAR, 'proveedor'], [PE_OPERADOR, 'proveedor']]);
-
 test('pasado el fin del rango sin marca, avisa a las dos partes una sola vez y no penaliza', function () {
     peSolicitud(48, '2026-12-05', '2026-12-08');
     peSolicitud(48, '2026-12-05', '2026-12-20');
@@ -389,13 +371,14 @@ function peReincidir(int $cantidad): void
     }
 }
 
-test('1 o 2 puntos avisan, 3 a 5 bajan la prioridad y nada restringe todavía', function () {
+test('de 1 a 5 puntos solo avisan; desde 3 marcan cumplimiento bajo y nada restringe', function () {
     peReincidir(1);
     expect(app(ReincidenciaDeLaCuenta::class)->nivel(PE_TITULAR)->value)->toBe('aviso')
         ->and(app(ReincidenciaDeLaCuenta::class)->tienePrioridadBaja(PE_TITULAR))->toBeFalse();
 
     peReincidir(1);
     expect(app(ReincidenciaDeLaCuenta::class)->puntosFirmes(PE_TITULAR))->toBe(4)
+        ->and(app(ReincidenciaDeLaCuenta::class)->nivel(PE_TITULAR)->value)->toBe('aviso')
         ->and(app(ReincidenciaDeLaCuenta::class)->tienePrioridadBaja(PE_TITULAR))->toBeTrue()
         ->and(app(CalcularCumplimiento::class)->deProveedor(7, PE_TITULAR)['nivel'])->toBe('bajo')
         ->and(Restriccion::query()->count())->toBe(0);

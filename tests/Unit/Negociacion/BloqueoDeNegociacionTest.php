@@ -18,6 +18,7 @@ use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
@@ -63,8 +64,8 @@ function blqMundo(): void
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table', 'create_flo_equipos_table',
         'create_prv_proveedores_table',
-        'create_sol_cliente_contactos_table',
-        'create_neg_ofertas_table',
+        'crea_sec_contactos_referencia',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_cancelaciones_table',
         'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
@@ -85,7 +86,7 @@ function blqMundo(): void
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     foreach ([1 => [BLQ_CLIENTE, 'Cliente Ana', '70011122'], 2 => [BLQ_OTRO_CLIENTE, 'Cliente Beto', '70033344']] as $id => [$usuario, $nombre, $telefono]) {
-        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'nombre' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     }
 
     DB::table('sol_terrenos')->insert([
@@ -94,6 +95,11 @@ function blqMundo(): void
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    // Sin base de cuentas: el bloqueo de fila se prueba en AccionesSobreCuentaTest.
+    app()->instance(CuentasVigentes::class, new class implements CuentasVigentes
+    {
+        public function bloquear(array $usuarioIds): void {}
+    });
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [
             7 => new DatosProveedor(7, BLQ_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),

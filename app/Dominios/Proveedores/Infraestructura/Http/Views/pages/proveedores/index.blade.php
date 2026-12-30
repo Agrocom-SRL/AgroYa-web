@@ -132,12 +132,9 @@
                                 {{ ($proveedores->currentPage() - 1) * $proveedores->perPage() + $loop->iteration }}
                             </span>
                             <span role="cell">
-                                <span class="ag-proveedores__nombre">{{ $proveedor->razon_social }}</span>
+                                <span class="ag-proveedores__nombre">{{ $proveedor->nombre }}</span>
                                 <span class="ag-proveedores__sub">
                                     {{ $titulares[$proveedor->usuario_titular_id]->nombre ?? __('proveedores.proveedores.sin_titular') }}
-                                    @if ($proveedor->documento_fiscal)
-                                        · {{ $proveedor->documento_fiscal }}
-                                    @endif
                                 </span>
                             </span>
                             <span role="cell">
@@ -160,7 +157,7 @@
                                 <x-organisms.row-actions-aprobacion
                                     :acciones="$accionesPorEstado[$proveedor->estado->value] ?? []"
                                     :estado="$proveedor->estado"
-                                    :nombre="$proveedor->razon_social"
+                                    :nombre="$proveedor->nombre"
                                     :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor->id)"
                                     :modal-base="'proveedor-'.$proveedor->id"
                                     :href-ver="route('panel.cuentas.proveedores.show', $proveedor)"

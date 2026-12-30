@@ -8,7 +8,7 @@ Quién acordó qué, a qué precio y cómo terminó: la oferta aceptada, la conv
 
 ## Qué ve el cliente
 
-Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servicio con el teléfono del operador, y las fotos del avance que suba. No ve un porcentaje ni dónde está el operador.
+Los mensajes con el operador adjudicado y, tras adjudicar, el operador del servicio con su teléfono, y las fotos del avance que suba. No ve un porcentaje ni dónde está el operador.
 
 ## Quién ve qué
 
@@ -17,15 +17,15 @@ Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servic
 | Lotes, departamento, provincia y municipio, hectáreas, cultivo, accesos, observaciones, estado y fotos del terreno | Sí | Sí | Sí | Solo si la solicitud les es visible (política de negociación) |
 | Nombre, teléfono, documento y dirección del cliente | No | Sí | Sí | No |
 | Teléfono y documento del operador | — | — | Solo tras adjudicar | — |
-| Equipo del servicio: el operador (marcado como tal) y los demás integrantes con su nombre y celular opcional | — | — | Solo tras adjudicar | — |
+| El operador del servicio, con su nombre y su celular | — | — | Solo tras adjudicar | — |
 | Logo y nombre comercial del cliente | No | Sí | Sí | No |
 | Selfie y documento de identidad de una persona | No | No | No | No |
 | Ofertas de otros operadores | No | No | Sí | No |
 | Mensajes | — | Sí | Sí | No |
 | Fotos del avance del trabajo | — | Sí | Sí | No |
-| Documentos del proveedor (cédula de identidad, licencia de conducir) | No | No | No | No |
+| Documentos del operador (cédula de identidad, licencia de conducir) | No | No | No | No |
 
-La selfie y el documento de identidad de la verificación los ve solo quien revisa, con permiso propio; las demás partes ven únicamente la insignia «Verificado». Se conservan mientras exista la cuenta; después, 12 meses si hubo antecedentes o una baja administrativa y 90 días si la persona eliminó su cuenta sin antecedentes, y luego se eliminan; solo queda un registro mínimo antifraude sin imágenes ni nombre. Cada acceso y cada eliminación quedan registrados sin el contenido (ADR 0046 y 0047; `eliminacion_de_cuenta.md`). El teléfono y el correo de respaldo de una cuenta no los ve ninguna otra parte; el teléfono del proveedor lo ve el cliente solo después de adjudicar. Los integrantes del equipo son informativos y no tienen cuenta: los carga el proveedor, que responde por esos datos, y se borran con el equipo.
+La selfie y el documento de identidad de la verificación los ve solo quien revisa, con permiso propio; las demás partes ven únicamente la insignia «Verificado». Se conservan mientras exista la cuenta y se borran al ejecutar su eliminación; no hay registro antifraude. La única excepción es la cuenta vetada: se guardan 5 años las huellas (HMAC) de su celular, correo y documento (ADR 0116). Cada acceso y cada eliminación quedan registrados sin el contenido (ADR 0046 y 0047; `eliminacion_de_cuenta.md`). El teléfono y el correo de respaldo de una cuenta no los ve ninguna otra parte; el teléfono del operador lo ve el cliente solo después de adjudicar.
 
 ## Ubicación
 
@@ -36,7 +36,7 @@ La selfie y el documento de identidad de la verificación los ve solo quien revi
 
 ## Mensajes
 
-Texto y fotos comprimidas, entre el cliente y el proveedor adjudicado, desde la adjudicación hasta que cierra el plazo de calificación o el reclamo. Se prohíben insultos, amenazas, contenido sexual o violento, datos de terceros y pagos o acuerdos por fuera para estafar; un filtro básico rechaza las palabras y las direcciones web que un administrador configura.
+Texto y fotos comprimidas, entre el cliente y el operador adjudicado, desde la adjudicación hasta que cierra el plazo de calificación o el reclamo. Se prohíben insultos, amenazas, contenido sexual o violento, datos de terceros y pagos o acuerdos por fuera para estafar; un filtro básico rechaza las palabras y las direcciones web que un administrador configura.
 
 - **Reportar.** Cada mensaje, la conversación y cada foto del chat se pueden reportar con un motivo y un detalle opcional. El reporte es un **reclamo de tipo conducta**. Al reportar, la persona acepta que soporte lea **solo lo reportado**: el mensaje y los 10 anteriores y 10 posteriores, o los últimos 50 si reporta la conversación. Esa lectura se abre con el reporte, se cierra con él y deja constancia (quién, cuándo y qué rango, sin el contenido). Sin un reclamo abierto, soporte no lee la conversación; con un reclamo de servicio abierto, puede leer el chat de esa solicitud, como antes. Primera respuesta en 24 horas hábiles.
 - **Bloquear.** Cualquiera de las dos partes puede bloquear a la otra. El chat de esa solicitud se cierra para las dos y queda de solo lectura, sin decirle al bloqueado quién lo cerró. Un servicio ya adjudicado **sigue**: el acuerdo no se rompe por bloquear, y las partes lo finalizan, lo rescinden o abren un reclamo por la vía normal. Si estaban negociando, la conversación se cierra y se libera el lugar del cliente en su bandeja. Hacia adelante, el bloqueado no ve las solicitudes de quien lo bloqueó en el mapa, no recibe sus avisos y no puede ofertarlas. Se deshace desde «Cuentas bloqueadas», sin reabrir lo cerrado.

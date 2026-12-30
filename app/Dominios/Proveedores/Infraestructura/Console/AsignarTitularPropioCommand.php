@@ -67,7 +67,7 @@ final class AsignarTitularPropioCommand extends Command
             $registro->agregarRol($usuarioId, 'operador');
         }
 
-        $this->info("La cuenta «{$this->argument('username')}» es la titular de {$propio->razon_social}.");
+        $this->info("La cuenta «{$this->argument('username')}» es la titular de {$propio->nombre}.");
 
         return self::SUCCESS;
     }

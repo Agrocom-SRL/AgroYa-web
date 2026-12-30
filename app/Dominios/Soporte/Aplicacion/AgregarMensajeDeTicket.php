@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Soporte\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\CuentasVigentes;
 use App\Dominios\Soporte\Aplicacion\MaquinaEstados\MaquinaEstadosTicket;
 use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
 use App\Dominios\Soporte\Contratos\Eventos\TicketRespondido;
@@ -9,6 +10,7 @@ use App\Dominios\Soporte\Dominio\EstadoTicket;
 use App\Dominios\Soporte\Dominio\Excepciones\TicketInvalido;
 use App\Dominios\Soporte\Infraestructura\Eloquent\MensajeDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
+use App\Dominios\Soporte\Infraestructura\Jobs\EnviarRespuestaDeTicketWeb;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +29,7 @@ final class AgregarMensajeDeTicket
         private readonly ParticipanteDeTicket $participantes,
         private readonly AdjuntosDeTicket $adjuntos,
         private readonly ParametrosDeSoporte $parametros,
+        private readonly CuentasVigentes $cuentas,
     ) {}
 
     /**
@@ -40,6 +43,7 @@ final class AgregarMensajeDeTicket
         $ticket = $this->participantes->ticket($usuarioId, $ticketId);
 
         return DB::transaction(function () use ($ticket, $usuarioId, $parte, $texto, $capturas): MensajeDeTicket {
+            $this->cuentas->bloquear([$usuarioId]);
             $mensaje = $this->insertar($ticket, $usuarioId, $parte->value, $texto, $capturas);
 
             if ($ticket->estado === EstadoTicket::Respondido) {
@@ -64,9 +68,16 @@ final class AgregarMensajeDeTicket
         $ticket = Ticket::query()->find($ticketId) ?? throw TicketInvalido::ticketAjeno();
 
         return DB::transaction(function () use ($ticket, $actorUsuarioId, $texto, $capturas): MensajeDeTicket {
+            if ($ticket->datos_borrados_en !== null) {
+                throw TicketInvalido::noAdmiteMensajes();
+            }
+
             $mensaje = $this->insertar($ticket, $actorUsuarioId, 'soporte', $texto, $capturas);
 
-            if ($ticket->estado === EstadoTicket::Respondido) {
+            // Web sin correo: es una anotación, la persona no la recibe; el ticket no pasa a `respondido` ni se autocierra.
+            $soloAnotacion = $ticket->esDeLaWeb() && $ticket->contacto_correo === null;
+
+            if ($soloAnotacion || $ticket->estado === EstadoTicket::Respondido) {
                 $this->estados->registrarActividad($ticket, $actorUsuarioId);
             } else {
                 $this->estados->transicionar($ticket, EstadoTicket::Respondido, $actorUsuarioId, 'soporte', null, [
@@ -75,7 +86,12 @@ final class AgregarMensajeDeTicket
                 ]);
             }
 
-            event(new TicketRespondido($ticket->id, $mensaje->id, $ticket->usuario_id));
+            if ($ticket->usuario_id !== null) {
+                event(new TicketRespondido($ticket->id, $mensaje->id, $ticket->usuario_id));
+            } elseif ($ticket->contacto_correo !== null) {
+                // Sin cuenta no hay campana: la respuesta sale por correo, en cola y solo si la transacción se confirma.
+                EnviarRespuestaDeTicketWeb::dispatch($ticket->id, $mensaje->id)->afterCommit();
+            }
 
             return $mensaje;
         });

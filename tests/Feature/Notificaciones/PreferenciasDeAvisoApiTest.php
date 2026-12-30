@@ -43,9 +43,9 @@ beforeEach(function () {
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
-        'create_sol_cliente_contactos_table',
+        'crea_sec_contactos_referencia',
         'create_prv_proveedores_table',
-        'create_neg_ofertas_table',
+        'create_neg_ofertas_table', 'agrega_no_disponible_a_neg_ofertas',
         'create_neg_preferencias_table',
         'create_sol_solicitud_cambios_estado_table',
         ...Esquema::PENALIZACIONES,
@@ -61,7 +61,7 @@ beforeEach(function () {
     $this->rosa = pdaCuenta('rosa', 'cliente');
     $this->luis = pdaCuenta('luis', 'proveedor');
 
-    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'tipo' => 'persona', 'razon_social' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sol_clientes')->insert(['id' => 1, 'usuario_id' => $this->rosa->id, 'nombre' => 'Rosa Agro', 'telefono' => '70011122', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     $this->terreno = pdaTerreno('07', '0702');
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos([

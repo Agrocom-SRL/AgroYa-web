@@ -169,17 +169,19 @@ final class DemoCommand extends Command
         $mensajes[] = __('ui.consola.demo.solicitud_creada', ['id' => $solicitudSinOfertas->id, 'estado' => __('ui.consola.demo.estado_abierta_sin_ofertas')]);
 
         $solicitudAdjudicable = $alta->solicitudAbierta($cliente1, $terrenoSur, $this->datosSolicitud('30.0000', '95.0000', 3, 5), $this->uuid('solicitud:2:adjudicada'));
-        $solicitudConOfertas = $alta->solicitudAbierta($cliente2, $terrenoMontero, $this->datosSolicitud('70.0000', '100.0000', 2, 6), $this->uuid('solicitud:3:con-ofertas'));
-
-        // Solicitud 3: los dos operadores ofertan y nadie responde todavía (queda `con_ofertas`).
-        $alta->ofertar($operador1, $solicitudConOfertas->id, $this->uuid('oferta:3:operador1'), '110.0000', __('ui.consola.demo.nota_contraoferta'));
-        $alta->ofertar($operador2, $solicitudConOfertas->id, $this->uuid('oferta:3:operador2'));
-        $mensajes[] = __('ui.consola.demo.solicitud_creada', ['id' => $solicitudConOfertas->id, 'estado' => __('ui.consola.demo.estado_con_ofertas')]);
+        $solicitudConOfertas = $alta->solicitudAbierta($cliente2, $terrenoMontero, $this->datosSolicitud('70.0000', '100.0000', 1, 2), $this->uuid('solicitud:3:con-ofertas'));
 
         // Solicitud 2: el operador 1 acepta el precio propuesto y el cliente 1 adjudica.
         $oferta = $alta->ofertar($operador1, $solicitudAdjudicable->id, $this->uuid('oferta:2:operador1'));
         $alta->aceptarOferta($cliente1, $oferta->id);
         $mensajes[] = __('ui.consola.demo.solicitud_creada', ['id' => $solicitudAdjudicable->id, 'estado' => __('ui.consola.demo.estado_adjudicada')]);
+
+        // Solicitud 3: los dos operadores ofertan y nadie responde todavía (queda `con_ofertas`). Va después de adjudicar
+        // (ADR 0118): cerrar un trato retira las demás ofertas del operador 1. Su ventana termina más de 3 días antes del
+        // inicio de la 2, así que todavía puede ofertarla.
+        $alta->ofertar($operador1, $solicitudConOfertas->id, $this->uuid('oferta:3:operador1'), '110.0000', __('ui.consola.demo.nota_contraoferta'));
+        $alta->ofertar($operador2, $solicitudConOfertas->id, $this->uuid('oferta:3:operador2'));
+        $mensajes[] = __('ui.consola.demo.solicitud_creada', ['id' => $solicitudConOfertas->id, 'estado' => __('ui.consola.demo.estado_con_ofertas')]);
 
         // Chat entre el cliente y el proveedor adjudicado (solo se escribe desde `adjudicada`, `Mensajeria::soloLectura()`).
         $alta->mensaje($cliente1, $solicitudAdjudicable->id, $this->uuid('mensaje:2:1'), __('ui.consola.demo.mensajes.1'));
@@ -204,14 +206,11 @@ final class DemoCommand extends Command
         }
 
         $datos = [
-            'tipo' => 'persona',
             'nombre' => $nombre,
             'username' => $username,
             'email' => $correo,
             'password' => $clave,
             'telefono' => $telefono,
-            'razon_social' => null,
-            'documento_fiscal' => null,
             'documento_tipo' => 'ci',
             'documento_numero' => $documento,
             'nombres' => $nombres,
@@ -233,7 +232,7 @@ final class DemoCommand extends Command
      *
      * @return array{0: int, 1: string}
      */
-    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento): array
+    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $nombre, string $nombres, string $apellidos, string $documento): array
     {
         $existente = SecUser::query()->where('username', $username)->first();
 
@@ -243,18 +242,16 @@ final class DemoCommand extends Command
 
         $datos = [
             'tipo' => 'independiente',
-            'nombre' => $razonSocial,
+            'nombre' => $nombre,
             'username' => $username,
             'email' => $correo,
             'password' => $clave,
             'telefono' => $telefono,
-            'razon_social' => $razonSocial,
             'nombres' => $nombres,
             'apellidos' => $apellidos,
             'documento_tipo' => 'ci',
             'documento_numero' => $documento,
             'documento_identidad' => $documento,
-            'documento_fiscal' => $documento,
             'registrado_por' => $admin->id,
         ];
 

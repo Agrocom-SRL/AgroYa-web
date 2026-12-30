@@ -4,19 +4,24 @@ namespace App\Dominios\Flota\Infraestructura;
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Flota\Aplicacion\AccionesParaElIndicador;
 use App\Dominios\Flota\Aplicacion\AprobarDronesPendientesDeProveedor;
 use App\Dominios\Flota\Aplicacion\AprobarTodaLaFlotaDelOperador;
+use App\Dominios\Flota\Aplicacion\DronPrincipal;
 use App\Dominios\Flota\Aplicacion\EliminacionDeFlota;
 use App\Dominios\Flota\Aplicacion\IncrementarCiclosBateriaDron;
 use App\Dominios\Flota\Contratos\AprobacionEnCascadaDeDrones;
 use App\Dominios\Flota\Contratos\AprobacionTotalDeFlota;
 use App\Dominios\Flota\Contratos\BandejaDeFotosDeDron;
+use App\Dominios\Flota\Contratos\DronDeOferta;
 use App\Dominios\Flota\Contratos\EquiposDeOfertas;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Flota\Contratos\LecturaOperadoresDeEquipos;
+use App\Dominios\Flota\Contratos\RelacionesDeFlota;
+use App\Dominios\Flota\Contratos\TrasladoDeFlota;
 use App\Dominios\Flota\Infraestructura\Busqueda\BusquedaDrones;
 use App\Dominios\Flota\Infraestructura\Console\EquiposDeIndependientesCommand;
 use App\Dominios\Operaciones\Contratos\Eventos\RecargaRegistrada;
@@ -39,6 +44,7 @@ final class FlotaServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag(AccionesParaElIndicador::class, 'indicadores.acciones');
         $this->app->bind(BandejaDeFotosDeDron::class, BandejaDeFotosDeDronEloquent::class);
         $this->app->bind(LecturaDrones::class, LecturaDronesEloquent::class);
         $this->app->bind(LecturaEquipos::class, LecturaEquiposEloquent::class);
@@ -47,7 +53,10 @@ final class FlotaServiceProvider extends ServiceProvider
         $this->app->bind(AprobacionEnCascadaDeDrones::class, AprobarDronesPendientesDeProveedor::class);
         $this->app->bind(AprobacionTotalDeFlota::class, AprobarTodaLaFlotaDelOperador::class);
         $this->app->bind(EquiposDeOfertas::class, EquiposDeOfertasEloquent::class);
+        $this->app->bind(DronDeOferta::class, DronPrincipal::class);
         $this->app->bind(FlotaDeLaCuenta::class, FlotaDeLaCuentaEloquent::class);
+        $this->app->bind(RelacionesDeFlota::class, RelacionesDeFlotaEloquent::class);
+        $this->app->bind(TrasladoDeFlota::class, TrasladoDeFlotaEloquent::class);
 
         // Eliminación de cuenta (ADR 0047): las fotos de los drones del proveedor se borran con sus derivados.
         $this->app->tag(EliminacionDeFlota::class, 'eliminacion.participantes');

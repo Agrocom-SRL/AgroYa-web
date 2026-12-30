@@ -45,16 +45,18 @@
         :vista-actual="$titulo"
     >
         <div class="ag-detalle">
+            <x-molecules.rastro-navegacion />
+
             <x-organisms.page-header
                 destacado
                 :title="$solicitud->terreno->nombre"
-                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->razon_social])"
+                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->nombre])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.solicitudes.index')" :label="__('solicitudes.panel.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.solicitudes.index')" />
                     @if ($puedeFinalizar)
                         <x-atoms.button
                             type="button"
@@ -71,7 +73,7 @@
                             type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#solicitud-cancelar-modal"
-                            variant="alert-outline"
+                            variant="alert"
                             icon="cancel"
                         >
                             {{ __('solicitudes.panel.cancelar_accion') }}
@@ -148,6 +150,8 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @include('solicitudes::pages.solicitudes._relaciones')
+
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('solicitudes.panel.kpi_hectareas')"
@@ -187,7 +191,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="trans_choice('solicitudes.panel.campos_contador', 9, ['cantidad' => 9])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="trans_choice('solicitudes.panel.campos_contador', 7, ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aplicacion') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}</p>
@@ -205,20 +209,6 @@
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.aporta_producto.'.$solicitud->aporta_producto->value) }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_cliente') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $solicitud->cliente->razon_social }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_proveedor') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            @if ($solicitud->proveedor_id !== null)
-                                <a class="ag-dash__link" href="{{ route('panel.cuentas.proveedores.show', $solicitud->proveedor_id) }}">{{ $nombreProveedor }}</a>
-                            @else
-                                {{ __('solicitudes.panel.sin_proveedor') }}
-                            @endif
-                        </p>
-                    </div>
-                    <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_observaciones') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->observaciones ?? '—' }}</p>
                     </div>
@@ -234,6 +224,10 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_disposicion_lotes') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->disposicion_lotes !== null ? __('solicitudes.disposicion_lotes.'.$solicitud->disposicion_lotes->value) : '—' }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_detalle_hectareas') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $solicitud->detalle_hectareas ?? '—' }}</p>
                     </div>
                 </x-molecules.form-section>
 

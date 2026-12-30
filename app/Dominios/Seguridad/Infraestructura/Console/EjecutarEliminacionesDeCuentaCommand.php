@@ -19,8 +19,8 @@ final class EjecutarEliminacionesDeCuentaCommand extends Command
     {
         $resultado = $ejecutar->ejecutar();
 
-        $this->info(sprintf('Eliminaciones ejecutadas: %d. Pospuestas: %d.', $resultado['ejecutadas'], $resultado['pospuestas']));
+        $this->info(sprintf('Eliminaciones ejecutadas: %d. Pospuestas: %d. Fallidas: %d.', $resultado['ejecutadas'], $resultado['pospuestas'], $resultado['fallidas']));
 
-        return self::SUCCESS;
+        return $resultado['fallidas'] === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

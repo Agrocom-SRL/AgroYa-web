@@ -7,7 +7,7 @@
     Datos esperados (ver OperadoresController::index()): la cáscara de CascaraPanel,
     más $operadores (LengthAwarePaginator<Operador>), $nombres (array<int, DatosCuenta>),
     $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string, proveedor: ?int})
-    y $estadosFiltro (list<EstadoAprobacion>). F5: $empresaFiltrada (?Proveedor) cuando la ficha de un
+    y $estadosFiltro (list<EstadoAprobacion>). F5: $proveedorFiltrado (?Proveedor) cuando la ficha de un
     proveedor sin operador redirigió acá filtrado por su `?proveedor=`.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el controlador.
@@ -54,15 +54,15 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($empresaFiltrada)
+            @if ($proveedorFiltrado)
                 <x-molecules.alert-strip variant="info" icon="filter_alt">
-                    {{ __('proveedores.operadores.filtro_empresa', ['empresa' => $empresaFiltrada->razon_social]) }}
+                    {{ __('proveedores.operadores.filtro_proveedor', ['nombre' => $proveedorFiltrado->nombre]) }}
                 </x-molecules.alert-strip>
             @endif
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado'])
+                $filtrosPanelActivos = collect(['estado', 'equipo', 'orden'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
@@ -85,6 +85,22 @@
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
                             :placeholder="__('proveedores.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="equipo"
+                            id="filtro-equipo"
+                            :label="__('proveedores.agrocom.filtro')"
+                            :options="['agrocom' => __('proveedores.agrocom.equipo'), 'otros' => __('proveedores.agrocom.filtro_otros')]"
+                            :value="$filtros['equipo']"
+                            :placeholder="__('proveedores.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="orden"
+                            id="filtro-orden"
+                            :label="__('ui.tabla.orden_registro')"
+                            :options="['recientes' => __('ui.tabla.orden_recientes'), 'antiguos' => __('ui.tabla.orden_antiguos')]"
+                            :value="$filtros['orden']"
+                            :placeholder="__('ui.tabla.orden_por_estado')"
                         />
                     </x-organisms.filter-panel>
 
@@ -113,11 +129,12 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
+                        <span role="columnheader">{{ __('proveedores.operadores.col_alta') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
 
@@ -128,13 +145,14 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? ($proveedores[$fila->proveedor_id] ?? "#{$fila->usuario_id}") }}</span>
-                                @if ($proveedoresObjetos[$fila->proveedor_id]?->empresa)
-                                    <span class="ag-proveedores__sub">{{ $proveedoresObjetos[$fila->proveedor_id]->empresa }}</span>
+                                @if (($proveedoresObjetos[$fila->proveedor_id]->es_de_agrocom ?? false) || ($proveedoresObjetos[$fila->proveedor_id]->tipo->value ?? null) === 'propio')
+                                    <x-atoms.badge variant="primary-2">{{ __('proveedores.agrocom.equipo') }}</x-atoms.badge>
                                 @endif
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
                             </span>
+                            <span role="cell">{{ $fila->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions-aprobacion
                                     :acciones="$accionesPorEstado[$fila->estado->value] ?? []"
@@ -144,6 +162,7 @@
                                     :modal-base="'operador-'.$fila->id"
                                     :href-ver="route('panel.cuentas.operadores.show', $fila)"
                                     :label-ver="__('proveedores.ver')"
+                                    :href-calificacion="$urlsCalificacion[$fila->usuario_id] ?? null"
                                 />
                             </span>
                         </div>

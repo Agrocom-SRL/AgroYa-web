@@ -35,13 +35,14 @@ final class ReglaProveedorRegistrado implements ReglaNotificacion
             claveEvento: NotificacionArmada::claveDe(TipoNotificacion::ProveedorRegistrado, $evento->proveedorId),
             parametros: [
                 'tipo' => mb_strtolower(Texto::de('proveedores.tipo.'.$evento->tipo)),
-                'nombre' => $evento->razonSocial,
+                'nombre' => $evento->nombre,
             ],
             recurso: RecursoNotificable::Proveedor,
             recursoId: $evento->proveedorId,
             destinatarios: [
                 Destinatario::rol(RolDestinatario::Administrador),
             ],
+            actorUsuarioId: $evento->usuarioId,
         );
     }
 }

@@ -1,6 +1,42 @@
 <?php
 
 return [
+    'equipo' => [
+        'abrir' => 'Equipo Agrocom',
+        'titulo' => 'Equipo Agrocom frente a independientes',
+        'subtitulo' => 'Del :desde al :hasta',
+        'desde' => 'Desde',
+        'hasta' => 'Hasta',
+        'grupo' => [
+            'equipo' => 'Equipo Agrocom',
+            'independientes' => 'Independientes',
+        ],
+        'activos' => 'Activos',
+        'trabajos' => 'Trabajos',
+        'hectareas' => 'Hectáreas',
+        'hectareas_por_operador' => 'Por operador',
+        'por_operador' => 'Por operador',
+        'col_operador' => 'Operador',
+        'col_grupo' => 'Grupo',
+        'col_avisos' => 'Avisos',
+        'col_ofertas' => 'Ofertas',
+        'col_trabajos' => 'Trabajos',
+        'col_hectareas' => 'Hectáreas',
+        'es_del_equipo' => 'Equipo Agrocom',
+        'es_independiente' => 'Independiente',
+        'paginacion_aria' => 'Páginas de operadores',
+        'vacio_titulo' => 'Sin actividad en este periodo',
+        'vacio_detalle' => 'Ningún operador recibió avisos, ofertó ni tuvo trabajos adjudicados. Cambia las fechas en «Filtros».',
+        'ayuda_titulo' => 'Cómo se cuenta',
+        'ayuda' => [
+            'activo' => 'Operador activo: en el periodo recibió un aviso, envió una oferta o se le adjudicó un trabajo. La tabla y los totales solo cuentan a los activos.',
+            'avisos' => 'Avisos: los de solicitudes nuevas, por la fecha en que se enviaron.',
+            'ofertas' => 'Ofertas: las que envió el operador, incluidas las contraofertas y las aceptaciones de un precio, por la fecha de envío.',
+            'trabajos' => 'Trabajos adjudicados: por la fecha de adjudicación. Un trabajo rescindido o cancelado después también cuenta como adjudicado.',
+            'hectareas' => 'Hectáreas: las solicitadas en los trabajos adjudicados. «Por operador» son las hectáreas del grupo entre sus operadores activos.',
+            'marca' => 'El equipo Agrocom se toma según la marca actual de cada operador; no se guarda cuándo se puso o se quitó.',
+        ],
+    ],
     /*
     |--------------------------------------------------------------------------
     | Métricas del mercado (especificación §14)
@@ -107,6 +143,6 @@ return [
     'tipo' => [
         'propio' => 'Propio',
         'independiente' => 'Independiente',
-        'tercero' => 'Tercero',
+        'tercero' => 'Registro anterior',
     ],
 ];

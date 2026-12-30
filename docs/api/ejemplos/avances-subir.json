@@ -1,0 +1,34 @@
+{
+    "operationId": "subirAvanceDelTrabajo",
+    "descripcion": "El operador sube una foto del avance con un comentario opcional; idempotente por uuid_cliente.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/1/avances",
+        "autenticada": true,
+        "cuerpo": {
+            "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e25",
+            "comentario": "Terminamos el lote norte."
+        },
+        "multipart": {
+            "archivo": "foto.jpg (image/jpeg)"
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "avance": {
+                "id": 1,
+                "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e25",
+                "solicitud_id": 1,
+                "comentario": "Terminamos el lote norte.",
+                "url": "/api/solicitudes/avances/1/archivo?expires=1798557179&signature=d9a3c5d13c2ba7577e5feb1a0d6728c787b8c3f5e7eb440e5767b51558f00741",
+                "url_miniatura": "/api/solicitudes/avances/1/archivo?expires=1798557179&variante=miniatura&signature=a249a4e5a443f3e9d29126d8bbd66784db18621447dc7ce34a41730db40f4e77",
+                "url_media": "/api/solicitudes/avances/1/archivo?expires=1798557179&variante=media&signature=09661f77fa47f45b26d035ee19158dc88cc86019b1bdd07d4fda4a80bf0547d3",
+                "bytes": 2789,
+                "propio": true,
+                "puede_quitar": true,
+                "creado_en": "2026-12-29T14:57:59+00:00"
+            }
+        }
+    }
+}

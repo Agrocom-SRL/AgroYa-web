@@ -2,10 +2,12 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Solicitudes\Contratos\EscrituraDeDatosPropiosDelCliente;
 
 /**
  * Escribe los datos personales de una cuenta en su persona (ADR 0088): la usan la edición única y la aprobación de una
@@ -14,6 +16,11 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
  */
 final class AplicarDatosPersonales
 {
+    public function __construct(
+        private readonly EscrituraDeDatosPropiosDelCliente $clientes,
+        private readonly EscrituraDeDatosPropiosDelProveedor $proveedores,
+    ) {}
+
     /**
      * @param  array{nombres?: string, apellidos?: string, documento_identidad?: array{tipo: string, numero: string}}  $datos
      *
@@ -51,6 +58,8 @@ final class AplicarDatosPersonales
             $otra->name = $nombre;
             $otra->updated_by = $autorId;
             $otra->save();
+            $this->clientes->actualizarNombre($otra->id, $nombre, $autorId);
+            $this->proveedores->actualizarNombre($otra->id, $nombre, $autorId);
         });
     }
 }

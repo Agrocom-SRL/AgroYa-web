@@ -32,6 +32,18 @@ final class MaquinaEstadosOferta
     }
 
     /**
+     * La retira el sistema porque quien opera cerró otro trato (ADR 0118): queda marcada `no_disponible`.
+     *
+     * @throws NegociacionInvalida
+     */
+    public function retirarPorNoDisponible(Oferta $oferta): Oferta
+    {
+        $oferta->no_disponible = true;
+
+        return $this->transicionar($oferta, EstadoOferta::Retirada);
+    }
+
+    /**
      * @param  string|null  $motivo  lo escribe solo quien cierra a la fuerza (el administrador, con motivo).
      *
      * @throws NegociacionInvalida `oferta_no_vigente` (409) si la tabla no admite el paso.

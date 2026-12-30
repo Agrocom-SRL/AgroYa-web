@@ -34,7 +34,7 @@ use OpenApi\Attributes as OA;
     schema: 'ResenaDelCliente',
     title: 'Reseña que recibe el cliente',
     description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. '
-        .'El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. '
+        .'El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, el nombre visible del proveedor; nunca su teléfono, correo ni documento. '
         .'Las ocultas por moderación no salen.',
     required: ['id', 'solicitud_id', 'autor', 'estrellas', 'etiquetas', 'comentario', 'creada_en'],
     properties: [

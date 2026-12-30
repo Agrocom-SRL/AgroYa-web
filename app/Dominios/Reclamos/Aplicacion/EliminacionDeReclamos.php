@@ -2,9 +2,11 @@
 
 namespace App\Dominios\Reclamos\Aplicacion;
 
+use App\Dominios\Negociacion\Contratos\AlcanceDelIntegrante;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeReclamos implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly LecturaProveedores $proveedores) {}
+    public function __construct(
+        private readonly LecturaProveedores $proveedores,
+        private readonly LecturaServicios $servicios,
+        private readonly AlcanceDelIntegrante $alcance,
+    ) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -33,13 +39,17 @@ final class EliminacionDeReclamos implements ParticipanteDeEliminacion
                     $consulta->orWhere('proveedor_id', $proveedor->id);
                 }
             })
-            ->get(['abierta_por_usuario_id']);
+            ->get(['abierta_por_usuario_id', 'cliente_usuario_id', 'solicitud_id'])
+            // Del proveedor, a un integrante solo lo frenan los reclamos de sus trabajos.
+            ->filter(fn (object $reclamo): bool => (int) $reclamo->abierta_por_usuario_id === $usuarioId
+                || (int) $reclamo->cliente_usuario_id === $usuarioId
+                || ($proveedor !== null && $this->alcance->leCorresponde($proveedor, $usuarioId, $this->servicios->datos((int) $reclamo->solicitud_id)?->equipoId, (int) $reclamo->solicitud_id)));
 
         if ($vivos->isEmpty()) {
             return [];
         }
 
-        return $vivos->contains('abierta_por_usuario_id', $usuarioId)
+        return $vivos->contains(static fn (object $reclamo): bool => (int) $reclamo->abierta_por_usuario_id === $usuarioId)
             ? ['reclamo_propio_abierto']
             : ['reclamo_de_contraparte_abierto'];
     }

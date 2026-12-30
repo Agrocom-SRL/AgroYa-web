@@ -34,7 +34,7 @@ enum CategoriaDeAviso: string
     {
         return match ($tipo) {
             TipoNotificacion::NuevaSolicitudAbierta => self::NuevasSolicitudes,
-            TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada => self::OfertasRecibidas,
+            TipoNotificacion::OfertaRecibida, TipoNotificacion::OfertaCreada, TipoNotificacion::OperadorNoDisponible => self::OfertasRecibidas,
             TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaRetiradaPorAutor, TipoNotificacion::OfertaNoAdjudicada,
             TipoNotificacion::OfertaVencida, TipoNotificacion::OfertaRetirada => self::EstadoDeMisOfertas,
             TipoNotificacion::PrecioCambiado, TipoNotificacion::SolicitudEditada, TipoNotificacion::SolicitudReabierta => self::CambiosDeSolicitud,
@@ -56,9 +56,9 @@ enum CategoriaDeAviso: string
             TipoNotificacion::ClienteConAviso, TipoNotificacion::PublicacionLimitada, TipoNotificacion::ReincidenciaAviso,
             TipoNotificacion::RestriccionPropuesta, TipoNotificacion::RestriccionAplicada, TipoNotificacion::RestriccionLevantada,
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes, TipoNotificacion::DronPrincipalCambiado,
-            TipoNotificacion::CambioDeDatosAprobado, TipoNotificacion::CambioDeDatosRechazado => self::Cuenta,
+            TipoNotificacion::CambioDeDatosAprobado, TipoNotificacion::CambioDeDatosRechazado, TipoNotificacion::MensajeDelAdministrador, TipoNotificacion::ClienteRegistrado, TipoNotificacion::DocumentosPorRevisar, TipoNotificacion::DronPorRevisar, TipoNotificacion::CambioDeDatosSolicitado, TipoNotificacion::EliminacionFallida => self::Cuenta,
             TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta,
-            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado => self::Soporte,
+            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado, TipoNotificacion::ReclamoConRespuesta, TipoNotificacion::ReporteDelChatAbierto, TipoNotificacion::TicketReabierto => self::Soporte,
         };
     }
 

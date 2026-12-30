@@ -3,6 +3,8 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Flota\Contratos\DronDeOferta;
+use App\Dominios\Flota\Contratos\DronNoElegible;
 use App\Dominios\Flota\Dominio\Excepciones\DronPrincipalInvalido;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
@@ -18,11 +20,12 @@ use Illuminate\Support\Facades\DB;
  * El dron principal de un operador (ADR 0105): el de su equipo vigente, si está aprobado. No se guarda aparte: es el
  * dron con el que oferta y el que ve el cliente, y un operador tiene un solo equipo vigente.
  */
-final class DronPrincipal
+final class DronPrincipal implements DronDeOferta
 {
     public function __construct(
         private readonly LecturaProveedores $proveedores,
         private readonly GarantizaEquipoDeIndependiente $equipos,
+        private readonly DronesDelOperador $drones,
     ) {}
 
     public function delOperador(int $operadorId): ?int
@@ -59,16 +62,57 @@ final class DronPrincipal
     {
         $proveedor = $this->proveedores->proveedorDelTitular($actorUsuarioId) ?? throw OperacionDeFlotaInvalida::sinProveedor();
 
-        return DB::transaction(function () use ($proveedor, $actorUsuarioId, $dronId): Dron {
+        return $this->usar($proveedor, $this->operadorDelTitular($proveedor), true, $actorUsuarioId, $dronId);
+    }
+
+    public function equipoConDron(int $usuarioId, int $proveedorId, int $dronId): int
+    {
+        $proveedor = $this->proveedores->proveedor($proveedorId);
+        $esTitular = $proveedor !== null && $proveedor->usuarioTitularId === $usuarioId;
+        $operador = null;
+
+        foreach ($proveedor === null ? [] : $this->proveedores->operadoresDe($proveedorId) as $candidato) {
+            if ($candidato->usuarioId === $usuarioId) {
+                $operador = $candidato;
+
+                break;
+            }
+        }
+
+        if ($operador === null && $esTitular) {
+            $operador = $this->operadorDelTitular($proveedor);
+        }
+
+        if ($proveedor === null || ($operador === null && ! $esTitular)) {
+            throw new DronNoElegible(OperacionDeFlotaInvalida::dronAjeno()->getMessage(), 404);
+        }
+
+        try {
+            $this->usar($proveedor, $operador, $esTitular, $usuarioId, $dronId);
+        } catch (OperacionDeFlotaInvalida $excepcion) {
+            throw new DronNoElegible($excepcion->getMessage(), 404);
+        } catch (DronPrincipalInvalido $excepcion) {
+            throw new DronNoElegible($excepcion->getMessage(), 409, $excepcion->codigo);
+        }
+
+        // `usar` ya comprobó que hay operador.
+        return (int) Equipo::query()->where('operador_id', $operador?->id)->where('dron_id', $dronId)->whereNull('vigente_hasta')->orderByDesc('id')->value('id');
+    }
+
+    /** @throws OperacionDeFlotaInvalida|DronPrincipalInvalido */
+    private function usar(DatosProveedor $proveedor, ?DatosOperador $operador, bool $esTitular, int $actorUsuarioId, int $dronId): Dron
+    {
+        return DB::transaction(function () use ($proveedor, $operador, $esTitular, $actorUsuarioId, $dronId): Dron {
             // Se bloquean todos sus drones: dos cambios a la vez, o un cambio y una suspensión, van uno detrás del otro.
-            $drones = Dron::query()->where('operador_proveedor_id', $proveedor->id)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $consulta = $esTitular || $operador === null
+                ? Dron::query()->where('operador_proveedor_id', $proveedor->id)
+                : $this->drones->consulta($proveedor->id, $operador->id);
+            $drones = $consulta->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $dron = $drones->get($dronId) ?? throw OperacionDeFlotaInvalida::dronAjeno();
 
             if ($dron->estado !== EstadoAprobacion::Aprobado) {
                 throw DronPrincipalInvalido::dronNoAprobado();
             }
-
-            $operador = $this->operadorDelTitular($proveedor);
 
             if ($operador === null || ! $proveedor->admiteAltas() || ! in_array($operador->estado, ['pendiente', 'aprobado'], true)) {
                 throw DronPrincipalInvalido::operadorNoDisponible();

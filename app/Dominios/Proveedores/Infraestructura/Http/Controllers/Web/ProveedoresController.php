@@ -7,7 +7,6 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
-use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
@@ -56,6 +55,8 @@ final class ProveedoresController
 
     private const PERMISO_CAMBIAR_CORREO = 'proveedores.proveedor.cambiar_correo';
 
+    private const PERMISO_MARCAR_AGROCOM = 'proveedores.operador.marcar_agrocom';
+
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
     /**
@@ -83,6 +84,7 @@ final class ProveedoresController
         return view('proveedores::pages.proveedores.create', [
             ...$this->autorizacion->cascara($request),
             'tipos' => [TipoProveedor::Independiente],
+            'puedeMarcarAgrocom' => $this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM),
         ]);
     }
 
@@ -97,14 +99,21 @@ final class ProveedoresController
         // RegistrarProveedor::ejecutar() a partir de nombres + apellidos — no este controlador.
         $datos = $request->validated();
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
+        abort_if(! empty($datos['es_de_agrocom']) && ! $this->autorizacion->tienePermiso($request, self::PERMISO_MARCAR_AGROCOM), 403);
 
         try {
             $proveedor = $registrar->ejecutar($datos);
-        } catch (CuentaYaRegistrada) {
+        } catch (CuentaYaRegistrada $excepcion) {
             // El mensaje de la excepción le habla a quien se registra en la app; la oficina lee el suyo.
-            return redirect()->back()->withInput()->withErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
-        } catch (CuentaDuplicada|RegistroDuplicado $excepcion) {
-            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
+            $errores = ['estado' => __('proveedores.alta_manual.ya_registrado')];
+
+            if ($excepcion->campo !== null) {
+                $errores[$excepcion->campo] = $errores['estado'];
+            }
+
+            return redirect()->back()->withInput()->withErrors($errores);
+        } catch (CuentaDuplicada $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage(), $excepcion->campo => $excepcion->getMessage()]);
         }
 
         // A la ficha del operador (toda alta del panel es independiente, su propio operador, ADR 0101):
