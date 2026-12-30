@@ -42,6 +42,9 @@
                 :subtitle="__('metricas.subtitulo', ['desde' => \Illuminate\Support\Carbon::parse($m['periodo']['desde'])->format('d/m/Y'), 'hasta' => \Illuminate\Support\Carbon::parse($m['periodo']['hasta'])->format('d/m/Y')])"
             >
                 <x-slot:actions>
+                    <x-atoms.button :href="route('panel.metricas.equipo')" variant="info" size="sm" icon="groups">
+                        {{ __('metricas.equipo.abrir') }}
+                    </x-atoms.button>
                     @foreach ($diasValidos as $dias)
                         <x-atoms.button
                             :href="route('panel.metricas.index', ['dias' => $dias])"

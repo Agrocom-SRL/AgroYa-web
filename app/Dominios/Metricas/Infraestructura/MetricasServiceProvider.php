@@ -3,11 +3,13 @@
 namespace App\Dominios\Metricas\Infraestructura;
 
 use App\Dominios\Metricas\Aplicacion\ArmarTableroDeMercado;
+use App\Dominios\Metricas\Contratos\LecturaActividadDeOperadores;
 use App\Dominios\Metricas\Contratos\LecturaMetricasCalidad;
 use App\Dominios\Metricas\Contratos\LecturaMetricasIngreso;
 use App\Dominios\Metricas\Contratos\LecturaMetricasMercado;
 use App\Dominios\Metricas\Contratos\LecturaMetricasOferta;
 use App\Dominios\Metricas\Contratos\LecturaTableroDeMercado;
+use App\Dominios\Metricas\Infraestructura\Lectura\LecturaActividadDeOperadoresVistas;
 use App\Dominios\Metricas\Infraestructura\Lectura\LecturaMetricasCalidadVistas;
 use App\Dominios\Metricas\Infraestructura\Lectura\LecturaMetricasIngresoVistas;
 use App\Dominios\Metricas\Infraestructura\Lectura\LecturaMetricasMercadoVistas;
@@ -24,6 +26,7 @@ final class MetricasServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(LecturaActividadDeOperadores::class, LecturaActividadDeOperadoresVistas::class);
         $this->app->bind(LecturaTableroDeMercado::class, ArmarTableroDeMercado::class);
         $this->app->bind(LecturaMetricasMercado::class, LecturaMetricasMercadoVistas::class);
         $this->app->bind(LecturaMetricasCalidad::class, LecturaMetricasCalidadVistas::class);
