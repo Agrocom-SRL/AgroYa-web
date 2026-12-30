@@ -18,6 +18,7 @@ use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\FichaDeSujetoProveedor;
+use App\Dominios\Proveedores\Contratos\FichasDeProveedores;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\ReaccionADocumentoDeSujeto;
@@ -50,6 +51,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeProveedor::class, 'eliminacion.participantes');
 
         $this->app->bind(LecturaProveedores::class, LecturaProveedoresEloquent::class);
+        $this->app->bind(FichasDeProveedores::class, LecturaProveedoresEloquent::class);
         $this->app->bind(LecturaDeDatosPropiosDelProveedor::class, LecturaDeDatosPropiosDelProveedorEloquent::class);
         $this->app->bind(EscrituraDeDatosPropiosDelProveedor::class, EscrituraDeDatosPropiosDelProveedorEloquent::class);
         $this->app->bind(ReputacionDeProveedores::class, ActualizarTasasDeProveedor::class);

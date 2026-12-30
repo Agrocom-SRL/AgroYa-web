@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
+use App\Dominios\Proveedores\Contratos\FichasDeProveedores;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
@@ -15,7 +16,7 @@ use App\Dominios\Seguridad\Contratos\DatosCuenta;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 
 /** Implementación del contrato de lectura de proveedores para `Flota` y la asignación. */
-final class LecturaProveedoresEloquent implements LecturaProveedores
+final class LecturaProveedoresEloquent implements FichasDeProveedores, LecturaProveedores
 {
     public function __construct(private readonly LecturaCuentas $cuentas) {}
 
@@ -24,6 +25,13 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
         $proveedor = Proveedor::query()->find($id);
 
         return $proveedor === null ? null : $this->datos($proveedor);
+    }
+
+    public function porIds(array $ids): array
+    {
+        return Proveedor::withTrashed()->whereIn('id', $ids)->get()
+            ->mapWithKeys(fn (Proveedor $proveedor): array => [$proveedor->id => $this->datos($proveedor)])
+            ->all();
     }
 
     public function proveedorDelTitular(int $usuarioId): ?DatosProveedor
