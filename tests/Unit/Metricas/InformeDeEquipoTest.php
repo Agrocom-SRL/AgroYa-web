@@ -2,9 +2,13 @@
 
 use App\Dominios\Metricas\Aplicacion\ArmarInformeDeEquipo;
 use App\Dominios\Metricas\Dominio\PeriodoDeInforme;
+use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
+use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -116,4 +120,13 @@ test('sin actividad no hay operadores ni se divide entre cero', function () {
 
     expect($informe['operadores'])->toBe([])
         ->and($informe['equipo'])->toBe(['activos' => 0, 'trabajos' => 0, 'hectareas' => '0.0000', 'hectareas_por_operador' => null]);
+});
+
+test('sin el permiso de métricas responde 403', function () {
+    $autorizacion = Mockery::mock(AutorizacionPanelWeb::class);
+    $autorizacion->shouldReceive('tienePermiso')->once()->with(Mockery::type(Request::class), 'metricas.panel.ver')->andReturnFalse();
+    app()->instance(AutorizacionPanelWeb::class, $autorizacion);
+
+    expect(fn () => app()->call([app(MetricasController::class), 'equipo']))
+        ->toThrow(fn (HttpException $error) => expect($error->getStatusCode())->toBe(403));
 });

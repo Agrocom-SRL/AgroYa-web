@@ -51,6 +51,7 @@ dataset('rutas del panel del posventa', [
     ['POST', '/panel/reclamos/1/mensajes'],
     ['POST', '/panel/reclamos/1/resolver'],
     ['GET', '/panel/metricas'],
+    ['GET', '/panel/metricas/equipo'],
 ]);
 
 it('no entrega el panel del posventa sin sesión del panel', function (string $metodo, string $ruta) {
