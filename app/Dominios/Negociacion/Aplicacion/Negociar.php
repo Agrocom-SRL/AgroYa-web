@@ -80,6 +80,7 @@ final class Negociar
         private readonly RegistroDeAvisos $registroDeAvisos,
         private readonly PartesSancionadas $sancionadas,
         private readonly CuentasVigentes $cuentas,
+        private readonly ReservaPreferente $reserva,
     ) {}
 
     /**
@@ -119,7 +120,7 @@ final class Negociar
                 $solicitud = $this->bloquear($solicitudId, true);
 
                 // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
-                if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+                if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id) || $this->reserva->oculta($proveedor, $solicitudId)) {
                     throw NegociacionInvalida::ajeno('solicitud_ajena');
                 }
 

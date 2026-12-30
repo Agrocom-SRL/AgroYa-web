@@ -12,6 +12,7 @@ return [
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
     'grupo_oleadas' => 'Oleadas de avisos',
+    'grupo_preferentes' => 'Solicitudes preferentes',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
@@ -44,6 +45,13 @@ return [
         'oleadas.minutos_urgente' => 'Minutos entre anillos, solicitud urgente',
         'oleadas.tamano_anillo' => 'Cuentas por anillo',
         'oleadas.horas_en_visto' => 'Horas sin respuesta para «en visto»',
+        'preferentes.encendida' => 'Solicitudes preferentes encendidas',
+        'preferentes.minutos' => 'Minutos de prioridad',
+        'preferentes.criterios_exigidos' => 'Criterios exigidos',
+        'preferentes.hectareas_minimas' => 'Hectáreas mínimas',
+        'preferentes.limpiezas' => 'Limpiezas admitidas',
+        'preferentes.cultivos' => 'Cultivos',
+        'preferentes.provincias' => 'Provincias',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).

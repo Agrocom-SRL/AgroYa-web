@@ -80,6 +80,15 @@ return [
         'oleadas.minutos_urgente' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.minutos_urgente'],
         'oleadas.tamano_anillo' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.tamano_anillo'],
         'oleadas.horas_en_visto' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.horas_en_visto'],
+
+        // Solicitudes preferentes (ADR 0120). El grupo no está en `grupos`: no sale en la pantalla genérica de Configuración.
+        'preferentes.encendida' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.encendida'],
+        'preferentes.minutos' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.minutos'],
+        'preferentes.criterios_exigidos' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.criterios_exigidos'],
+        'preferentes.hectareas_minimas' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.hectareas_minimas'],
+        'preferentes.limpiezas' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.limpiezas'],
+        'preferentes.cultivos' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.cultivos'],
+        'preferentes.provincias' => ['grupo' => 'preferentes', 'es_secreto' => false, 'respaldo' => 'negociacion.preferentes.provincias'],
     ],
 
     // Conexión fija del correo saliente: Gmail o Google Workspace (mismo servidor), SMTP con SSL desde el

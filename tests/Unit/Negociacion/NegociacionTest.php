@@ -29,9 +29,12 @@ use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
 use App\Dominios\Negociacion\Aplicacion\UnTrabajoALaVez;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Dominio\ReglaDePreferente;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos;
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\CompararOfertasRequest;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\ContraofertarRequest;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\OfertarRequest;
@@ -2008,4 +2011,182 @@ test('en un tercero el cliente recibe los datos del operador y ninguno de la per
         ->and(array_column($listado['contactos_del_operador'], 'telefono'))->toBe(['+59176000711'])
         ->and(json_encode([$ofertas, $listado]))->not->toContain('Persona Titular')->not->toContain('76000777')
         ->not->toContain('76000701')->not->toContain('/foto/'.NEG_TITULAR_7);
+});
+
+/*
+ * Solicitudes preferentes (ADR 0120). El proveedor 7 es del equipo (cuentas 701 y 711) y el 8 es independiente (702). La solicitud
+ * (80 ha en la provincia del catálogo) cumple dos criterios.
+ */
+function negEquipo(string $disponibilidad = 'disponible', bool $encendida = true, int $operador = NEG_OPERADOR_7): void
+{
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', disponibilidad: $disponibilidad, esDeAgrocom: true),
+            8 => new DatosProveedor(8, NEG_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado'),
+        ],
+        [71 => new DatosOperador(71, 7, $operador, 'Operador Siete', 'aprobado', disponibilidad: $disponibilidad)],
+    ));
+    config([
+        'negociacion.preferentes.encendida' => $encendida ? '1' : '0',
+        'negociacion.preferentes.criterios_exigidos' => 2,
+        'negociacion.preferentes.hectareas_minimas' => '80',
+        'negociacion.preferentes.provincias' => json_encode([Ubicaciones::PROVINCIA]),
+    ]);
+}
+
+function negAvisar(int $solicitud): void
+{
+    app(OleadasDeAvisos::class)->abrirCiclo(new SolicitudAbierta($solicitud, 1, NEG_CLIENTE, '80.0000', '125.0000', 'herbicida', Ubicaciones::DEPARTAMENTO));
+}
+
+/** @return list<int> */
+function negAvisados(int $solicitud): array
+{
+    return DB::table('neg_solicitud_avisos')->where('solicitud_id', $solicitud)->orderBy('usuario_id')->pluck('usuario_id')->map(fn ($id): int => (int) $id)->all();
+}
+
+/** @return array{lista: int, detalle: string, oferta: string} lo que ve y puede el independiente. */
+function negIndependiente(int $solicitud): array
+{
+    return [
+        'lista' => count(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items']),
+        'detalle' => negCodigo(fn () => app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, $solicitud)),
+        'oferta' => negCodigo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)),
+    ];
+}
+
+const NEG_OCULTA = ['lista' => 0, 'detalle' => 'solicitud_ajena:404', 'oferta' => 'solicitud_ajena:404'];
+const NEG_VISIBLE = ['lista' => 1, 'detalle' => 'sin_error', 'oferta' => 'sin_error'];
+
+test('preferente: cada criterio cuenta por separado, un nulo no cumple y lo no configurado no cuenta', function (ReglaDePreferente $regla, array $datos, bool $esperado) {
+    expect($regla->esPreferente(...$datos))->toBe($esperado);
+})->with([
+    'hectáreas iguales al mínimo' => [new ReglaDePreferente(1, hectareasMinimas: '80'), ['80.0000', null, null, null], true],
+    'hectáreas por debajo' => [new ReglaDePreferente(1, hectareasMinimas: '80'), ['79.9999', null, null, null], false],
+    'sin hectáreas' => [new ReglaDePreferente(1, hectareasMinimas: '80'), [null, null, null, null], false],
+    'limpieza' => [new ReglaDePreferente(1, limpiezas: ['limpio']), [null, 'limpio', null, null], true],
+    'limpieza nula' => [new ReglaDePreferente(1, limpiezas: ['limpio']), ['500', null, 'Soya', '0701'], false],
+    'cultivo sin mayúsculas ni espacios' => [new ReglaDePreferente(1, cultivos: ['Caña de azúcar']), [null, null, '  CAÑA  de  Azúcar ', null], true],
+    'cultivo nulo' => [new ReglaDePreferente(1, cultivos: ['Soya']), ['500', 'limpio', null, '0701'], false],
+    'provincia' => [new ReglaDePreferente(1, provincias: ['0701']), [null, null, null, '0701'], true],
+    'provincia nula' => [new ReglaDePreferente(1, provincias: ['0701']), ['500', 'limpio', 'Soya', null], false],
+    'faltan criterios configurados' => [new ReglaDePreferente(3, hectareasMinimas: '1', provincias: ['0701']), ['500', 'limpio', 'Soya', '0701'], false],
+    'tres de cuatro' => [new ReglaDePreferente(3, '1', ['limpio'], ['Soya'], ['0701']), ['500', 'limpio', 'Soya', '0999'], true],
+]);
+
+test('reserva apagada: se avisa y se ve como siempre, sin registrar nada', function () {
+    negMundo();
+    negEquipo(encendida: false);
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->count())->toBe(0)
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('mientras dura la reserva solo el equipo la recibe, la ve y oferta; a los 30 minutos se abre aunque el programador se atrase', function () {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    $publicada = DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('publicada_en');
+    negAvisar($solicitud);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:29:00'));
+    app(OleadasDeAvisos::class)->avanzar();
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_OPERADOR_7])
+        ->and(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(1)
+        ->and(negIndependiente($solicitud))->toBe(NEG_OCULTA)
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('publicada_en'))->toBe($publicada);
+
+    // Cambiar la configuración no altera la que está en curso.
+    config(['negociacion.preferentes.encendida' => '0', 'negociacion.preferentes.minutos' => 5]);
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:30:00'));
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(1);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:31:00'));
+    expect(app(OleadasDeAvisos::class)->avanzar()['anillos'])->toBe(1)
+        ->and(app(OleadasDeAvisos::class)->avanzar()['anillos'])->toBe(0)
+        ->and(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe('vencida')
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('si todo el equipo la omite, se abre y el anillo siguiente sale enseguida', function () {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    app(RegistroDeAvisos::class)->omitir(NEG_TITULAR_7, $solicitud);
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_OPERADOR_7]);
+
+    app(RegistroDeAvisos::class)->omitir(NEG_OPERADOR_7, $solicitud);
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+
+    expect(negAvisados($solicitud))->toBe([NEG_TITULAR_7, NEG_TITULAR_8, NEG_OPERADOR_7])
+        ->and(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe('omitida')
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+});
+
+test('se abre si el equipo ya no puede tomarla o si el cliente la marca urgente', function (string $caso, string $motivo) {
+    negMundo();
+    negEquipo();
+    $solicitud = negAbierta();
+    negAvisar($solicitud);
+
+    if ($caso === 'ocupado') {
+        negEquipo('ocupado');
+    } else {
+        DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['urgente' => true]);
+    }
+    app(OleadasDeAvisos::class)->revisarReserva($solicitud);
+
+    expect(DB::table('neg_reservas')->value('motivo_liberacion'))->toBe($motivo)
+        ->and(negAvisados($solicitud))->toContain(NEG_TITULAR_8)
+        ->and(negIndependiente($solicitud))->toBe(NEG_VISIBLE);
+})->with([['ocupado', 'sin_equipo'], ['urgente', 'urgente']]);
+
+test('no se reserva una urgente, una relanzada ni una sin nadie del equipo que pueda tomarla', function (string $caso) {
+    negMundo();
+    negEquipo($caso === 'equipo ocupado' ? 'ocupado' : 'disponible');
+    $solicitud = negAbierta();
+
+    if ($caso === 'urgente') {
+        DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['urgente' => true]);
+    }
+    if ($caso === 'relanzada') {
+        app(RegistroDeAvisos::class)->registrar($solicitud, [NEG_TITULAR_8]);
+    }
+    if ($caso === 'equipo con otro trabajo') {
+        // Un trabajo en marcha sin fecha no deja tomar ningún otro (ADR 0118).
+        // La cuenta del equipo es la de quien opera.
+        negEquipo(operador: NEG_TITULAR_7);
+        $otra = negAbierta();
+        DB::table('sol_solicitudes_servicio')->where('id', $otra)->update(['estado' => 'adjudicada', 'equipo_id' => 70, 'proveedor_id' => 7, 'ventana_desde' => null, 'ventana_hasta' => null]);
+    }
+    negAvisar($solicitud);
+
+    expect(DB::table('neg_reservas')->count())->toBe(0)
+        ->and(negAvisados($solicitud))->toContain(NEG_TITULAR_8);
+})->with(['urgente', 'relanzada', 'equipo ocupado', 'equipo con otro trabajo']);
+
+test('quien ya negociaba la sigue viendo durante la reserva, y el cliente puede cerrar trato', function () {
+    negMundo();
+    negEquipo(encendida: false);
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_8, $solicitud);
+    config(['negociacion.preferentes.encendida' => '1']);
+    negAvisar($solicitud);
+
+    expect(DB::table('neg_reservas')->count())->toBe(1)
+        ->and(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_8, [])['items'])->toHaveCount(1)
+        ->and(negCodigo(fn () => app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_8, $solicitud)))->toBe('sin_error');
+
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud);
+    expect(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id)))->toBe('sin_error');
 });

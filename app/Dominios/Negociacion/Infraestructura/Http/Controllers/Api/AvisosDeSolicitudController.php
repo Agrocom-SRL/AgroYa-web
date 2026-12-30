@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos;
 use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
@@ -39,6 +40,7 @@ final class AvisosDeSolicitudController
     public function __construct(
         private readonly IdentidadOperarioToken $identidad,
         private readonly RegistroDeAvisos $avisos,
+        private readonly OleadasDeAvisos $oleadas,
     ) {}
 
     #[OA\Post(
@@ -119,6 +121,7 @@ final class AvisosDeSolicitudController
 
         try {
             $aviso = $this->avisos->omitir($this->usuarioId(), $id);
+            $this->oleadas->revisarReserva($id);
         } catch (NegociacionInvalida $excepcion) {
             return RespuestaDeNegociacion::de($excepcion);
         }
