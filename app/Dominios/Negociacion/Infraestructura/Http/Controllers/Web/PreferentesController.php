@@ -76,13 +76,25 @@ final class PreferentesController
         $departamentos = $this->preferentes->departamentos();
         $conocidas = array_merge([], ...array_map(static fn (array $d): array => array_column($d['provincias'], 'codigo'), $departamentos));
 
+        // Lo marcado va primero, para que se vea al abrir la pantalla.
+        $primero = static fn (array $opciones, array $marcadas): array => array_intersect_key($opciones, array_flip($marcadas)) + $opciones;
+        $provinciasMarcadas = (array) $valores['provincias'];
+
+        // Las hectáreas se guardan con punto y el panel las muestra con coma.
+        $valores['hectareas_minimas'] = str_replace('.', ',', (string) $valores['hectareas_minimas']);
+
         return view('negociacion::pages.preferentes', [
             ...$this->autorizacion->cascara($request),
             'valores' => $valores,
             'encendidaHoy' => $guardados['encendida'],
             'limpiezas' => collect($this->preferentes->limpiezas())->mapWithKeys(fn (string $v): array => [$v => __("solicitudes.limpieza.{$v}")])->all(),
-            'cultivos' => $cultivos,
-            'departamentos' => $departamentos,
+            'cultivos' => $primero($cultivos, (array) $valores['cultivos']),
+            'departamentos' => array_map(static fn (array $departamento): array => [
+                'codigo' => $departamento['codigo'],
+                'nombre' => $departamento['nombre'],
+                'opciones' => $primero(array_column($departamento['provincias'], 'nombre', 'codigo'), $provinciasMarcadas),
+                'elegidas' => count(array_intersect(array_column($departamento['provincias'], 'codigo'), $provinciasMarcadas)),
+            ], $departamentos),
             'provinciasRetiradas' => array_values(array_diff($guardados['provincias'], $conocidas)),
             'efecto' => $efecto,
             'dias' => ConfigurarPreferentes::DIAS_DEL_EFECTO,

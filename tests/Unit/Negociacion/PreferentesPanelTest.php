@@ -52,7 +52,10 @@ beforeEach(function () {
     {
         public function catalogo(): array
         {
-            return [['codigo' => '07', 'nombre' => 'Santa Cruz', 'provincias' => [['codigo' => '0701', 'nombre' => 'Andrés Ibáñez']]]];
+            return [
+                ['codigo' => '05', 'nombre' => 'Potosí', 'provincias' => [['codigo' => '0501', 'nombre' => 'Tomás Frías']]],
+                ['codigo' => '07', 'nombre' => 'Santa Cruz', 'provincias' => [['codigo' => '0701', 'nombre' => 'Andrés Ibáñez'], ['codigo' => '0702', 'nombre' => 'Warnes']]],
+            ];
         }
 
         public function nombreDeDepartamento(string $codigo): ?string
@@ -216,4 +219,18 @@ test('ver efecto usa la regla del motor sin guardar, y un cultivo desactivado no
     config(['negociacion.preferentes.cultivos' => '["Sorgo"]']);
     $this->get('/panel/configuracion/preferentes')->assertOk()->assertSee('Sorgo (ya no está activo)');
     $this->post('/panel/configuracion/preferentes', prefFormulario(['cultivos' => ['Sorgo']]))->assertSessionHasNoErrors();
+});
+
+test('abre solo los departamentos con provincias marcadas, pone lo marcado primero y muestra coma decimal', function () {
+    prefEntrar($this, prefCuenta('admin', 'administrador'));
+
+    $sinNada = $this->get('/panel/configuracion/preferentes')->assertSee('ninguna elegida')->getContent();
+    expect(preg_match('/<details[^>]*\sopen\b/', $sinNada))->toBe(0);
+
+    config(['negociacion.preferentes.provincias' => '["0702"]', 'negociacion.preferentes.hectareas_minimas' => '80.50']);
+    $html = $this->get('/panel/configuracion/preferentes')->assertSee('1 elegida')->assertSee('value="80,50"', false)->getContent();
+
+    expect(preg_match_all('/<details[^>]*\sopen\b/', $html))->toBe(1)
+        ->and(strpos($html, 'value="0702"'))->toBeLessThan(strpos($html, 'value="0701"'))
+        ->and($html)->toContain('data-ag-texto-distinto="Ahora está apagada; se encenderá al guardar"');
 });

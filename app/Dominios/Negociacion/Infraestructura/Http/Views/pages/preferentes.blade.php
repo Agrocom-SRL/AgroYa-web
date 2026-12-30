@@ -12,7 +12,7 @@
         :version="$version"
         :vista-actual="__('negociacion.preferentes.titulo')"
     >
-        <div class="ag-configuracion">
+        <div class="ag-configuracion ag-preferentes">
             <x-organisms.page-header
                 :title="__('negociacion.preferentes.titulo')"
                 :subtitle="__('negociacion.preferentes.subtitulo')"
@@ -30,10 +30,17 @@
                 @csrf
 
                 <x-molecules.form-section :title="__('negociacion.preferentes.seccion_estado')">
+                    @php
+                        $estadoIgual = $encendidaHoy ? __('negociacion.preferentes.encendida') : __('negociacion.preferentes.apagada');
+                        $estadoDistinto = $encendidaHoy ? __('negociacion.preferentes.se_apagara') : __('negociacion.preferentes.se_encendera');
+                    @endphp
                     <x-atoms.switch
                         name="encendida"
                         value="1"
-                        :label="$encendidaHoy ? __('negociacion.preferentes.encendida') : __('negociacion.preferentes.apagada')"
+                        :label="(bool) $valores['encendida'] === $encendidaHoy ? $estadoIgual : $estadoDistinto"
+                        :data-ag-guardada="$encendidaHoy ? '1' : '0'"
+                        :data-ag-texto-igual="$estadoIgual"
+                        :data-ag-texto-distinto="$estadoDistinto"
                         :checked="(bool) $valores['encendida']"
                         :help="__('negociacion.preferentes.encendida_ayuda')"
                         :error="$errors->first('encendida')"
@@ -66,24 +73,48 @@
                         :value="(array) $valores['limpiezas']"
                         :error="$errors->first('limpiezas.*')"
                     />
-                    <x-atoms.checkbox-group
-                        name="cultivos"
-                        :label="__('negociacion.preferentes.cultivos')"
-                        :options="$cultivos"
-                        :value="(array) $valores['cultivos']"
-                        :error="$errors->first('cultivos.*')"
-                    />
+                    @php $elegidos = count((array) $valores['cultivos']); @endphp
+                    <div
+                        data-ag-contador
+                        data-ninguna="{{ __('negociacion.preferentes.cultivos_elegidos.ninguno') }}"
+                        data-una="{{ __('negociacion.preferentes.cultivos_elegidos.uno') }}"
+                        data-varias="{{ __('negociacion.preferentes.cultivos_elegidos.varios') }}"
+                    >
+                        <x-atoms.checkbox-group
+                            name="cultivos"
+                            :label="__('negociacion.preferentes.cultivos')"
+                            :options="$cultivos"
+                            :value="(array) $valores['cultivos']"
+                            :error="$errors->first('cultivos.*')"
+                        />
+                        <p class="ag-configuracion__ayuda" data-ag-contador-texto aria-live="polite">
+                            {{ $elegidos === 0 ? __('negociacion.preferentes.cultivos_elegidos.ninguno') : str_replace(':n', (string) $elegidos, $elegidos === 1 ? __('negociacion.preferentes.cultivos_elegidos.uno') : __('negociacion.preferentes.cultivos_elegidos.varios')) }}
+                        </p>
+                    </div>
                 </x-molecules.form-section>
 
                 <x-molecules.form-section :title="__('negociacion.preferentes.provincias')">
                     @foreach ($departamentos as $departamento)
-                        <x-atoms.checkbox-group
-                            name="provincias"
-                            :id="'provincias-'.$departamento['codigo']"
-                            :label="$departamento['nombre']"
-                            :options="array_column($departamento['provincias'], 'nombre', 'codigo')"
-                            :value="(array) $valores['provincias']"
-                        />
+                        <details
+                            class="ag-preferentes__departamento ag-form-section__field--full"
+                            data-ag-contador
+                            data-ninguna="{{ __('negociacion.preferentes.provincias_elegidas.ninguna') }}"
+                            data-una="{{ __('negociacion.preferentes.provincias_elegidas.una') }}"
+                            data-varias="{{ __('negociacion.preferentes.provincias_elegidas.varias') }}"
+                            @if ($departamento['elegidas'] > 0) open @endif
+                        >
+                            <summary>
+                                {{ $departamento['nombre'] }} ·
+                                <span data-ag-contador-texto>{{ $departamento['elegidas'] === 0 ? __('negociacion.preferentes.provincias_elegidas.ninguna') : str_replace(':n', (string) $departamento['elegidas'], $departamento['elegidas'] === 1 ? __('negociacion.preferentes.provincias_elegidas.una') : __('negociacion.preferentes.provincias_elegidas.varias')) }}</span>
+                            </summary>
+                            <x-atoms.checkbox-group
+                                name="provincias"
+                                :id="'provincias-'.$departamento['codigo']"
+                                :label="$departamento['nombre']"
+                                :options="$departamento['opciones']"
+                                :value="(array) $valores['provincias']"
+                            />
+                        </details>
                     @endforeach
                     @if ($provinciasRetiradas !== [])
                         <x-atoms.checkbox-group
@@ -122,10 +153,10 @@
                 <p class="ag-configuracion__ayuda">{{ __('negociacion.preferentes.efecto_ayuda', ['dias' => $dias]) }}</p>
 
                 <div class="ag-form-actions-bar__actions">
-                    <x-atoms.button type="submit" variant="primary">{{ __('ui.action.save') }}</x-atoms.button>
                     <x-atoms.button type="submit" variant="info" icon="insights" :formaction="route('panel.preferentes.efecto').'#resultado'">
                         {{ __('negociacion.preferentes.ver_efecto') }}
                     </x-atoms.button>
+                    <x-atoms.button type="submit" variant="primary">{{ __('ui.action.save') }}</x-atoms.button>
                 </div>
             </form>
         </div>
